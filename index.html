@@ -2102,7 +2102,7 @@ setTimeout(() => document.getElementById("instant-start")?.remove(), 2200);
 requestAnimationFrame(() => setTimeout(() => {
 /* ==================== ДЖЕРЕЛО ДАНИХ ==================== */
 /* ==================== ВЕРСІЯ КОДУ ==================== */
-const CODE_VERSION = 248;
+const CODE_VERSION = 249;
 const SPREADSHEET_ID = "1ii4oiQvbayKKN1tffS4X7WxH0NPZ0oiooaHPP6Ku6W8";
 const SEARCH_GID = "1679964111";
 const AUDI_GID = SEARCH_GID;
@@ -2141,31 +2141,56 @@ const WIRE_NOTE_RE = new RegExp('^('+WIRE_COLOR_RUN+')(?=\\s|$)', 'iu');
 const WIRE_MARK_SIDE = '(?:[AА]\\s*(?:[/+,&]|і|та)?\\s*[BВ]|[BВ]\\s*(?:[/+,&]|і|та)?\\s*[AА]|[AАBВ])';
 const WIRE_MARK_RE = new RegExp('^[МM]\\s*/\\s*(?:('+WIRE_MARK_SIDE+')\\s*/\\s*)?('+WIRE_COLOR_RUN+')(?=\\s|$)', 'iu');
 const WIRE_NONCOLOR_RE = /(?:^|[\s;/])(?:SP|TS|MM|ММ|SL|трубка|роз['’ʼ]?єм|заглушка)(?=$|[\s;/\d])/iu;
-function parseWireColors(note) {
+function parseWireColors(note, material = '') {
     const combos = [], rest = [];
     const raw = String(note || '').trim();
     if (WIRE_NONCOLOR_RE.test(raw)) return {combos, text:raw, isColorNote:false};
+    const twist = isTwisted157(material);
+    const sharedA = [], sharedB = [];
     const toColors = value => value.toUpperCase().split(/\s*\/\s*/).map(c=>WIRE_COLORS[c]);
+    const readMarks = text => {
+        const marksA = [], marksB = [];
+        let tail = text.trim(), mark;
+        while ((mark = tail.match(WIRE_MARK_RE))) {
+            const side = (mark[1] || '').toUpperCase();
+            const values = toColors(mark[2]);
+            // Старий запис М/КОЛІР без сторони: обидві сторони.
+            if (!side || /[AА]/u.test(side)) marksA.push(...values);
+            if (!side || /[BВ]/u.test(side)) marksB.push(...values);
+            tail = tail.slice(mark[0].length).trim();
+        }
+        if (twist) { sharedA.push(...marksA); sharedB.push(...marksB); }
+        return {marksA:[...new Set(marksA)], marksB:[...new Set(marksB)], tail};
+    };
     for (const segment of raw.split(';')) {
         const t = segment.trim();
         if (!t) continue;
         const m = t.match(WIRE_NOTE_RE);
         if (m) {
             const colors = toColors(m[1]);
-            const marksA = [], marksB = [];
-            let tail = t.slice(m[0].length).trim();
-            let mark;
-            while ((mark = tail.match(WIRE_MARK_RE))) {
-                const side = (mark[1] || '').toUpperCase();
-                const values = toColors(mark[2]);
-                // Старий запис М/КОЛІР без сторони зберігає двобічне відображення.
-                if (!side || /[AА]/u.test(side)) marksA.push(...values);
-                if (!side || /[BВ]/u.test(side)) marksB.push(...values);
-                tail = tail.slice(mark[0].length).trim();
-            }
-            combos.push({colors, marksA:[...new Set(marksA)], marksB:[...new Set(marksB)]});
+            const {marksA, marksB, tail} = readMarks(t.slice(m[0].length));
+            combos.push({colors, marksA, marksB});
             if (tail) rest.push(tail);
+        } else if (twist && WIRE_MARK_RE.test(t)) {
+            // Допускаємо окремий сегмент маркування для всієї скрутки.
+            const {tail} = readMarks(t);
+            if (tail) rest.push(tail);
+        } else if (twist && /^невідомий\s+колір(?:\s|$)/iu.test(t)) {
+            // Зберігаємо попередню поведінку для невідомого кольору,
+            // але маркування з цієї частини також належить всій скрутці.
+            const unknown = t.match(/^невідомий\s+колір/iu)[0];
+            const {tail} = readMarks(t.slice(unknown.length));
+            rest.push(unknown + (tail ? ' '+tail : ''));
         } else rest.push(t);
+    }
+    // 157: маркування спільне для ВСІХ жил. Незалежно від того,
+    // після якого кольору записано М/A/, М/B/ або М/AB/.
+    if (twist) {
+        const marksA = [...new Set(sharedA)], marksB = [...new Set(sharedB)];
+        for (const combo of combos) {
+            combo.marksA = [...marksA];
+            combo.marksB = [...marksB];
+        }
     }
     return {combos, text:rest.join('; '), isColorNote:combos.length>0 || /^невідомий\s+колір(?:\s|$)/iu.test(raw)};
 }
@@ -2281,7 +2306,7 @@ function wireBandHtml(material, article='', station='', address='', exactRows=nu
     rows.forEach(r=>{
         if (String(r.material||'').trim()!==String(material).trim() || r.sourceGid===ADDRESS_GID) return;
         const counts = new Map();
-        parseWireColors(r.colD).combos.forEach(c=>{
+        parseWireColors(r.colD, r.material).combos.forEach(c=>{
             const key = JSON.stringify(c);
             const count = (counts.get(key)||0)+1;
             counts.set(key,count);
@@ -6919,7 +6944,7 @@ function buildArticlesLevelHtml(
                 '<div class="wire-list">';
             /* Спочатку матеріали з примітками (за алфавітом приміток) */
             const noteOf = w =>
-                isColorWireNumber(w.material) ? parseWireColors(w.colD).text : String(w.colD || "").trim();
+                isColorWireNumber(w.material) ? parseWireColors(w.colD, w.material).text : String(w.colD || "").trim();
             const sortedWires =
                 [...wires].sort((a, b) => {
                     const an = noteOf(a);
