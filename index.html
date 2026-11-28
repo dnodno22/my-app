@@ -1903,6 +1903,13 @@ html.theme-dark #norma .cfg[open] summary { color:#a5b4fc; }
 .wire-color-field.wire-inline-color { display:inline-block; position:relative; width:max-content; max-width:none; padding:0 0 8px; border:0; border-radius:0; white-space:nowrap; flex:none; vertical-align:middle; }
 .wire-inline-color > .wire-color-band { height:7px; border-radius:0; }
 .wire-color-band { position:absolute; left:0; right:0; bottom:0; height:7px; border-top:1px solid #9ca3af; border-bottom-left-radius:inherit; border-bottom-right-radius:inherit; background:var(--wire-colors); pointer-events:none; display:block; }
+/* 157: кожен провід скрутки має окрему смужку під спільним номером. */
+.wire-color-stack { display:block; position:static; width:auto; margin-top:1px; pointer-events:none; }
+.wire-color-strip { display:block; width:100%; height:7px; border-top:1px solid #9ca3af; background:var(--wire-colors); }
+.wire-color-field.wire-inline-color:has(> .wire-color-stack) { padding-bottom:0; }
+#result .mat-pick.wire-color-field:has(> .wire-color-stack) { padding-bottom:0; }
+#result .mat-pick.wire-color-field > .wire-color-stack { margin:4px -7px 0; }
+#result .mat-pick.wire-color-field > .wire-color-stack > .wire-color-strip { height:5px; }
 html.theme-dark .wire-color-field { border-color:#535965; }
 /* Пошук: кольори лише на нижньому краї номера матеріалу.
    Кнопка залишається самостійним елементом, щоб зірочка та кількість не зміщувались. */
@@ -2095,7 +2102,7 @@ setTimeout(() => document.getElementById("instant-start")?.remove(), 2200);
 requestAnimationFrame(() => setTimeout(() => {
 /* ==================== ДЖЕРЕЛО ДАНИХ ==================== */
 /* ==================== ВЕРСІЯ КОДУ ==================== */
-const CODE_VERSION = 247;
+const CODE_VERSION = 248;
 const SPREADSHEET_ID = "1ii4oiQvbayKKN1tffS4X7WxH0NPZ0oiooaHPP6Ku6W8";
 const SEARCH_GID = "1679964111";
 const AUDI_GID = SEARCH_GID;
@@ -2165,6 +2172,58 @@ function parseWireColors(note) {
 function isColorWireNumber(material) {
     return /^15[2378]\d{5}$/.test(String(material||'').trim());
 }
+/* 157 — один матеріал, навіть якщо його жили записані окремими рядками.
+   У джерелах зберігаємо їхні GID та групи; у поданні одного артикулу
+   додатково об'єднуємо повтори з різних аркушів. Інші матеріали не змінюємо. */
+function isTwisted157(material) {
+    return /^157\d{5}$/.test(String(material || '').trim());
+}
+function mergeTwisted157Rows(rows, articleScope = null) {
+    const out = [], groups = new Map();
+    for (const row of rows) {
+        if (!isTwisted157(row.material) || row.sourceGid === ADDRESS_GID) {
+            out.push(row);
+            continue;
+        }
+        const key = JSON.stringify([
+            articleScope === null ? String(row.article || '').trim() : String(articleScope),
+            String(row.station || '').trim().toLowerCase(),
+            String(row.material || '').trim(), String(row.address || '').trim(),
+            ...(articleScope === null ? [row.sourceGid || '', row.sharedGroup || ''] : [])
+        ]);
+        let g = groups.get(key);
+        if (!g) {
+            const copy = {...row};
+            g = {row:copy, segments:new Map()};
+            groups.set(key,g);
+            out.push(copy);
+        }
+        // Однакові записи з різних фото/аркушів не множать жили.
+        // Якщо в одному записі однакова комбінація явно наведена кілька разів,
+        // зберігаємо цю кількість. Різні кольори та маркування не губимо.
+        const counts = new Map();
+        for (const raw of String(row.colD || '').split(';')) {
+            const text = raw.trim();
+            if (!text) continue;
+            const parsed = parseWireColors(text);
+            const k = parsed.combos.length && !parsed.text
+                ? JSON.stringify(parsed.combos[0])
+                : text.toUpperCase().replace(/\s*\/\s*/g,'/').replace(/\s+/g,' ');
+            const c = counts.get(k) || {text, count:0};
+            c.count++;
+            counts.set(k,c);
+        }
+        for (const [k,c] of counts) {
+            const prev = g.segments.get(k);
+            if (!prev) g.segments.set(k,c);
+            else prev.count = Math.max(prev.count,c.count);
+        }
+    }
+    for (const g of groups.values()) {
+        g.row.colD = [...g.segments.values()].flatMap(c=>Array(c.count).fill(c.text)).join('; ');
+    }
+    return out;
+}
 let wireIndexSource = null;
 let wireColorIndex = new Map();
 function wireRows(material, article, station, address) {
@@ -2218,11 +2277,26 @@ function wireBandHtml(material, article='', station='', address='', exactRows=nu
     if (!isColorWireNumber(material)) return '';
     const rows = exactRows || wireRows(material,article,station,address);
     const unique = new Map();
+    const twist = isTwisted157(material);
     rows.forEach(r=>{
         if (String(r.material||'').trim()!==String(material).trim() || r.sourceGid===ADDRESS_GID) return;
-        parseWireColors(r.colD).combos.forEach(c=>unique.set(JSON.stringify(c),c));
+        const counts = new Map();
+        parseWireColors(r.colD).combos.forEach(c=>{
+            const key = JSON.stringify(c);
+            const count = (counts.get(key)||0)+1;
+            counts.set(key,count);
+            const prev=unique.get(key);
+            if (!prev) unique.set(key,{combo:c,count:twist?count:1});
+            else if (twist) prev.count=Math.max(prev.count,count);
+        });
     });
-    const gradient = wireBandGradient([...unique.values()]);
+    const combos = [...unique.values()].flatMap(c=>Array(c.count).fill(c.combo));
+    if (twist && combos.length>1) {
+        return `<span class="wire-color-stack" aria-hidden="true">${combos.map(c=>
+            `<span class="wire-color-strip" style="--wire-colors:${wireBandGradient([c])}"></span>`
+        ).join('')}</span>`;
+    }
+    const gradient = wireBandGradient(combos);
     return gradient ? `<span class="wire-color-band" aria-hidden="true" style="--wire-colors:${gradient}"></span>` : '';
 }
 function wireColorField(html, material, article='', station='', address='', rows=null) {
@@ -3129,7 +3203,7 @@ function computeArticleGroups() {
     Object.keys(groups).forEach(article => {
         const seen = new Set();
         groups[article] =
-            groups[article].filter(row => {
+            mergeTwisted157Rows(groups[article], article).filter(row => {
                 const key = [
                     row.station,
                     row.material,
@@ -3815,6 +3889,7 @@ function parseSearchCSV(parts) {
             if (a) row.address = a;
         });
     }
+    searchData = mergeTwisted157Rows(searchData);
 }
 /* ==================== CACHE ==================== */
 function gidCacheKey(gid) {
@@ -5579,7 +5654,7 @@ function computeWiresForCategory(
             category || ""
         ).trim()
         .toLowerCase();
-    return getPremontageRows()
+    return mergeTwisted157Rows(getPremontageRows()
         .filter(row =>
             premontageArticleMatches(
                 row,
@@ -5589,7 +5664,7 @@ function computeWiresForCategory(
                 row.station || ""
             ).trim().toLowerCase()
             === wantedCategory
-        )
+        ), article)
         .sort((a, b) =>
             String(a.material || "")
                 .localeCompare(
@@ -5647,16 +5722,13 @@ function computeArticleActionResults(
         String(key || "")
             .toLowerCase();
     if (v === 'ізострічка') {
-        return searchData.filter(x =>
-            expandArticleValue(
-                x.article
-            ).includes(article) &&
+        return getAllMaterialsForArticle(article).filter(x =>
             getIsotapeMaterials().has(
                 String(x.material || "").trim()
             )
         );
     }
-    return searchData.filter(x => {
+    return mergeTwisted157Rows(searchData.filter(x => {
         if (
             !expandArticleValue(
                 x.article
@@ -5667,7 +5739,7 @@ function computeArticleActionResults(
         return x.colD
             .toLowerCase()
             .startsWith(v);
-    });
+    }), article);
 }
 /* ==================== ПРОВОДИ ==================== */
 function isWireMaterial(material) {
@@ -5676,7 +5748,7 @@ function isWireMaterial(material) {
     );
 }
 function getWireRowsForArticle(article) {
-    return searchData.filter(row => {
+    return mergeTwisted157Rows(searchData.filter(row => {
         if (
             !expandArticleValue(
                 row.article
@@ -5698,7 +5770,7 @@ function getWireRowsForArticle(article) {
         return isWireMaterial(
             row.material
         );
-    });
+    }), article);
 }
 function computeWireStationsForArticle(
     article
@@ -5756,13 +5828,13 @@ function computeWiresForStation(
 }
 /* ==================== ВСІ МАТЕРІАЛИ ==================== */
 function getAllMaterialsForArticle(article) {
-    return searchData.filter(row =>
+    return mergeTwisted157Rows(searchData.filter(row =>
         expandArticleValue(
             row.article
         ).includes(
             String(article).trim()
         )
-    );
+    ), article);
 }
 /* ==================== СПІЛЬНІ МАТЕРІАЛИ ==================== */
 function buildMaterialArticleMap() {
