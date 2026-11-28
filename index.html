@@ -1899,7 +1899,9 @@ html.theme-dark #norma .cfg[open] summary { color:#a5b4fc; }
 <style>
 /* Кольори проводів: смужка на нижній рамці, без текстових кодів. */
 .wire-color-field { display:inline-block; position:relative; padding:3px 6px 11px; border:1px solid #d1d5db; border-radius:9px; white-space:nowrap; }
-.wire-row:has(> .wire-color-band), .pm-group-item:has(> .wire-color-band), td:has(> .wire-color-band) { position:relative; padding-bottom:12px; }
+/* Поза пошуком: ширина смужки дорівнює ширині номера, без адреси, кількості та станції. */
+.wire-color-field.wire-inline-color { display:inline-block; position:relative; width:max-content; max-width:none; padding:0 0 8px; border:0; border-radius:0; white-space:nowrap; flex:none; vertical-align:middle; }
+.wire-inline-color > .wire-color-band { height:7px; border-radius:0; }
 .wire-color-band { position:absolute; left:0; right:0; bottom:0; height:7px; border-top:1px solid #9ca3af; border-bottom-left-radius:inherit; border-bottom-right-radius:inherit; background:var(--wire-colors); pointer-events:none; display:block; }
 html.theme-dark .wire-color-field { border-color:#535965; }
 /* Пошук: кольори лише на нижньому краї номера матеріалу.
@@ -2093,18 +2095,20 @@ setTimeout(() => document.getElementById("instant-start")?.remove(), 2200);
 requestAnimationFrame(() => setTimeout(() => {
 /* ==================== ДЖЕРЕЛО ДАНИХ ==================== */
 /* ==================== ВЕРСІЯ КОДУ ==================== */
-const CODE_VERSION = 245;
+const CODE_VERSION = 247;
 const SPREADSHEET_ID = "1ii4oiQvbayKKN1tffS4X7WxH0NPZ0oiooaHPP6Ku6W8";
 const SEARCH_GID = "1679964111";
 const AUDI_GID = SEARCH_GID;
 const BMW_GID = "421001458";
 const PREMONTAGE_AUDI_GID = "1146686549";
 /* Аркуш "спільна лінія": рядок зі словом "спільна", далі шапка артикулів, 1-й стовпчик — станції */
-const SHARED_GID = "2115582321";
+const SHARED_GID = "2115582321"; // новий BMW
+const NEW_AUDI_GID = "92380269"; // новий Audi: той самий формат, що й новий BMW
+const SHARED_LAYOUT_GIDS = new Set([SHARED_GID, NEW_AUDI_GID]);
 /* Усі аркуші (gid), з яких тягнуться дані. Додай сюди нові gid через кому. */
 /* Аркуш з адресами матеріалів: B — назва матеріалу, E — адреса на складі */
 const ADDRESS_GID = "994923423";
-const SEARCH_GIDS = [AUDI_GID, BMW_GID, PREMONTAGE_AUDI_GID, SHARED_GID, ADDRESS_GID];
+const SEARCH_GIDS = [AUDI_GID, BMW_GID, PREMONTAGE_AUDI_GID, SHARED_GID, NEW_AUDI_GID, ADDRESS_GID];
 /* ================================================================ */
 /* Кеші для швидкодії */
 const _expandCache = new Map();
@@ -2125,25 +2129,35 @@ const WIRE_COLORS = Object.freeze({
 });
 const WIRE_COLOR_WORDS = Object.keys(WIRE_COLORS).sort((a,b)=>b.length-a.length).join('|');
 const WIRE_COLOR_RUN = '(?:'+WIRE_COLOR_WORDS+')(?:\\s*/\\s*(?:'+WIRE_COLOR_WORDS+'))*';
-const WIRE_NOTE_RE = new RegExp('^('+WIRE_COLOR_RUN+')(?:\\s+М\\s*/\\s*('+WIRE_COLOR_RUN+'))?(?=\\s|$)', 'iu');
+const WIRE_NOTE_RE = new RegExp('^('+WIRE_COLOR_RUN+')(?=\\s|$)', 'iu');
+// A/А = ліва сторона, B/В = права. AB (або A/B, A B) = обидві.
+const WIRE_MARK_SIDE = '(?:[AА]\\s*(?:[/+,&]|і|та)?\\s*[BВ]|[BВ]\\s*(?:[/+,&]|і|та)?\\s*[AА]|[AАBВ])';
+const WIRE_MARK_RE = new RegExp('^[МM]\\s*/\\s*(?:('+WIRE_MARK_SIDE+')\\s*/\\s*)?('+WIRE_COLOR_RUN+')(?=\\s|$)', 'iu');
 const WIRE_NONCOLOR_RE = /(?:^|[\s;/])(?:SP|TS|MM|ММ|SL|трубка|роз['’ʼ]?єм|заглушка)(?=$|[\s;/\d])/iu;
 function parseWireColors(note) {
     const combos = [], rest = [];
     const raw = String(note || '').trim();
     if (WIRE_NONCOLOR_RE.test(raw)) return {combos, text:raw, isColorNote:false};
+    const toColors = value => value.toUpperCase().split(/\s*\/\s*/).map(c=>WIRE_COLORS[c]);
     for (const segment of raw.split(';')) {
-        const t = segment.trim().replace(/\bM(?=\s*\/)/gi,'М');
+        const t = segment.trim();
         if (!t) continue;
         const m = t.match(WIRE_NOTE_RE);
         if (m) {
-            const colors = m[1].toUpperCase().split(/\s*\/\s*/).map(c=>WIRE_COLORS[c]);
-            const marks = m[2] ? m[2].toUpperCase().split(/\s*\/\s*/).map(c=>WIRE_COLORS[c]) : [];
-            combos.push({colors, marks});
-            const tail = t.slice(m[0].length).trim();
+            const colors = toColors(m[1]);
+            const marksA = [], marksB = [];
+            let tail = t.slice(m[0].length).trim();
+            let mark;
+            while ((mark = tail.match(WIRE_MARK_RE))) {
+                const side = (mark[1] || '').toUpperCase();
+                const values = toColors(mark[2]);
+                // Старий запис М/КОЛІР без сторони зберігає двобічне відображення.
+                if (!side || /[AА]/u.test(side)) marksA.push(...values);
+                if (!side || /[BВ]/u.test(side)) marksB.push(...values);
+                tail = tail.slice(mark[0].length).trim();
+            }
+            combos.push({colors, marksA:[...new Set(marksA)], marksB:[...new Set(marksB)]});
             if (tail) rest.push(tail);
-        } else if (/^невідомий\s+колір(?:\s|$)/iu.test(t)) {
-            // Невідомий колір не підмінюємо сірим або білим.
-            rest.push(t);
         } else rest.push(t);
     }
     return {combos, text:rest.join('; '), isColorNote:combos.length>0 || /^невідомий\s+колір(?:\s|$)/iu.test(raw)};
@@ -2176,21 +2190,23 @@ function wireBandGradient(combos) {
     if (!combos.length) return '';
     const stops = [];
     const n = combos.length;
-    combos.forEach(({colors,marks},i)=>{
+    combos.forEach(({colors,marksA=[],marksB=[]},i)=>{
         const points = [0,100];
         if (colors.length>1) for (let j=0;j<colors.length-1;j++) points.push(70+j*30/(colors.length-1));
-        if (marks.length) {
-            points.push(10,15,85,90);
-            for(let j=1;j<marks.length;j++) points.push(10+j*5/marks.length,85+j*5/marks.length);
+        const markers = [{start:10, values:marksA}, {start:85, values:marksB}];
+        for (const {start,values} of markers) {
+            if (!values.length) continue;
+            for(let j=0;j<=values.length;j++) points.push(start+j*5/values.length);
         }
         const edges=[...new Set(points)].sort((a,b)=>a-b);
         for(let j=0;j<edges.length-1;j++) {
             const a=edges[j], b=edges[j+1], mid=(a+b)/2;
             let color = colors[0];
             if (colors.length>1 && mid>=70) color=colors[Math.min(colors.length-1,1+Math.floor((mid-70)/30*(colors.length-1)))];
-            if (marks.length && ((mid>=10&&mid<15)||(mid>=85&&mid<90))) {
-                const start=mid<15?10:85;
-                color=marks[Math.min(marks.length-1,Math.floor((mid-start)/5*marks.length))];
+            for(const {start,values} of markers) {
+                if(values.length && mid>=start && mid<start+5) {
+                    color=values[Math.min(values.length-1,Math.floor((mid-start)/5*values.length))];
+                }
             }
             const pos=p=>((i+p/100)*100/n).toFixed(5)+'%';
             stops.push(color+' '+pos(a),color+' '+pos(b));
@@ -2211,7 +2227,7 @@ function wireBandHtml(material, article='', station='', address='', exactRows=nu
 }
 function wireColorField(html, material, article='', station='', address='', rows=null) {
     const band=wireBandHtml(material,article,station,address,rows);
-    return band ? `<span class="wire-color-field">${html}${band}</span>` : html;
+    return band ? `<span class="wire-color-field wire-inline-color">${html}${band}</span>` : html;
 }
 function wireBandForItem(item) {
     const k=String(item.key||'').split('|');
@@ -2227,7 +2243,7 @@ function wireBandForItem(item) {
 }
 function wireFieldForItem(html,item) {
     const band=wireBandForItem(item);
-    return band?`<span class="wire-color-field">${html}${band}</span>`:html;
+    return band?`<span class="wire-color-field wire-inline-color">${html}${band}</span>`:html;
 }
 
 let selectedSearchFilters = [];
@@ -3564,7 +3580,7 @@ function collectSharedGroups(text, gid) {
     Групи для панелі артикулів визначаються окремо (collectSharedGroups).
 */
 function parseSharedSheet(text, gid) {
-    sharedGroupsList = collectSharedGroups(text, gid);
+    sharedGroupsList.push(...collectSharedGroups(text, gid));
     const all = parseCsvRows(text);
     /*
         Групи можуть стояти і збоку одна від одної: повністю порожній
@@ -3745,7 +3761,7 @@ function parseSearchCSV(parts) {
             const csv =
                 String(part.text || "").trim();
             if (!csv) return [];
-            if (String(part.gid) === SHARED_GID) {
+            if (SHARED_LAYOUT_GIDS.has(String(part.gid))) {
                 return parseSharedSheet(csv, part.gid);
             }
             return parseCsvRows(csv).map(c => {
@@ -4862,12 +4878,11 @@ function buildPmGroupHtml(article, items) {
                     ${hasStn(li.station) ? escapeHtml(li.station) : ''}
                 </span>
                 <span class="qty-slot wr-slot" style="font-size:16px; font-weight:800; color:#111;">
-                    <span class="wr-name">${escapeHtml(li.material)}${(!li.kind || li.kind === 'Проводи') ? '' : `<span class="level-head-tail"> ${escapeHtml(li.kind)}</span>`}</span>${x.it.qty ? `<span class="pm-qty-badge">${escapeHtml(x.it.qty)}</span>` : ''}
+                    <span class="wr-name">${wireFieldForItem(escapeHtml(li.material),x.it)}${(!li.kind || li.kind === 'Проводи') ? '' : `<span class="level-head-tail"> ${escapeHtml(li.kind)}</span>`}</span>${x.it.qty ? `<span class="pm-qty-badge">${escapeHtml(x.it.qty)}</span>` : ''}
                 </span>
                 <span class="wire-location">
                     ${escapeHtml(li.address)}
                 </span>
-                ${wireBandForItem(x.it)}
             </div>
             ${hasComment
                 ? `<div class="waitlist-comment-text" style="margin-top:0;">${escapeHtml(x.it.comment)}</div>`
@@ -5433,7 +5448,7 @@ function getSearchRowsForFilters() {
             !sourceFilters.length ||
             sourceFilters.some(filter => {
                 if (filter === 'audi') {
-                    return row.sourceGid === AUDI_GID;
+                    return row.sourceGid === AUDI_GID || row.sourceGid === NEW_AUDI_GID;
                 }
                 if (filter === 'bmw') {
                     /* Аркуш "спільна" (2115582321) належить до BMW */
@@ -6434,7 +6449,7 @@ function buildArticlesLevelHtml(
                             ${toSearchAttr(r.material)}
                             style="cursor:pointer;">
                             <td${tdStyle}>${escapeHtml(r.station)}</td>
-                            <td${tdStyle}>${escapeHtml(r.material)}${wireBandHtml(r.material,state.article,r.station,r.address,[r])}</td>
+                            <td${tdStyle}>${wireColorField(escapeHtml(r.material),r.material,state.article,r.station,r.address,[r])}</td>
                             <td${addrStyle}>${escapeHtml(r.address)}</td>
                             ${sharedOn
                                 ? `<td style="white-space:normal; word-break:break-word; min-width:90px;${bg}">${escapeHtml(others.join(", "))}</td>`
@@ -6898,7 +6913,7 @@ function buildArticlesLevelHtml(
                         ${sptsAttrs(wireKey, premontageShortName(state.category), '', [], wireName, address)}
                         style="cursor:pointer; display:grid; grid-template-columns:1fr auto 1fr; align-items:center;${note ? ' background:#eef2ff; border-left:4px solid #4338ca;' : ''}">
                         <span class="wire-name qty-slot" style="justify-self:start;">
-                            ${escapeHtml(wireName)}${sptsBadge(wireKey)}
+                            ${wireColorField(escapeHtml(wireName),wireName,state.article,state.category,address,[w])}${sptsBadge(wireKey)}
                         </span>
                         <span class="wire-code level-head-tail" style="margin-left:0; font-size:11px; font-weight:700; color:#6b7280; text-align:center; flex:none;">
                             ${escapeHtml(note)}
@@ -6906,7 +6921,6 @@ function buildArticlesLevelHtml(
                         <span class="wire-location" style="justify-self:end;">
                             ${escapeHtml(address)}
                         </span>
-                        ${wireBandHtml(wireName,state.article,state.category,address,[w])}
                     </div>
                 `;
             });
@@ -6991,12 +7005,11 @@ function buildArticlesLevelHtml(
                         )}
                         style="cursor:pointer;">
                         <span class="wire-name qty-slot">
-                            ${escapeHtml(matName)}${sptsBadge(['spts', state.article, 'wires', state.station, matName, matAddr].join('|'))}
+                            ${wireColorField(escapeHtml(matName),matName,state.article,state.station,matAddr)}${sptsBadge(['spts', state.article, 'wires', state.station, matName, matAddr].join('|'))}
                         </span>
                         <span class="wire-location">
                             ${escapeHtml(matAddr)}
                         </span>
-                        ${wireBandHtml(matName,state.article,state.station,matAddr)}
                     </div>
                 `;
             });
@@ -7039,12 +7052,11 @@ function buildArticlesLevelHtml(
                         ${hasStn(it.station) ? escapeHtml(it.station) : ''}
                     </span>
                     <span class="qty-slot wr-slot" style="font-size:16px; font-weight:800; color:#111;">
-                        <span class="wr-name">${escapeHtml(it.material)}${it.kind === 'Проводи' ? '' : `<span class="level-head-tail"> ${escapeHtml(it.kind)}</span>`}</span>${sptsBadge(it.key)}
+                        <span class="wr-name">${it.order===0||it.order===3 ? wireColorField(escapeHtml(it.material),it.material,state.article,it.order===3?it.group:it.station,it.address) : escapeHtml(it.material)}${it.kind === 'Проводи' ? '' : `<span class="level-head-tail"> ${escapeHtml(it.kind)}</span>`}</span>${sptsBadge(it.key)}
                     </span>
                     <span class="wire-location">
                         ${escapeHtml(it.address)}
                     </span>
-                    ${it.order===0||it.order===3 ? wireBandHtml(it.material,state.article,it.order===3?it.group:it.station,it.address) : ''}
                 </div>
             `;
             const closedPm = loadListPmClosed();
