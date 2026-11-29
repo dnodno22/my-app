@@ -2102,20 +2102,14 @@ setTimeout(() => document.getElementById("instant-start")?.remove(), 2200);
 requestAnimationFrame(() => setTimeout(() => {
 /* ==================== ДЖЕРЕЛО ДАНИХ ==================== */
 /* ==================== ВЕРСІЯ КОДУ ==================== */
-const CODE_VERSION = 251;
+const CODE_VERSION = 252;
 const SPREADSHEET_ID = "1ii4oiQvbayKKN1tffS4X7WxH0NPZ0oiooaHPP6Ku6W8";
-const SEARCH_GID = "1679964111";
-const AUDI_GID = SEARCH_GID;
-const BMW_GID = "421001458";
-const PREMONTAGE_AUDI_GID = "1146686549";
-/* Аркуш "спільна лінія": рядок зі словом "спільна", далі шапка артикулів, 1-й стовпчик — станції */
-const SHARED_GID = "2115582321"; // новий BMW
-const NEW_AUDI_GID = "92380269"; // новий Audi: той самий формат, що й новий BMW
+// Тільки нові аркуші та окремий довідник складу.
+const SHARED_GID = "2115582321"; // новийBMW
+const NEW_AUDI_GID = "92380269"; // новий audi
 const SHARED_LAYOUT_GIDS = new Set([SHARED_GID, NEW_AUDI_GID]);
-/* Усі аркуші (gid), з яких тягнуться дані. Додай сюди нові gid через кому. */
-/* Аркуш з адресами матеріалів: B — назва матеріалу, E — адреса на складі */
-const ADDRESS_GID = "994923423";
-const SEARCH_GIDS = [AUDI_GID, BMW_GID, PREMONTAGE_AUDI_GID, SHARED_GID, NEW_AUDI_GID, ADDRESS_GID];
+const ADDRESS_GID = "994923423"; // B — матеріал, E — адреса
+const SEARCH_GIDS = [NEW_AUDI_GID, SHARED_GID, ADDRESS_GID];
 /* ================================================================ */
 /* Кеші для швидкодії */
 const _expandCache = new Map();
@@ -3314,19 +3308,7 @@ function getSharedIndex() {
     }
     const byArt = new Map();
     const byGroup = new Map();
-    /*
-        Групи: (1) лінії з аркуша «спільна»; (2) на решті аркушів — артикули,
-        записані в одній клітинці через «/» (наприклад 7340121/012/013).
-    */
     const groups = sharedGroupsList.map(g => ({ id: g.id, articles: g.articles }));
-    const seenCells = new Set();
-    searchData.forEach(row => {
-        if (row.shared) return;
-        const raw = String(row.article || "").trim();
-        if (!raw || !raw.includes("/") || seenCells.has(raw)) return;
-        seenCells.add(raw);
-        groups.push({ id: "cell:" + raw, articles: [raw] });
-    });
     groups.forEach(g => {
         const members = [];
         g.articles.forEach(raw => {
@@ -3657,141 +3639,48 @@ function parseSearchCSV(parts) {
     _actionsCache = {};
     _fullCodeMap = null;
     _isotapeSet = null;
-    searchData =
-        (Array.isArray(parts)
-            ? parts
-            : [{ gid: SEARCH_GID, text: parts }]
-        ).flatMap(part => {
-            const csv =
-                String(part.text || "").trim();
-            if (!csv) return [];
-            if (SHARED_LAYOUT_GIDS.has(String(part.gid))) {
-                return parseSharedSheet(csv, part.gid);
-            }
-            const legacy = [];
-            for (const c of parseCsvRows(csv)) {
-                const offsets = String(part.gid) === BMW_GID ? [0, 6] : [0];
-                for (const k of offsets) {
-                    const material=String(c[k+1]||'').trim();
-                    if(!material) continue;
-                    const normalized=String(part.gid)===ADDRESS_GID
-                        ? {material,colD:String(c[k+3]||'').trim()}
-                        : normalizeMaterialNote(material,c[k+3]);
-                    legacy.push({station:String(c[k]||'').trim(),...normalized,
-                        article:String(c[k+2]||'').trim(),
-                        address:String(c[k+4]||'').trim(),sourceGid:String(part.gid||'')});
-                }
-            }
-            return legacy;
-        });
-    /*
-        Усі адреси матеріалів беруться з окремого аркуша ADDRESS_GID:
-        колонка B — назва матеріалу, колонка E — адреса на складі.
-        Адреса з цього аркуша має пріоритет над колонкою E інших аркушів.
-    */
-    /*
-        Ключ за цифрами: найдовша послідовність цифр у назві матеріалу
-        (додатковий текст і короткі числа на кшталт "SP340" ігноруються).
-        Адреса підставляється лише за ПОВНОГО збігу цієї послідовності,
-        частковий збіг номера не береться до уваги.
-    */
-
-    // Нові аркуші — пріоритетні. Старі дані лишаються резервом;
-    // однакові станція/матеріал/артикул не показуються двічі.
-    const modern = searchData.filter(r => SHARED_LAYOUT_GIDS.has(r.sourceGid));
-    const modernKeys = new Set();
-    const modernArts = new Map();
-    const canonMaterial = v => {
-        let x=String(v||'').trim().toUpperCase().replace(/М/g,'M');
-        const long=x.match(/\d{8}/)?.[0];
-        if(long && /^SP[ _\d]/.test(x)) return 'SP@'+long;
-        if(long && /^(MSG|MSA|TS)(?:[ _\d-]|$)/.test(x)) {
-            const letter=x.slice(0,x.indexOf(long)).match(/(?:^|[ _-])([ABCD])(?:[ _/-]|$)/)?.[1];
-            return (letter?letter+' ':'')+long;
-        }
-        if(long && /MM\s*\d/.test(x)) return x.match(/MM\s*[\d/,]+/)[0].replace(/\s/g,'')+' '+long;
-        if(long && /^SL[ _\d]/.test(x)) return x.match(/SL[ _]?\d+/)[0].replace(/[ _]/g,'')+' '+long;
-        return x.replace(/\s+/g,' ');
-    };
-    const keyOf = (r,a) => [String(r.station||'').trim().replace(/\s+\d{8}$/,''),canonMaterial(r.material),a].join('|');
-    for(const r of modern){
-        modernKeys.add(keyOf(r,r.article));
-        const base=r.article.slice(0,7); const list=modernArts.get(base)||new Set();list.add(r.article);modernArts.set(base,list);
-    }
-    const legacyAddress = new Map();
-    for(const r of searchData){
-        if(!r.address||r.sourceGid===ADDRESS_GID)continue;
-        const k=digitKey(r.material); if(!k)continue;
-        const set=legacyAddress.get(k)||new Set();set.add(r.address);legacyAddress.set(k,set);
-    }
-    function legacyArticles(raw){
-        const parts=String(raw||'').split('/').map(x=>x.trim()).filter(Boolean);
-        if(!parts.length)return [];
-        const first=parts[0];
-        const resolve=x=>{const list=modernArts.get(x);return list?.size===1?[...list][0]:x;};
-        const firstResolved=resolve(first);
-        const groups=sharedGroupsList.filter(g=>g.articles.includes(firstResolved));
-        return [...new Set(parts.map(x=>{
-            if(/^\d{3}$/.test(x)) {
-                const candidates=[...new Set(groups.flatMap(g=>g.articles).filter(a=>a.slice(4,7)===x))];
-                if(candidates.length===1)return candidates[0];
-                x=first.slice(0,4)+x;
-            }
-            return resolve(x);
-        }))];
-    }
-    searchData=searchData.flatMap(r=>{
-        if(SHARED_LAYOUT_GIDS.has(r.sourceGid)||r.sourceGid===ADDRESS_GID)return [r];
-        const arts=legacyArticles(r.article);if(!arts.length)return [r];
-        const remaining=arts.filter(a=>!modernKeys.has(keyOf(r,a)));
-        if(!remaining.length)return [];
-        // Зберігаємо неперенесені старі записи як резерв; лише наявні точні збіги виключаються.
-        return remaining.map(article=>({...r,article}));
-    });
-    for(const r of searchData){if(!r.address){const set=legacyAddress.get(digitKey(r.material));if(set?.size===1)r.address=[...set][0];}}
-    const addrMap = new Map();
-    const addrByDigits = new Map();
-    searchData.forEach(row => {
-        if (row.sourceGid !== ADDRESS_GID) return;
-        const m = String(row.material || "").trim();
-        const a = String(row.address || "").trim();
-        if (m && a && !addrMap.has(m)) addrMap.set(m, a);
-        const dk = digitKey(m);
-        if (dk && a) {
-            const cur = addrByDigits.get(dk);
-            if (!cur) {
-                addrByDigits.set(dk, { addr: a, text: m, conflict: false });
-            } else if (cur.text !== m) {
-                /* Однакові цифри, але різний текст — це різні матеріали */
-                cur.conflict = true;
+    const modernRows = [];
+    const warehouseRows = [];
+    // Навіть якщо передали застарілі CSV, вони не потраплять до пошуку.
+    for (const part of (Array.isArray(parts) ? parts : [{gid:NEW_AUDI_GID,text:parts}])) {
+        const gid = String(part.gid || '');
+        const csv = String(part.text || '').trim();
+        if (!csv) continue;
+        if (SHARED_LAYOUT_GIDS.has(gid)) {
+            modernRows.push(...parseSharedSheet(csv, gid));
+        } else if (gid === ADDRESS_GID) {
+            for (const cells of parseCsvRows(csv)) {
+                const material = String(cells[1] || '').trim();
+                if (!material) continue;
+                warehouseRows.push({station:'',material,article:'',colD:'',
+                    address:String(cells[4] || '').trim(),sourceGid:ADDRESS_GID});
             }
         }
-    });
-    if (addrMap.size) {
-        searchData.forEach(row => {
-            const m = String(row.material || "").trim();
-            const dk = digitKey(m);
-            const byDigits = dk ? addrByDigits.get(dk) : null;
-            const a =
-                addrMap.get(m) ||
-                (byDigits && !byDigits.conflict ? byDigits.addr : "");
-            if (a) row.address = a;
-        });
     }
-    searchData = mergeTwisted157Rows(searchData);
+    // Єдине джерело адрес — «Адреса Складу». Точний текст має пріоритет;
+    // за номером шукаємо тільки повний збіг, без часткових збігів.
+    const addrMap = new Map(), addrByDigits = new Map();
+    for (const row of warehouseRows) {
+        if (!row.address) continue;
+        const m = row.material, k = digitKey(m);
+        if (!addrMap.has(m)) addrMap.set(m, row.address);
+        if (k) {
+            const addresses = addrByDigits.get(k) || new Set();
+            addresses.add(row.address);
+            addrByDigits.set(k, addresses);
+        }
+    }
+    for (const row of modernRows) {
+        const candidates = addrByDigits.get(digitKey(row.material));
+        row.address = addrMap.get(row.material) ||
+            (candidates?.size === 1 ? [...candidates][0] : '');
+    }
+    searchData = mergeTwisted157Rows([...modernRows, ...warehouseRows]);
 }
 /* ==================== CACHE ==================== */
 function gidCacheKey(gid) {
-    /* Для основного gid лишаємо старий ключ (сумісність) */
-    return String(gid) === String(SEARCH_GID)
-        ? CACHE_KEY_SEARCH
-        : CACHE_KEY_SEARCH + "_" + gid;
-}
-function joinCsvParts(parts) {
-    return parts
-        .map(p => String(p || "").trim())
-        .filter(Boolean)
-        .join("\n");
+    // Зберігаємо кеш нових аркушів із v251; старий основний кеш не читаємо.
+    return CACHE_KEY_SEARCH + "_" + gid;
 }
 /*
    ШВИДКИЙ СТАРТ:
@@ -5368,6 +5257,7 @@ function isPremontageName(value) {
 function getPremontageRows() {
     return searchData.filter(
         row =>
+            SHARED_LAYOUT_GIDS.has(row.sourceGid) &&
             isPremontageName(row.station) &&
             row.article
     );
@@ -5411,17 +5301,13 @@ function getSearchRowsForFilters() {
         const matchesSource =
             !sourceFilters.length ||
             sourceFilters.some(filter => {
-                if (filter === 'audi') {
-                    return row.sourceGid === AUDI_GID || row.sourceGid === NEW_AUDI_GID;
+                if (filter === 'audi') return row.sourceGid === NEW_AUDI_GID;
+                if (filter === 'bmw') return row.sourceGid === SHARED_GID;
+                if (filter === 'premontage') {
+                    return SHARED_LAYOUT_GIDS.has(row.sourceGid) &&
+                        Boolean(row.article) && isPremontageName(row.station);
                 }
-                if (filter === 'bmw') {
-                    /* Аркуш "спільна" (2115582321) належить до BMW */
-                    return (
-                        row.sourceGid === BMW_GID ||
-                        row.sourceGid === SHARED_GID
-                    );
-                }
-                return row.sourceGid === PREMONTAGE_AUDI_GID;
+                return false;
             });
         return (
             matchesMaterial &&
