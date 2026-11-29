@@ -2102,7 +2102,7 @@ setTimeout(() => document.getElementById("instant-start")?.remove(), 2200);
 requestAnimationFrame(() => setTimeout(() => {
 /* ==================== ДЖЕРЕЛО ДАНИХ ==================== */
 /* ==================== ВЕРСІЯ КОДУ ==================== */
-const CODE_VERSION = 249;
+const CODE_VERSION = 251;
 const SPREADSHEET_ID = "1ii4oiQvbayKKN1tffS4X7WxH0NPZ0oiooaHPP6Ku6W8";
 const SEARCH_GID = "1679964111";
 const AUDI_GID = SEARCH_GID;
@@ -3572,265 +3572,70 @@ function parseCsvRows(text) {
 */
 /* Групи спільних артикулів: упорядкований список {id, articles:[сирі значення]} у порядку таблиці */
 let sharedGroupsList = [];
-/*
-    Динамічне визначення груп за фактичним розташуванням клітинок.
-    Рекурсивний поділ: порожні рядки (в межах області) відділяють групи по вертикалі,
-    порожні стовпчики (в межах області) — по горизонталі. Порожній рядок/стовпчик
-    розділяє лише ту область, в якій він цілком порожній, тож групи різної ширини
-    та висоти (в тому числі зсунуті одна відносно одної) не заважають одна одній.
-    Рядок зі словом «спільна» лишається зв'язаним з наступною шапкою.
-*/
-function splitSharedRegions(all) {
-    const isMarkerRow = row =>
-        (row || []).some(c => String(c || "").trim().toLowerCase() === "спільна");
-    const leaves = [];
-    const cut = (r0, r1, c0, c1) => {
-        const blankRow = r => {
-            for (let c = c0; c <= c1; c++) {
-                if (String((all[r] || [])[c] || "").trim()) return false;
-            }
-            return true;
-        };
-        const blankCol = c => {
-            for (let r = r0; r <= r1; r++) {
-                if (String((all[r] || [])[c] || "").trim()) return false;
-            }
-            return true;
-        };
-        /* Вертикальний поділ (на смуги рядків) */
-        const rowSegs = [];
-        let start = -1;
-        let prevMarker = false;
-        for (let r = r0; r <= r1; r++) {
-            if (blankRow(r)) {
-                if (prevMarker) continue;
-                if (start >= 0) {
-                    rowSegs.push([start, r - 1]);
-                    start = -1;
-                }
-            } else {
-                if (start < 0) start = r;
-                prevMarker = isMarkerRow(all[r]);
-            }
-        }
-        if (start >= 0) rowSegs.push([start, r1]);
-        if (!rowSegs.length) return;
-        if (rowSegs.length > 1 || rowSegs[0][0] !== r0 || rowSegs[0][1] !== r1) {
-            rowSegs.forEach(([a, b]) => cut(a, b, c0, c1));
-            return;
-        }
-        /* Горизонтальний поділ (на смуги стовпчиків) */
-        const colSegs = [];
-        let cs = -1;
-        for (let c = c0; c <= c1; c++) {
-            if (blankCol(c)) {
-                if (cs >= 0) {
-                    colSegs.push([cs, c - 1]);
-                    cs = -1;
-                }
-            } else if (cs < 0) {
-                cs = c;
-            }
-        }
-        if (cs >= 0) colSegs.push([cs, c1]);
-        if (colSegs.length > 1 || (colSegs.length === 1 && (colSegs[0][0] !== c0 || colSegs[0][1] !== c1))) {
-            colSegs.forEach(([a, b]) => cut(r0, r1, a, b));
-            return;
-        }
-        leaves.push({ r0, r1, c0, c1 });
-    };
-    let width = 0;
-    all.forEach(r => { width = Math.max(width, r.length); });
-    if (all.length && width) cut(0, all.length - 1, 0, width - 1);
-    return leaves;
+/* v251: кожна шапка визначає незалежний прямокутний блок.
+   Не шукаємо порожній рядок або стовпчик по всьому аркушу.
+   Стовпчики артикулів ідуть поруч; ліворуч станція, праворуч примітки.
+   Межа блоку — локально порожній рядок або наступна шапка, що перетинає його.
+   Блоки можна розмістити зі зміщенням; лишайте порожню смугу між блоками. */
+function isSharedArticleHeader(value) {
+    return /^\d{7}(?:\d{2}[A-Z]{0,3})?$/i.test(String(value ?? '').trim());
 }
-function collectSharedGroups(text, gid) {
-    const all = parseCsvRows(text);
-    const out = [];
-    let sid = 0;
-    splitSharedRegions(all).forEach(({ r0, r1, c0, c1 }) => {
-        const strip = [];
-        for (let r = r0; r <= r1; r++) {
-            const cells = [];
-            for (let c = c0; c <= c1; c++) cells.push((all[r] || [])[c] || "");
-            strip.push(cells);
-        }
-        /*
-            Якщо в області немає стовпчика станцій (він порожній і не потрапив в область),
-            то в першому стовпчику шапки вже стоїть артикул (є номер):
-            додаємо порожній стовпчик станцій зліва, як було б у суцільному аркуші.
-        */
-        const isMk = row => row.some(c => String(c).trim().toLowerCase() === "спільна");
-        const isBl = row => row.every(c => !String(c).trim());
-        let hi = strip.findIndex(row => !isBl(row) && !isMk(row));
-        if (
-            hi >= 0 &&
-            strip[hi].length > 1 &&
-            /\d{5,}/.test(String(strip[hi][0]))
-        ) {
-            strip.forEach(row => row.unshift(""));
-        }
-        parseSharedStrip(strip, gid, sid++, out);
-    });
-    return out;
+function normalizeMaterialNote(material, note) {
+    let m=String(material ?? '').trim(), n=String(note ?? '').trim();
+    // «штир» не є потрібною приміткою; не видаляємо матеріал.
+    n=n.replace(/(?:^|[\s;,])штир(?=$|[\s;,])/gi,' ').replace(/\s{2,}/g,' ').replace(/^[\s;,]+|[\s;,]+$/g,'');
+    const alu=m.match(/^alu\s+(\d{8})$/i);
+    if(alu){m=alu[1]; if(!/(?:^|\s)alu(?:$|\s)/i.test(n))n=[n,'Alu'].filter(Boolean).join(' ');}
+    if(/^[AА]4[56](?=\b|\*)/i.test(m)){
+        n=n.replace(/^(?:TS|Передмонтаж)\s*\d+$/i,'TS');
+        if(!/(?:^|\s)TS(?:$|\s)/i.test(n))n=[n,'TS'].filter(Boolean).join(' ');
+    }
+    if(n===m && /^\d{8}$/.test(m)) n='';
+    return {material:m,colD:n};
 }
-/*
-    РЯДКИ ДЛЯ ПОШУКУ: розбір як раніше (смуги за повністю порожніми стовпчиками).
-    Групи для панелі артикулів визначаються окремо (collectSharedGroups).
-*/
 function parseSharedSheet(text, gid) {
-    sharedGroupsList.push(...collectSharedGroups(text, gid));
-    const all = parseCsvRows(text);
-    /*
-        Групи можуть стояти і збоку одна від одної: повністю порожній
-        (по всьому аркушу) стовпчик розділяє смуги. Кожна смуга розбирається
-        окремо: 1-й стовпчик смуги — станції/передмонтажі, далі артикули,
-        крайній стовпчик смуги — примітки.
-    */
-    let width = 0;
-    all.forEach(r => { width = Math.max(width, r.length); });
-    const filled = [];
-    for (let j = 0; j < width; j++) {
-        filled[j] = all.some(r => String(r[j] || "").trim());
+    const all=parseCsvRows(text).map(row=>row.map(v=>String(v ?? '').trim()));
+    const out=[], headers=[];
+    const stationHeader=v=>!v||/^(?:станці[яї]|станція\s*\/.*|місце|station)$/i.test(v);
+    const noteHeader=v=>/^(?:примітк|notes?)(?:.*)$/i.test(v||'');
+    const marker=v=>String(v||'').toLowerCase()==='спільна';
+    // Знаходимо всі шапки, а не лише верхню шапку цілої смуги.
+    for(let r=0;r<all.length;r++){
+        const row=all[r];
+        for(let c=0;c<row.length;c++){
+            if(!isSharedArticleHeader(row[c]))continue;
+            if(c>0&&!stationHeader(row[c-1]))continue;
+            const articles=[];let j=c;
+            while(j<row.length&&isSharedArticleHeader(row[j])){articles.push({j,a:row[j]});j++;}
+            // Після шапки має бути примітка (або порожня клітинка).
+            if(row[j]&&!noteHeader(row[j])){c=j-1;continue;}
+            const left=Math.max(0,c-1),stationCol=c===0?-1:c-1;
+            headers.push({r,left,right:j,stationCol,articles,notesCol:j,id:String(gid)+':'+r+':'+left});
+            c=j-1;
+        }
     }
-    const out = [];
-    let sid = 0;
-    for (let j = 0; j < width; j++) {
-        if (!filled[j]) continue;
-        let e = j;
-        while (e + 1 < width && filled[e + 1]) e++;
-        const strip = all.map(r => {
-            const cells = [];
-            for (let c = j; c <= e; c++) cells.push(r[c] || "");
-            return cells;
-        });
-        out.push(...parseSharedStrip(strip, gid, sid++, false));
-        j = e;
-    }
-    return out;
-}
-function parseSharedStrip(rows, gid, sid, groupsOut) {
-    const out = [];
-    const isMarker = row =>
-        row.some(c => String(c).trim().toLowerCase() === "спільна");
-    const isBlank = row =>
-        !row || row.every(c => !String(c).trim());
-    /*
-        Групи розділяються порожніми рядками. Нова група починається з:
-        - рядка зі словом "спільна" (шапка артикулів — наступний рядок), або
-        - першого непорожнього рядка після порожнього (це і є шапка артикулів).
-        Усе під шапкою до порожнього рядка — одна група (одна лінія).
-    */
-    for (let r = 0; r < rows.length; r++) {
-        if (isBlank(rows[r])) continue;
-        let headIdx = r;
-        if (isMarker(rows[r])) {
-            headIdx = r + 1;
-            while (headIdx < rows.length && isBlank(rows[headIdx])) {
-                headIdx++;
+    const byRow=new Map();
+    for(const h of headers){if(!byRow.has(h.r))byRow.set(h.r,[]);byRow.get(h.r).push(h);}
+    // Кожен блок читається за власними колонками та власною висотою.
+    for(const h of headers){
+        sharedGroupsList.push({id:h.id,articles:h.articles.map(x=>x.a)});
+        let location='';
+        for(let r=h.r+1;r<all.length;r++){
+            const row=all[r]||[];
+            const overlap=(byRow.get(r)||[]).some(other=>other.left<=h.right&&other.right>=h.left);
+            if(overlap)break;
+            const local=Array.from({length:h.right-h.left+1},(_,j)=>row[h.left+j]||'');
+            if(local.every(v=>!v)||local.some(marker))break;
+            if(h.stationCol>=0&&row[h.stationCol])location=row[h.stationCol];
+            const note=row[h.notesCol]||'';
+            for(const {j,a} of h.articles){
+                const cell=row[j]||'';
+                if(!cell)continue;
+                if(isPremontageName(location)&&cell.toLowerCase()===location.toLowerCase())continue;
+                const normalized=normalizeMaterialNote(cell,note);
+                out.push({station:location,...normalized,article:a,address:'',sourceGid:String(gid),shared:true,sharedGroup:h.id});
             }
         }
-        const head = rows[headIdx] || [];
-        /*
-            Крайній (правий) стовпчик групи — стовпчик ПРИМІТКИ, а не артикул.
-            Якщо в шапці є клітинка з назвою "примітк…", беремо її; інакше
-            — найправіший заповнений стовпчик групи (шапка + рядки до порожнього).
-        */
-        let notesCol = -1;
-        {
-            let lastCol = 0;
-            const lastFilled = row => {
-                for (let j = (row || []).length - 1; j >= 1; j--) {
-                    if (String(row[j] || "").trim()) return j;
-                }
-                return 0;
-            };
-            lastCol = lastFilled(head);
-            for (let q = headIdx + 1; q < rows.length; q++) {
-                if (isBlank(rows[q]) || isMarker(rows[q])) break;
-                lastCol = Math.max(lastCol, lastFilled(rows[q]));
-            }
-            const named = head.findIndex(
-                (c, j) =>
-                    j >= 1 &&
-                    /^примітк/i.test(String(c || "").trim())
-            );
-            if (named >= 1) {
-                notesCol = named;
-            } else if (lastCol >= 2) {
-                notesCol = lastCol;
-            }
-        }
-        const arts = [];
-        for (let j = 1; j < head.length; j++) {
-            if (j === notesCol) continue;
-            const a = String(head[j] || "").trim();
-            if (a) arts.push({ j, a });
-        }
-        if (arts.length && groupsOut) {
-            groupsOut.push({
-                id: String(gid) + ":" + sid + ":" + headIdx,
-                articles: arts.map(x => x.a)
-            });
-        }
-        /*
-            Передмонтаж: у 1-му стовпчику стоїть назва (напр. X943*1B),
-            така сама назва стоїть у стовпчику артикулу, який її використовує.
-            Матеріали передмонтажу — у стовпчику цього артикулу (на цьому ж
-            рядку і нижче, поки не з'явиться номер станції чи інша назва).
-            Назва однакова для різних артикулів, а матеріали — різні.
-        */
-        const pm = {};
-        const sameName = (x, y) =>
-            String(x).trim().toLowerCase() ===
-            String(y).trim().toLowerCase();
-        let k = headIdx + 1;
-        for (; k < rows.length; k++) {
-            const row = rows[k];
-            if (isBlank(row) || isMarker(row)) break;
-            const first = String(row[0] || "").trim();
-            const isPmName = !!first && isPremontageName(first);
-            /* Примітка цього рядка — з крайнього стовпчика групи (колонка D) */
-            const note =
-                notesCol >= 1
-                    ? String(row[notesCol] || "").trim()
-                    : "";
-            const push = (station, mat, a) => {
-                out.push({
-                    station,
-                    material: mat,
-                    article: a,
-                    colD: note,
-                    address: "",
-                    sourceGid: String(gid),
-                    shared: true,
-                    /* Номер лінії "спільна": усі артикули під нею — одна група */
-                    sharedGroup: String(gid) + ":" + sid + ":" + headIdx
-                });
-            };
-            arts.forEach(({ j, a }) => {
-                const cell = String(row[j] || "").trim();
-                if (isPmName) {
-                    if (!cell) {
-                        pm[a] = null;
-                    } else if (sameName(cell, first)) {
-                        pm[a] = first;
-                    } else {
-                        pm[a] = first;
-                        push(first, cell, a);
-                    }
-                } else if (first) {
-                    /* Номер станції: звичайний матеріал, блок передмонтажу закінчено */
-                    pm[a] = null;
-                    if (cell) push(first, cell, a);
-                } else if (cell) {
-                    /* Порожній 1-й стовпчик: продовження передмонтажу цього артикулу */
-                    if (pm[a]) push(pm[a], cell, a);
-                    else push("", cell, a);
-                }
-            });
-        }
-        r = k - 1;
     }
     return out;
 }
@@ -3863,16 +3668,21 @@ function parseSearchCSV(parts) {
             if (SHARED_LAYOUT_GIDS.has(String(part.gid))) {
                 return parseSharedSheet(csv, part.gid);
             }
-            return parseCsvRows(csv).map(c => {
-                return {
-                    station: c[0] || "",
-                    material: c[1] || "",
-                    article: c[2] || "",
-                    colD: c[3] || "",
-                    address: c[4] || "",
-                    sourceGid: String(part.gid || "")
-                };
-            });
+            const legacy = [];
+            for (const c of parseCsvRows(csv)) {
+                const offsets = String(part.gid) === BMW_GID ? [0, 6] : [0];
+                for (const k of offsets) {
+                    const material=String(c[k+1]||'').trim();
+                    if(!material) continue;
+                    const normalized=String(part.gid)===ADDRESS_GID
+                        ? {material,colD:String(c[k+3]||'').trim()}
+                        : normalizeMaterialNote(material,c[k+3]);
+                    legacy.push({station:String(c[k]||'').trim(),...normalized,
+                        article:String(c[k+2]||'').trim(),
+                        address:String(c[k+4]||'').trim(),sourceGid:String(part.gid||'')});
+                }
+            }
+            return legacy;
         });
     /*
         Усі адреси матеріалів беруться з окремого аркуша ADDRESS_GID:
@@ -3885,6 +3695,60 @@ function parseSearchCSV(parts) {
         Адреса підставляється лише за ПОВНОГО збігу цієї послідовності,
         частковий збіг номера не береться до уваги.
     */
+
+    // Нові аркуші — пріоритетні. Старі дані лишаються резервом;
+    // однакові станція/матеріал/артикул не показуються двічі.
+    const modern = searchData.filter(r => SHARED_LAYOUT_GIDS.has(r.sourceGid));
+    const modernKeys = new Set();
+    const modernArts = new Map();
+    const canonMaterial = v => {
+        let x=String(v||'').trim().toUpperCase().replace(/М/g,'M');
+        const long=x.match(/\d{8}/)?.[0];
+        if(long && /^SP[ _\d]/.test(x)) return 'SP@'+long;
+        if(long && /^(MSG|MSA|TS)(?:[ _\d-]|$)/.test(x)) {
+            const letter=x.slice(0,x.indexOf(long)).match(/(?:^|[ _-])([ABCD])(?:[ _/-]|$)/)?.[1];
+            return (letter?letter+' ':'')+long;
+        }
+        if(long && /MM\s*\d/.test(x)) return x.match(/MM\s*[\d/,]+/)[0].replace(/\s/g,'')+' '+long;
+        if(long && /^SL[ _\d]/.test(x)) return x.match(/SL[ _]?\d+/)[0].replace(/[ _]/g,'')+' '+long;
+        return x.replace(/\s+/g,' ');
+    };
+    const keyOf = (r,a) => [String(r.station||'').trim().replace(/\s+\d{8}$/,''),canonMaterial(r.material),a].join('|');
+    for(const r of modern){
+        modernKeys.add(keyOf(r,r.article));
+        const base=r.article.slice(0,7); const list=modernArts.get(base)||new Set();list.add(r.article);modernArts.set(base,list);
+    }
+    const legacyAddress = new Map();
+    for(const r of searchData){
+        if(!r.address||r.sourceGid===ADDRESS_GID)continue;
+        const k=digitKey(r.material); if(!k)continue;
+        const set=legacyAddress.get(k)||new Set();set.add(r.address);legacyAddress.set(k,set);
+    }
+    function legacyArticles(raw){
+        const parts=String(raw||'').split('/').map(x=>x.trim()).filter(Boolean);
+        if(!parts.length)return [];
+        const first=parts[0];
+        const resolve=x=>{const list=modernArts.get(x);return list?.size===1?[...list][0]:x;};
+        const firstResolved=resolve(first);
+        const groups=sharedGroupsList.filter(g=>g.articles.includes(firstResolved));
+        return [...new Set(parts.map(x=>{
+            if(/^\d{3}$/.test(x)) {
+                const candidates=[...new Set(groups.flatMap(g=>g.articles).filter(a=>a.slice(4,7)===x))];
+                if(candidates.length===1)return candidates[0];
+                x=first.slice(0,4)+x;
+            }
+            return resolve(x);
+        }))];
+    }
+    searchData=searchData.flatMap(r=>{
+        if(SHARED_LAYOUT_GIDS.has(r.sourceGid)||r.sourceGid===ADDRESS_GID)return [r];
+        const arts=legacyArticles(r.article);if(!arts.length)return [r];
+        const remaining=arts.filter(a=>!modernKeys.has(keyOf(r,a)));
+        if(!remaining.length)return [];
+        // Зберігаємо неперенесені старі записи як резерв; лише наявні точні збіги виключаються.
+        return remaining.map(article=>({...r,article}));
+    });
+    for(const r of searchData){if(!r.address){const set=legacyAddress.get(digitKey(r.material));if(set?.size===1)r.address=[...set][0];}}
     const addrMap = new Map();
     const addrByDigits = new Map();
     searchData.forEach(row => {
@@ -5498,7 +5362,7 @@ function isPremontageName(value) {
         цифри, _ - * і далі через пробіл ще частини
         (наприклад "KNDS 15825134", "lds1 15812345").
     */
-    return /^[A-Za-zА-Яа-яІіЇїЄєҐґ][A-Za-zА-Яа-яІіЇїЄєҐґ0-9_*-]*(?:\s+[A-Za-zА-Яа-яІіЇїЄєҐґ0-9_*-]+)*$/
+    return /^[A-Za-zА-Яа-яІіЇїЄєҐґ][A-Za-zА-Яа-яІіЇїЄєҐґ0-9_*./-]*(?:\s+[A-Za-zА-Яа-яІіЇїЄєҐґ0-9_*./-]+)*$/
         .test(raw);
 }
 function getPremontageRows() {
