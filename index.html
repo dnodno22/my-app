@@ -2045,7 +2045,18 @@ html.theme-dark #gs-edit-modal button.gs-address-badge { background:#24272e; col
 .wl-toolbar .wl-menu-btn { margin-left:0; }
 #wl-home-toolbar { justify-content:flex-end; padding:0; }
 #wl-home-toolbar:empty { display:none; }
-.pm-group-article.wl-first-article { flex-wrap:wrap; gap:6px; }
+.pm-group-article { flex-wrap:wrap; gap:6px; }
+.wl-article-controls { display:inline-flex; flex:none; gap:4px; margin-right:auto; }
+.wl-article-controls button {
+    width:38px; height:38px; border:1px solid #cbd5e1; border-radius:10px;
+    background:#f9fafb; color:#17243a; font:700 19px system-ui;
+    cursor:pointer; touch-action:manipulation;
+}
+html.theme-dark .wl-article-controls button {
+    border-color:#515a68; background:#24272e; color:#f5f6f7;
+}
+.pm-group-article.wl-collapsed { flex-wrap:nowrap; margin-bottom:0; }
+.pm-group-article.wl-collapsed .pm-group-article-frame { padding-inline:8px; }
 .wl-first-article .wl-toolbar { margin-left:auto; }
 .wl-first-article .pm-group-clear-btn { margin-left:auto; padding:7px; font-size:12px; }
 .wl-shared-actions { display:flex; flex-wrap:wrap; gap:6px; padding:8px 14px; }
@@ -2228,7 +2239,7 @@ setTimeout(() => document.getElementById("instant-start")?.remove(), 2200);
 requestAnimationFrame(() => setTimeout(() => {
 /* ==================== ДЖЕРЕЛО ДАНИХ ==================== */
 /* ==================== ВЕРСІЯ КОДУ ==================== */
-const CODE_VERSION = 264;
+const CODE_VERSION = 265;
 const SPREADSHEET_ID = "1ii4oiQvbayKKN1tffS4X7WxH0NPZ0oiooaHPP6Ku6W8";
 // Тільки нові аркуші та окремий довідник складу.
 const SHARED_GID = "2115582321"; // новийBMW
@@ -4477,6 +4488,22 @@ function placeWaitlistToolbar() {
         waitlistHomeToolbar.append(waitlistToolbar);
     }
 }
+const WL_ARTICLE_LAYOUT_KEY = 'wlArticleLayout';
+let wlCollapsedArticles = new Set();
+let wlArticlePriority = [];
+try {
+    const layout = JSON.parse(localStorage.getItem(WL_ARTICLE_LAYOUT_KEY) || '{}');
+    if (Array.isArray(layout?.collapsed)) wlCollapsedArticles = new Set(layout.collapsed);
+    if (Array.isArray(layout?.priority)) wlArticlePriority = layout.priority;
+} catch (_) {}
+function saveWaitlistArticleLayout() {
+    try {
+        localStorage.setItem(WL_ARTICLE_LAYOUT_KEY, JSON.stringify({
+            collapsed: [...wlCollapsedArticles],
+            priority: wlArticlePriority
+        }));
+    } catch (_) {}
+}
 function renderWaitlistPage() {
     if (waitlistBox.contains(waitlistToolbar)) waitlistHomeToolbar.append(waitlistToolbar);
     const list = loadWaitlist();
@@ -4489,7 +4516,19 @@ function renderWaitlistPage() {
     waitlistCardKeys = [];
     let html = "";
     /* Передмонтажі одного артикулу збираємо в один блок з артикулом зверху */
+    const pmGroups = new Map();
+    list.forEach(item => {
+        const article = pmArticleOfItem(item);
+        if (article === null) return;
+        if (!pmGroups.has(article)) pmGroups.set(article, []);
+        pmGroups.get(article).push(item);
+    });
     const pmDone = new Set();
+    wlArticlePriority.forEach(article => {
+        if (!pmGroups.has(article) || pmDone.has(article)) return;
+        pmDone.add(article);
+        html += buildPmGroupHtml(article, pmGroups.get(article));
+    });
     list.forEach(item => {
         const pmArt = pmArticleOfItem(item);
         if (pmArt !== null) {
@@ -4497,9 +4536,7 @@ function renderWaitlistPage() {
             pmDone.add(pmArt);
             html += buildPmGroupHtml(
                 pmArt,
-                list.filter(
-                    i => pmArticleOfItem(i) === pmArt
-                )
+                pmGroups.get(pmArt)
             );
             return;
         }
@@ -4729,18 +4766,28 @@ function wlSortButtonsHtml() {
     return `<div class="wl-sort-row">${b('pm', 'Передмонтаж')}${b('wire', 'Провід')}${b('pmwire', 'Проводи передмонтажів')}</div>`;
 }
 function buildPmGroupHtml(article, items) {
+    const collapsed = wlCollapsedArticles.has(article);
+    const articleAttr = escapeHtml(article);
+    const toggleLabel = collapsed ? 'Розгорнути артикул' : 'Згорнути артикул';
     let html = `
         <div class="result-card pm-flat">
-            <div class="pm-group-article">
+            <div class="pm-group-article${collapsed ? ' wl-collapsed' : ''}" data-wl-article="${articleAttr}">
                 <span class="pm-group-article-frame${isArticleFavorite(article) ? ' art-r-fav' : ''}">${articleHeadHtml(article)}</span>
-                <button
+                <span class="wl-article-controls">
+                    <button type="button" data-wl-toggle="${articleAttr}" aria-expanded="${!collapsed}"
+                        aria-label="${toggleLabel}" title="${toggleLabel}">${collapsed ? '+' : '−'}</button>
+                    <button type="button" data-wl-promote="${articleAttr}"
+                        aria-label="Підняти артикул на початок" title="Підняти артикул на початок">↑</button>
+                </span>
+                ${collapsed ? '' : `<button
                     class="pm-group-clear-btn"
-                    data-pm-clear="${escapeHtml(article)}">
+                    data-pm-clear="${articleAttr}">
                     Очистити
-                </button>
+                </button>`}
             </div>
-            ${wlSortButtonsHtml()}
     `;
+    if (collapsed) return html + '</div>';
+    html += wlSortButtonsHtml();
     const renderItem = (item, first) => {
         const idx =
             waitlistCardKeys.push(item.key) - 1;
@@ -5003,7 +5050,7 @@ function cleanDeleteArticle(art) {
 }
 waitlistBox.addEventListener('touchstart', e => {
     cleanSw = null;
-    if (!cleanMode || pmQtyMode || e.target.closest('.wl-toolbar') || !e.touches || e.touches.length !== 1) return;
+    if (!cleanMode || pmQtyMode || e.target.closest('.wl-toolbar, .wl-article-controls') || !e.touches || e.touches.length !== 1) return;
     const t = e.touches[0];
     const head = e.target.closest('.pm-group-article');
     const row = e.target.closest('[data-pm-edit]');
@@ -5056,8 +5103,7 @@ function cleanSwipeEnd(cancel) {
     c.el.style.opacity = '0';
     setTimeout(() => {
         if (c.kind === 'article') {
-            const b = c.head && c.head.querySelector('[data-pm-clear]');
-            cleanDeleteArticle(b ? b.dataset.pmClear : '');
+            cleanDeleteArticle(c.head?.dataset.wlArticle);
         } else {
             const idx = parseInt(c.row && c.row.dataset.pmEdit, 10);
             cleanDeleteItem(waitlistCardKeys[idx]);
@@ -5074,6 +5120,25 @@ waitlistBox.addEventListener('click', e => {
     }
 }, true);
 waitlistBox.addEventListener('click', (e) => {
+    const layoutButton = e.target.closest('[data-wl-toggle], [data-wl-promote]');
+    if (layoutButton) {
+        if (pmQtyMode) return;
+        e.stopPropagation();
+        const sc = document.querySelector('#page-waitlist .scroll-area');
+        const top = sc?.scrollTop || 0;
+        const article = layoutButton.dataset.wlToggle;
+        if (article !== undefined) {
+            if (wlCollapsedArticles.has(article)) wlCollapsedArticles.delete(article);
+            else wlCollapsedArticles.add(article);
+        } else {
+            const promoted = layoutButton.dataset.wlPromote;
+            wlArticlePriority = [promoted, ...wlArticlePriority.filter(a => a !== promoted)];
+        }
+        saveWaitlistArticleLayout();
+        renderWaitlistPage();
+        if (sc) sc.scrollTop = article === undefined ? 0 : top;
+        return;
+    }
     const sortBtn = e.target.closest('[data-wl-sort]');
     if (sortBtn) {
         e.preventDefault();
