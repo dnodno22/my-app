@@ -1959,7 +1959,9 @@ html.theme-dark #result .mat-pick.wire-color-field.qty-target { background:#262a
     display:none; position:fixed; inset:0; z-index:100500; background:#0006;
     justify-content:center; align-items:center; padding:8px; box-sizing:border-box;
 }
-#gs-edit-modal.open { display:flex; }
+#gs-edit-modal[open] { display:flex; }
+#gs-edit-modal { width:100%; height:100%; max-width:none; max-height:none; margin:0; border:0; overscroll-behavior:contain; }
+#gs-edit-modal .gs-panel { overscroll-behavior:contain; }
 #gs-edit-modal .gs-panel {
     width:min(100%,580px); max-height:94dvh; overflow-y:auto; overflow-x:hidden;
     background:#fff; color:#17191e; border-radius:16px; box-sizing:border-box; padding:12px;
@@ -1984,13 +1986,35 @@ html.theme-dark #result .mat-pick.wire-color-field.qty-target { background:#262a
 #gs-edit-modal .gs-article-card { border:1px solid #a8b8ce; border-radius:10px; overflow:hidden; margin:12px 0; }
 #gs-edit-modal .gs-article-card h3 { background:#d6e4f7; margin:0; padding:7px 9px; font-size:15px; }
 #gs-edit-modal .gs-entry {
-    display:grid; grid-template-columns:minmax(24px,auto) minmax(0,1fr);
+    display:grid; grid-template-columns:clamp(49px,16vw,84px) minmax(0,1fr);
     align-items:center; gap:4px; padding:5px; border-top:1px solid #d8e1eb;
 }
-#gs-edit-modal .gs-station { max-width:9ch; overflow-wrap:anywhere; text-align:center; font-size:13px; font-weight:700; }
+#gs-edit-modal .gs-station { text-align:center; font-size:10px; font-weight:700; }
+#gs-edit-modal .gs-station input { display:block; }
+#gs-edit-modal .gs-fields button { display:block; width:100%; min-width:0; min-height:38px; margin:0; padding:0; font-size:clamp(10px,3.5vw,14px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#gs-address-keypad[hidden] { display:none; }
+#gs-address-keypad:not([hidden]) { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; margin-top:10px; }
+#gs-address-panel .gs-address-slot[aria-pressed="true"] { border-color:#1769d2; outline:1px solid #1769d2; }
+#gs-address-panel .gs-address-slot { font-size:19px; font-variant-numeric:tabular-nums; }
+#gs-address-keypad .gs-zero { grid-column:2; }
+#gs-color-panel {
+    position:fixed; inset:auto 0 0; margin:0 auto; width:min(100%,580px); max-height:80dvh;
+    box-sizing:border-box; border:0; border-radius:16px 16px 0 0;
+    padding:14px 12px calc(14px + env(safe-area-inset-bottom)); background:#fff; color:#17191e;
+}
+#gs-color-panel::backdrop { background:#0006; }
+#gs-color-panel h3 { margin:0 0 10px; }
+#gs-color-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+#gs-color-panel button { min-height:42px; border:1px solid #c5cdd8; border-radius:8px; background:transparent; color:inherit; font:600 14px system-ui; }
+#gs-color-panel button[aria-pressed="true"] { border-color:#1769d2; outline:1px solid #1769d2; }
+#gs-color-panel .gs-swatch { display:inline-block; width:13px; height:13px; border-radius:3px; border:1px solid #9299a3; margin-right:6px; vertical-align:-2px; }
+#gs-color-panel footer { display:flex; gap:6px; margin-top:10px; }
+#gs-color-panel footer button { flex:1; }
+#gs-color-panel footer button[hidden] { display:none; }
+html.theme-dark #gs-color-panel { background:#17191e; color:#f5f6f7; }
 #gs-edit-modal .gs-fields { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:3px; }
 #gs-edit-modal .gs-fields.gs-twist { grid-template-columns:repeat(6,minmax(0,1fr)); }
-#gs-edit-modal .gs-fields label { min-width:0; text-align:center; font-size:11px; }
+#gs-edit-modal .gs-fields label, #gs-edit-modal .gs-fields > span { min-width:0; text-align:center; font-size:11px; }
 #gs-edit-modal input, #gs-edit-modal select, #gs-address-panel input, #gs-address-panel select {
     appearance:none; width:100%; min-width:0; min-height:38px; box-sizing:border-box;
     border:1px solid #b9c2cd; border-radius:6px; background:#fff; color:#111;
@@ -2172,7 +2196,7 @@ setTimeout(() => document.getElementById("instant-start")?.remove(), 2200);
 requestAnimationFrame(() => setTimeout(() => {
 /* ==================== ДЖЕРЕЛО ДАНИХ ==================== */
 /* ==================== ВЕРСІЯ КОДУ ==================== */
-const CODE_VERSION = 254;
+const CODE_VERSION = 255;
 const SPREADSHEET_ID = "1ii4oiQvbayKKN1tffS4X7WxH0NPZ0oiooaHPP6Ku6W8";
 // Тільки нові аркуші та окремий довідник складу.
 const SHARED_GID = "2115582321"; // новийBMW
@@ -3689,7 +3713,7 @@ function parseSharedSheet(text, gid) {
                 if(!cell)continue;
                 if(isPremontageName(location)&&cell.toLowerCase()===location.toLowerCase())continue;
                 const normalized=normalizeMaterialNote(cell,note);
-                out.push({station:location,...normalized,article:a,address:'',sourceGid:String(gid),shared:true,sharedGroup:h.id,sourceRefs:[{gid:String(gid),row:r+1,materialCol:j+1,noteCol:h.notesCol+1,stationCol:h.stationCol+1,materialOriginal:cell,noteOriginal:note}]});
+                out.push({station:location,...normalized,article:a,address:'',sourceGid:String(gid),shared:true,sharedGroup:h.id,sourceRefs:[{gid:String(gid),row:r+1,materialCol:j+1,noteCol:h.notesCol+1,stationCol:h.stationCol+1,stationOriginal:row[h.stationCol]||'',materialOriginal:cell,noteOriginal:note}]});
             }
         }
     }
@@ -9718,6 +9742,7 @@ let tapFbLastClick = 0;
 document.addEventListener('click', () => { tapFbLastClick = performance.now(); }, true);
 let tapFb = null;
 document.addEventListener('touchstart', e => {
+    if (document.getElementById('gs-edit-modal').open) { tapFb = null; return; }
     if (!e.touches || e.touches.length !== 1) { tapFb = null; return; }
     const t = e.touches[0];
     tapFb = { x: t.clientX, y: t.clientY, t: performance.now(), target: e.target, moved: false };
@@ -9750,7 +9775,7 @@ document.addEventListener(
             Наш власний click() з touchend (isTrusted === false)
             ніколи не гасимо — тільки справжній клік від браузера.
         */
-        if (!e.isTrusted) {
+        if (!e.isTrusted || document.getElementById('gs-edit-modal').open) {
             return;
         }
         if (!suppressNextClick) {
@@ -10547,7 +10572,7 @@ if (instantStart) instantStart.remove();
 
 </script>
 
-<div id="gs-edit-modal" role="dialog" aria-modal="true" aria-labelledby="gs-edit-title">
+<dialog id="gs-edit-modal" aria-labelledby="gs-edit-title">
  <div class="gs-panel">
   <header class="gs-head">
    <div><div class="gs-title" id="gs-edit-title"></div><div id="gs-color-preview" aria-hidden="true"></div></div>
@@ -10564,7 +10589,7 @@ if (instantStart) instantStart.remove();
    <button type="button" class="gs-primary" id="gs-edit-save">Зберегти зміни</button>
   </div>
  </div>
-</div>
+</dialog>
 <dialog id="gs-address-panel" aria-labelledby="gs-address-title">
  <h3 id="gs-address-title">Адреса складу</h3>
  <div id="gs-address-letter" role="group" aria-label="Літера адреси">
@@ -10572,15 +10597,36 @@ if (instantStart) instantStart.remove();
   <button type="button" data-letter="B" aria-pressed="false">B</button>
   <button type="button" data-letter="C" aria-pressed="false">C</button>
  </div>
- <div class="gs-address-grid">
-  <input type="text" inputmode="numeric" maxlength="2" placeholder="00" aria-label="Перша пара цифр">
-  <input type="text" inputmode="numeric" maxlength="2" placeholder="00" aria-label="Друга пара цифр">
-  <input type="text" inputmode="numeric" maxlength="2" placeholder="00" aria-label="Третя пара цифр">
+ <div class="gs-address-grid" role="group" aria-label="Три пари цифр">
+  <button type="button" class="gs-address-slot" aria-label="Перша пара цифр">00</button>
+  <button type="button" class="gs-address-slot" aria-label="Друга пара цифр">00</button>
+  <button type="button" class="gs-address-slot" aria-label="Третя пара цифр">00</button>
+ </div>
+ <div id="gs-address-keypad" class="kb-grid" aria-label="Цифрова клавіатура" hidden>
+  <button type="button" class="btn" data-digit="1">1</button>
+  <button type="button" class="btn" data-digit="2">2</button>
+  <button type="button" class="btn" data-digit="3">3</button>
+  <button type="button" class="btn" data-digit="4">4</button>
+  <button type="button" class="btn" data-digit="5">5</button>
+  <button type="button" class="btn" data-digit="6">6</button>
+  <button type="button" class="btn" data-digit="7">7</button>
+  <button type="button" class="btn" data-digit="8">8</button>
+  <button type="button" class="btn" data-digit="9">9</button>
+  <button type="button" class="btn gs-zero" data-digit="0">0</button>
+  <button type="button" class="btn" data-digit="back" aria-label="Стерти цифру">⌫</button>
  </div>
  <div id="gs-address-error" role="status"></div>
  <footer><button type="button" id="gs-address-cancel">Скасувати</button><button type="button" class="gs-primary" id="gs-address-done">Готово</button></footer>
 </dialog>
-<datalist id="gs-color-options"><option value="БІЛ"><option value="ЧОР"><option value="ЧЕР"><option value="ЗЕЛ"><option value="СИН"><option value="КОР"><option value="ЖОВ"><option value="СІР"><option value="ФІОЛ"><option value="ПОМ"><option value="РОЖ"><option value="БЛАК"></datalist>
+<dialog id="gs-color-panel" aria-labelledby="gs-color-title">
+ <h3 id="gs-color-title">Колір</h3>
+ <div id="gs-color-options"></div>
+ <footer>
+  <button type="button" id="gs-color-cancel">Скасувати</button>
+  <button type="button" id="gs-color-clear">Очистити</button>
+  <button type="button" id="gs-color-done">Готово</button>
+ </footer>
+</dialog>
 
 <script>
 (() => {
@@ -10606,7 +10652,9 @@ if (instantStart) instantStart.remove();
         letters.forEach(el => el.setAttribute('aria-pressed', String(el.dataset.letter === value)));
     }
     letters.forEach(el => el.addEventListener('click', () => setLetter(el.dataset.letter)));
-    const digits = [...addressPanel.querySelectorAll('input')];
+    const digits = [...addressPanel.querySelectorAll('.gs-address-slot')];
+    const keypad = byId('gs-address-keypad');
+    let numberParts = ['', '', ''], activeDigit = -1, typedDigits = 0, replacingNumber = false;
     const preview = byId('gs-color-preview');
     const esc = value => String(value ?? '').replace(/[&<>"']/g, c =>
         ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
@@ -10620,7 +10668,7 @@ if (instantStart) instantStart.remove();
     }
     function setBusy(value) {
         busy = value;
-        modal.querySelectorAll('button, input, select').forEach(el => { el.disabled = value; });
+        modal.querySelectorAll('button, input, select').forEach(el => { el.disabled = value || el.dataset.locked === 'true'; });
     }
     function showAddress() {
         addressButton.textContent = address || 'Додати адресу';
@@ -10629,24 +10677,63 @@ if (instantStart) instantStart.remove();
         const normalized = value.toUpperCase().replace(/А/g, 'A').replace(/В/g, 'B').replace(/С/g, 'C');
         return normalized.match(/^([ABC])[\s.-]*(\d{2})[\s.-]*(\d{2})[\s.-]*(\d{2})$/);
     }
+    function updateAddressDigits() {
+        digits.forEach((el, i) => {
+            el.textContent = numberParts[i] || '00';
+            el.setAttribute('aria-pressed', String(i === activeDigit));
+        });
+    }
     addressButton.addEventListener('click', () => {
         const parts = parseAddress(address);
         setLetter(parts?.[1] || '');
-        digits.forEach((el, i) => { el.value = parts?.[i + 2] || ''; });
+        numberParts = digits.map((_, i) => parts?.[i + 2] || '');
+        typedDigits = 0;
+        activeDigit = -1;
+        keypad.hidden = true;
         addressError.textContent = address && !parts ? 'Поточна адреса має інший формат: ' + address : '';
+        updateAddressDigits();
         addressPanel.showModal();
     });
-    digits.forEach((el, i) => el.addEventListener('input', () => {
-        el.value = el.value.replace(/[^0-9]/g, '').slice(0, 2);
-        if (el.value.length === 2 && digits[i + 1]) digits[i + 1].focus();
-    }));
+    function activateKeypad() {
+        if (!keypad.hidden) { digits[activeDigit].focus(); return; }
+        replacingNumber = true;
+        activeDigit = 0;
+        keypad.hidden = false;
+        updateAddressDigits();
+        digits[0].focus();
+    }
+    digits.forEach(el => el.addEventListener('click', activateKeypad));
+    function enterDigit(key) {
+        if (replacingNumber) {
+            replacingNumber = false;
+            numberParts = ['', '', ''];
+            typedDigits = 0;
+        }
+        let text = numberParts.join('');
+        if (key === 'back') text = text.slice(0, -1);
+        else if (typedDigits < 6) text += key;
+        typedDigits = text.length;
+        numberParts = digits.map((_, i) => text.slice(i * 2, i * 2 + 2));
+        activeDigit = Math.min(2, Math.floor(typedDigits / 2));
+        updateAddressDigits();
+        digits[activeDigit].focus();
+    }
+    keypad.addEventListener('click', event => {
+        const key = event.target.closest('[data-digit]')?.dataset.digit;
+        if (key) enterDigit(key);
+    });
+    addressPanel.addEventListener('keydown', event => {
+        if (keypad.hidden || !/^(?:[0-9]|Backspace)$/.test(event.key)) return;
+        event.preventDefault();
+        enterDigit(event.key === 'Backspace' ? 'back' : event.key);
+    });
     byId('gs-address-cancel').addEventListener('click', () => addressPanel.close());
     byId('gs-address-done').addEventListener('click', () => {
-        if (!letter || digits.some(el => !/^\d{2}$/.test(el.value))) {
+        if (!letter || numberParts.some(value => !/^\d{2}$/.test(value))) {
             addressError.textContent = 'Вибери A, B або C і введи по дві цифри в кожне поле.';
             return;
         }
-        address = [letter, ...digits.map(el => el.value)].join(' ');
+        address = [letter, ...numberParts].join(' ');
         showAddress();
         addressPanel.close();
         addressButton.focus();
@@ -10678,14 +10765,64 @@ if (instantStart) instantStart.remove();
         }
         return {wires, tails, a:[...a].join('/'), b:[...b].join('/')};
     }
+    const colorPanel = byId('gs-color-panel'), colorOptions = byId('gs-color-options');
+    const colorLabels = {
+        БІЛ:'Білий', ЧОР:'Чорний', ЧЕР:'Червоний', ЗЕЛ:'Зелений', СИН:'Синій', КОР:'Коричневий',
+        ЖОВ:'Жовтий', СІР:'Сірий', ФІОЛ:'Фіолетовий', ПОМ:'Помаранчевий', РОЖ:'Рожевий', БЛАК:'Блакитний'
+    };
+    let colorTarget = null, chosenColors = new Set();
     function colorField(label, value, name, description = label, markers = false) {
-        const options = Object.keys(colors).map(color =>
-            '<option value="' + color + '">' + color + '</option>').join('');
-        if (markers) return '<label>' + label +
-            '<input data-color="' + name + '" aria-label="' + esc(description) + '" list="gs-color-options" value="' + esc(value) + '"></label>';
-        return '<label>' + label + '<select data-color="' + name + '" aria-label="' + esc(description) + '">' +
-            '<option value="">—</option>' + options + '</select></label>';
+        return '<span><span>' + label + '</span><button type="button" data-color="' + name +
+            '" data-value="' + esc(value || '') + '" data-multiple="' + markers + '" data-label="' + esc(description) +
+            '" aria-label="' + esc(description + ': ' + (value || 'вибрати колір')) + '" aria-haspopup="dialog">' + esc(value || '—') + '</button></span>';
     }
+    function commitColors() {
+        const value = [...chosenColors].join('/');
+        colorTarget.dataset.value = value;
+        colorTarget.textContent = value || '—';
+        colorTarget.setAttribute('aria-label', colorTarget.dataset.label + ': ' + (value || 'вибрати колір'));
+        updatePreview(colorTarget.closest('.gs-entry'));
+        colorPanel.close();
+    }
+    for (const [code, name] of Object.entries(colorLabels)) {
+        const option = document.createElement('button');
+        option.type = 'button';
+        option.dataset.code = code;
+        const chip = document.createElement('span');
+        chip.className = 'gs-swatch';
+        chip.style.background = colors[code];
+        option.append(chip, name);
+        colorOptions.append(option);
+    }
+    function updateColorChoices() {
+        colorOptions.querySelectorAll('button').forEach(button =>
+            button.setAttribute('aria-pressed', String(chosenColors.has(button.dataset.code))));
+    }
+    box.addEventListener('click', event => {
+        const button = event.target.closest('[data-color]');
+        if (!button) return;
+        colorTarget = button;
+        chosenColors = new Set(button.dataset.value.split('/').filter(Boolean));
+        byId('gs-color-title').textContent = button.dataset.label;
+        byId('gs-color-done').hidden = button.dataset.multiple !== 'true';
+        updateColorChoices();
+        colorPanel.showModal();
+    });
+    colorOptions.addEventListener('click', event => {
+        const code = event.target.closest('[data-code]')?.dataset.code;
+        if (!code) return;
+        if (colorTarget.dataset.multiple !== 'true') {
+            chosenColors = new Set([code]);
+            commitColors();
+            return;
+        }
+        if (chosenColors.has(code)) chosenColors.delete(code);
+        else chosenColors.add(code);
+        updateColorChoices();
+    });
+    byId('gs-color-cancel').addEventListener('click', () => colorPanel.close());
+    byId('gs-color-done').addEventListener('click', commitColors);
+    byId('gs-color-clear').addEventListener('click', () => { chosenColors.clear(); commitColors(); });
     function selectedFields(row, parsed) {
         const first = parsed.wires[0] || [], second = parsed.wires[1] || [];
         const fields = colorField(twist ? '1' : 'Осн.', first[0], 'main1', 'Основний колір першого проводу') +
@@ -10695,13 +10832,9 @@ if (instantStart) instantStart.remove();
             colorField('A', parsed.a, 'a', 'Маркування A', true) +
             colorField('B', parsed.b, 'b', 'Маркування B', true);
         row.innerHTML += '<div class="gs-fields' + (twist ? ' gs-twist' : '') + '">' + fields + '</div>';
-        for (const [key, value] of Object.entries({main1:first[0], extra1:first[1], main2:second[0], extra2:second[1]})) {
-            const el = row.querySelector('[data-color="' + key + '"]');
-            if (el) el.value = value || '';
-        }
     }
     function fieldValues(row) {
-        return Object.fromEntries([...row.querySelectorAll('[data-color]')].map(el => [el.dataset.color, el.value]));
+        return Object.fromEntries([...row.querySelectorAll('[data-color]')].map(el => [el.dataset.color, el.dataset.value]));
     }
     function updatePreview(row) {
         preview.replaceChildren();
@@ -10737,7 +10870,9 @@ if (instantStart) instantStart.remove();
             const row = document.createElement('div');
             row.className = 'gs-entry';
             row.dataset.index = index;
-            row.innerHTML = '<div class="gs-station">' + esc(entry.station || '—') + '</div>';
+            const canEditStation = entry.sourceRefs.length > 0 && entry.sourceRefs.every(ref => ref.stationCol);
+            row.innerHTML = '<label class="gs-station">Станція<input class="gs-station-value" type="text" autocomplete="off" value="' +
+                esc(entry.station || '') + '"' + (canEditStation ? '' : ' data-locked="true" disabled') + '></label>';
             const useColors = wire && entry.sourceGid !== addressGid;
             if (useColors) {
                 selectedFields(row, parseNote(entry.colD));
@@ -10750,9 +10885,6 @@ if (instantStart) instantStart.remove();
         });
         updatePreview(box.querySelector('.gs-entry:has(.gs-fields)'));
     }
-    box.addEventListener('input', event => {
-        if (event.target.matches('[data-color]')) updatePreview(event.target.closest('.gs-entry'));
-    });
 
     async function api(path = '', options = {}) {
         if (!token || Date.now() >= expiry) throw new Error('Увійди через Google, щоб зберегти зміни.');
@@ -10839,7 +10971,7 @@ if (instantStart) instantStart.remove();
                 const range = a1(ref, col);
                 const previous = writes.get(range);
                 if (previous && previous.values[0][0] !== value) {
-                    throw new Error('Два рядки мають спільну примітку. Введи для них однакове значення.');
+                    throw new Error('Два рядки посилаються на ту саму клітинку. Введи однакові значення.');
                 }
                 writes.set(range, {range, values:[[value]]});
                 checks.set(range, clean(oldValue));
@@ -10848,6 +10980,12 @@ if (instantStart) instantStart.remove();
             const changedNotes = [];
             for (const row of box.querySelectorAll('.gs-entry')) {
                 const entry = rows[Number(row.dataset.index)];
+                const station = row.querySelector('.gs-station-value');
+                const location = clean(station.value);
+                if (station.dataset.locked !== 'true' && location !== clean(entry.station)) {
+                    if (!location) throw new Error('Введи номер станції або назву передмонтажу.');
+                    for (const ref of entry.sourceRefs) queue(ref, ref.stationCol, ref.stationOriginal, location);
+                }
                 const note = row.querySelector('.gs-note-value');
                 const fields = fieldValues(row);
                 if (note ? note.value === entry.colD : JSON.stringify(fields) === row.dataset.original) continue;
@@ -10885,16 +11023,22 @@ if (instantStart) instantStart.remove();
             if (address !== originalAddress) addressRows[0].address = address;
             originalAddress = address;
             window.refreshSearchAfterSheetEdit?.();
-            modal.classList.remove('open');
+            modal.close();
         } catch (error) { showStatus(error.message, true); }
         finally { setBusy(false); }
     }
 
     save.addEventListener('click', saveAll);
-    const close = () => { if (!busy) modal.classList.remove('open'); };
+    const close = () => { if (!busy) modal.close(); };
+    modal.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
+    for (const dialog of [modal, addressPanel, colorPanel]) {
+        for (const name of ['pointerdown','pointerup','touchstart','touchmove','touchend','touchcancel',
+            'mousedown','mousemove','mouseup','click','keydown','keyup','wheel']) {
+            dialog.addEventListener(name, event => event.stopPropagation());
+        }
+    }
     byId('gs-edit-close').addEventListener('click', close);
     byId('gs-edit-cancel').addEventListener('click', close);
-    modal.addEventListener('click', event => { if (event.target === modal) close(); });
     window.openSheetMaterialEditor = (name, found, all, preferredAddress) => {
         if (busy) return;
         material = clean(name);
@@ -10918,7 +11062,7 @@ if (instantStart) instantStart.remove();
         renderRows();
         connect.hidden = Boolean(token && Date.now() < expiry);
         showStatus(rows.length || addressRows.length ? '' : 'У таблиці немає рядків для редагування.');
-        modal.classList.add('open');
+        if (!modal.open) modal.showModal();
     };
 })();
 </script>
