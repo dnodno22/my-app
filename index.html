@@ -8649,6 +8649,15 @@ function search() {
     const orderedKeys = Object.keys(grouped);
     const withArt = orderedKeys.filter(k => hasArt(k));
     const withoutArt = orderedKeys.filter(k => !hasArt(k));
+    /* Такий самий порядок обраних, як у панелі артикулів: числове спадання. */
+    const favoriteArticleRank = new Map(
+        loadArticleFavorites()
+            .sort((a, b) => String(b).localeCompare(String(a), "uk", {
+                numeric: true,
+                sensitivity: "base"
+            }))
+            .map((article, index) => [String(article), index])
+    );
     for (
         const matKey of [...withArt, ...withoutArt]
     ) {
@@ -8670,10 +8679,22 @@ function search() {
             mergeAbbreviatedArticles(
                 grouped[matKey]
             );
+        /*
+            У результатах пошуку улюблені артикули стоять першими
+            в тому самому порядку, що й у панелі «Обрані артикули».
+            Для решти зберігаємо звичний порядок таблиці.
+        */
+        const orderedArticleKeys = Object.keys(mergedArticles).sort((a, b) => {
+            const rankA = favoriteArticleRank.has(String(a))
+                ? favoriteArticleRank.get(String(a))
+                : Infinity;
+            const rankB = favoriteArticleRank.has(String(b))
+                ? favoriteArticleRank.get(String(b))
+                : Infinity;
+            return rankA - rankB;
+        });
         const articlesPlain = {};
-        for (
-            let art in mergedArticles
-        ) {
+        for (const art of orderedArticleKeys) {
             articlesPlain[art] =
                 [...mergedArticles[art]];
         }
@@ -8733,7 +8754,7 @@ function search() {
         */
         const sharedMap = sharedByMat[matKey] || {};
         const byLine = {};
-        Object.keys(mergedArticles).forEach(a => {
+        orderedArticleKeys.forEach(a => {
             const g = sharedMap[a];
             if (g && String(a).trim()) {
                 (byLine[g] = byLine[g] || []).push(a);
@@ -8778,9 +8799,7 @@ function search() {
         */
         const hasRealArt =
             Object.keys(mergedArticles).some(a => String(a).trim());
-        for (
-            let art in mergedArticles
-        ) {
+        for (const art of orderedArticleKeys) {
             if (sharedSet.has(art)) {
                 continue;
             }
