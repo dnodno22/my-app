@@ -2036,44 +2036,31 @@ html.theme-dark #gs-edit-modal button.gs-address-badge { background:#24272e; col
 
 .search-main-line { display:flex; align-items:stretch; gap:6px; }
 .search-main-line input#input { flex:1; min-width:0; width:auto; }
-.gs-favorites-open, #gs-favorites-panel button {
+.gs-favorites-open, #gs-favorites-close, .wl-shared-actions button {
     border:1px solid #cbd5e1; border-radius:10px; background:#f9fafb; color:#17243a;
     padding:6px 8px; min-height:38px; font:600 13px system-ui;
+    touch-action:manipulation;
 }
-.gs-favorites-open { touch-action:manipulation; }
-#gs-favorites-panel {
-    width:min(calc(100% - 24px),560px); max-height:86dvh; box-sizing:border-box;
-    border:0; border-radius:14px; background:#fff; color:#17243a; padding:14px; overflow:auto;
-}
-#gs-favorites-panel::backdrop { background:#0006; }
-#gs-favorites-panel header { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px; }
-#gs-favorites-panel h2 { margin:0; font-size:19px; }
-#gs-favorites-panel ul { padding:0; margin:8px 0 0; list-style:none; }
-#gs-favorites-panel li { margin:0; padding:0; }
-#gs-favorites-panel .result-card { margin-bottom:12px; padding:16px; box-shadow:0 2px 10px rgba(0,0,0,.08); }
-#gs-favorites-panel .result-top { margin-bottom:12px; }
-#gs-favorites-panel .gs-shared-station { color:#111; font-size:17px; font-weight:800; }
-#gs-favorites-panel .gs-shared-qty { color:#4338ca; font-size:20px; font-weight:800; white-space:nowrap; }
-#gs-favorites-panel .gs-shared-meta { color:#57708c; font-size:13px; font-weight:600; }
-#gs-favorites-panel .gs-shared-address { color:#059669; font-size:16px; font-weight:700; white-space:nowrap; text-align:right; }
-#gs-favorites-panel .gs-shared-note { margin-top:10px; padding:10px 12px; border-radius:12px; background:#f3f4f6; color:#374151; font-size:15px; white-space:pre-wrap; overflow-wrap:anywhere; }
-#gs-favorites-panel .gs-shared-line { display:flex; align-items:center; gap:10px; min-width:0; }
-#gs-favorites-panel .gs-shared-divider { flex:0 0 2px; align-self:stretch; background:#d1d5db; }
-#gs-favorites-panel .gs-shared-material { min-width:0; overflow-wrap:anywhere; }
-#gs-favorites-panel .gs-shared-row { display:flex; align-items:center; gap:10px; padding:12px 0; border-top:1px solid #ececec; }
-#gs-favorites-panel .gs-shared-row:first-of-type { border-top:0; padding-top:0; }
-#gs-favorites-panel .gs-shared-row .gs-shared-address { margin-left:auto; }
-#gs-favorites-panel .gs-shared-details { min-width:0; flex:1; display:flex; justify-content:space-between; align-items:center; gap:8px; }
-#gs-favorites-panel .gs-shared-comment { margin-top:10px; padding:10px 12px; border-radius:10px; background:#f3f4f6; color:#374151; font-size:14px; white-space:pre-wrap; overflow-wrap:anywhere; }
-#gs-favorites-panel p:empty { display:none; }
-#gs-favorites-admin:not([hidden]) { margin-top:8px; }
-html.theme-dark #gs-favorites-panel { background:#17191e; color:#f5f6f7; }
-html.theme-dark #gs-favorites-panel .gs-shared-station { color:#f5f6f7; }
-html.theme-dark #gs-favorites-panel .gs-shared-qty { color:#a5b4fc; }
-html.theme-dark #gs-favorites-panel .gs-shared-note, html.theme-dark #gs-favorites-panel .gs-shared-comment { background:#24272d; color:#e8eaed; }
-html.theme-dark #gs-favorites-panel .gs-shared-divider { background:#3a3f48; }
-html.theme-dark #gs-favorites-panel .gs-shared-row { border-color:#2f333b; }
-html.theme-dark .gs-favorites-open, html.theme-dark #gs-favorites-panel button { background:#24272e; color:#f5f6f7; border-color:#515a68; }
+.wl-toolbar { display:flex; align-items:center; gap:6px; }
+.wl-toolbar .wl-menu-btn { margin-left:0; }
+#wl-home-toolbar { justify-content:flex-end; padding:0; }
+#wl-home-toolbar:empty { display:none; }
+.pm-group-article.wl-first-article { flex-wrap:wrap; gap:6px; }
+.wl-first-article .wl-toolbar { margin-left:auto; }
+.wl-first-article .pm-group-clear-btn { margin-left:auto; padding:7px; font-size:12px; }
+.wl-shared-actions { display:flex; flex-wrap:wrap; gap:6px; padding:8px 14px; }
+.wl-shared-actions button { flex:1 1 130px; }
+.wl-shared-actions button:disabled { opacity:.5; }
+#gs-favorites-progress, #gs-favorites-status { margin:8px 2px; font-size:14px; }
+#wl-history #gs-favorites-progress { margin:4px 14px 8px; }
+#gs-favorites-progress:empty, #gs-favorites-status:empty { display:none; }
+.gs-shared-row { display:grid; grid-template-columns:34px minmax(0,1fr) auto; align-items:center; }
+.gs-shared-row .wire-name { overflow-wrap:anywhere; }
+.gs-shared-row .wr-name { overflow-wrap:anywhere; }
+.gs-shared-row .wire-location { white-space:nowrap; }
+.gs-shared-comment { margin:0 0 5px; white-space:pre-wrap; overflow-wrap:anywhere; }
+html.theme-dark .gs-favorites-open, html.theme-dark #gs-favorites-close,
+html.theme-dark .wl-shared-actions button { background:#24272e; color:#f5f6f7; border-color:#515a68; }
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
@@ -2093,13 +2080,34 @@ html.theme-dark .gs-favorites-open, html.theme-dark #gs-favorites-panel button {
 <div id="pages">
     <!-- PAGE (waitlist): свайп управо від пошуку -->
     <div class="page" id="page-waitlist">
-        <div id="wl-history" class="wl-history hidden"></div>
-        <div class="scroll-area">
-            <div class="waitlist-title">
-                <button type="button" class="gs-favorites-open" data-gs-favorites-open aria-haspopup="dialog">Спільні обрані</button>
-                <button type="button" id="wl-menu-btn" class="wl-menu-btn" aria-label="Останні зміни" aria-expanded="false">≡</button>
+        <div id="wl-history" class="wl-history hidden">
+            <div class="wl-shared-actions">
+                <button id="gs-favorites-sync" type="button" hidden>Увійти в Google</button>
+                <button id="gs-favorites-disconnect" type="button" hidden>Вийти з Google</button>
+                <button id="gs-favorites-refresh" type="button">Оновити</button>
+                <button id="gs-favorites-import" type="button" hidden>Перенести обране</button>
             </div>
-            <div id="waitlist-result"></div>
+            <p id="gs-favorites-progress" role="status"></p>
+            <div id="wl-history-content"></div>
+        </div>
+        <div class="scroll-area">
+            <div id="wl-personal-view">
+                <div class="waitlist-title" id="wl-home-toolbar">
+                    <div class="wl-toolbar" id="wl-toolbar">
+                        <button type="button" class="gs-favorites-open" data-gs-favorites-open aria-controls="gs-favorites-panel">Спільні</button>
+                        <button type="button" id="wl-menu-btn" class="wl-menu-btn" aria-label="Меню обраних" aria-expanded="false">≡</button>
+                    </div>
+                </div>
+                <div id="waitlist-result"></div>
+            </div>
+            <section id="gs-favorites-panel" aria-label="Спільні обрані" class="hidden">
+                <div class="waitlist-title">
+                    <button id="gs-favorites-close" type="button">‹ Назад</button>
+                    <div id="wl-shared-toolbar"></div>
+                </div>
+                <p id="gs-favorites-status" role="status"></p>
+                <div id="gs-favorites-list"></div>
+            </section>
         </div>
     </div>
     <!-- PAGE (search) -->
@@ -2231,7 +2239,7 @@ setTimeout(() => document.getElementById("instant-start")?.remove(), 2200);
 requestAnimationFrame(() => setTimeout(() => {
 /* ==================== ДЖЕРЕЛО ДАНИХ ==================== */
 /* ==================== ВЕРСІЯ КОДУ ==================== */
-const CODE_VERSION = 262;
+const CODE_VERSION = 263;
 const SPREADSHEET_ID = "1ii4oiQvbayKKN1tffS4X7WxH0NPZ0oiooaHPP6Ku6W8";
 // Тільки нові аркуші та окремий довідник складу.
 const SHARED_GID = "2115582321"; // новийBMW
@@ -4474,7 +4482,18 @@ function fitWaitlistQty() {
         fitQtyText(q, q.dataset.full, over);
     });
 }
+function placeWaitlistToolbar() {
+    if (waitlistToolbar.parentElement === sharedWaitlistToolbar) return;
+    const firstHeader = waitlistBox.querySelector('.pm-group-article');
+    if (firstHeader) {
+        firstHeader.classList.add('wl-first-article');
+        firstHeader.insertBefore(waitlistToolbar, firstHeader.querySelector('.pm-group-clear-btn'));
+    } else {
+        waitlistHomeToolbar.append(waitlistToolbar);
+    }
+}
 function renderWaitlistPage() {
+    if (waitlistBox.contains(waitlistToolbar)) waitlistHomeToolbar.append(waitlistToolbar);
     const list = loadWaitlist();
     if (!list.length) {
         waitlistBox.innerHTML =
@@ -4568,11 +4587,16 @@ function renderWaitlistPage() {
         html += `</div>`;
     });
     waitlistBox.innerHTML = html;
+    placeWaitlistToolbar();
     fitWaitlistQty();
 }
 /* ---------- Меню "Останні зміни" ---------- */
 const wlMenuBtn = document.getElementById('wl-menu-btn');
 const wlHistoryEl = document.getElementById('wl-history');
+const wlHistoryContent = document.getElementById('wl-history-content');
+const waitlistToolbar = document.getElementById('wl-toolbar');
+const waitlistHomeToolbar = document.getElementById('wl-home-toolbar');
+const sharedWaitlistToolbar = document.getElementById('wl-shared-toolbar');
 function fmtLogTime(ts) {
     const d = new Date(ts);
     const p = n => String(n).padStart(2, '0');
@@ -4635,7 +4659,7 @@ function renderTapStatsHtml() {
 }
 function renderWaitlistLog() {
     const log = loadWaitlistLog();
-    wlHistoryEl.innerHTML =
+    wlHistoryContent.innerHTML =
         '<div class="wl-history-title">Останні зміни</div>' +
         (log.length
             ? log.map(r => `
@@ -4654,7 +4678,7 @@ function renderWaitlistLog() {
         ';border-radius:10px;padding:9px 6px;font-size:14px;font-weight:800;">' +
         (lr ? 'Відновити останні видалені (' + lr.items.length + ')' : 'Немає що відновлювати') +
         '</button></div>';
-    wlHistoryEl.innerHTML = restoreHtml + wlHistoryEl.innerHTML;
+    wlHistoryContent.innerHTML = restoreHtml + wlHistoryContent.innerHTML;
     const restoreBtn = document.getElementById('wl-restore-btn');
     if (restoreBtn && lr) restoreBtn.onclick = ev => {
         ev.stopPropagation();
@@ -4995,7 +5019,7 @@ function cleanDeleteArticle(art) {
 }
 waitlistBox.addEventListener('touchstart', e => {
     cleanSw = null;
-    if (!cleanMode || pmQtyMode || !e.touches || e.touches.length !== 1) return;
+    if (!cleanMode || pmQtyMode || e.target.closest('.wl-toolbar') || !e.touches || e.touches.length !== 1) return;
     const t = e.touches[0];
     const head = e.target.closest('.pm-group-article');
     const row = e.target.closest('[data-pm-edit]');
@@ -9820,7 +9844,7 @@ let tapFbLastClick = 0;
 document.addEventListener('click', () => { tapFbLastClick = performance.now(); }, true);
 let tapFb = null;
 document.addEventListener('touchstart', e => {
-    if ((document.getElementById('gs-edit-modal').open || document.getElementById('gs-favorites-panel').open)) { tapFb = null; return; }
+    if (document.getElementById('gs-edit-modal').open) { tapFb = null; return; }
     if (!e.touches || e.touches.length !== 1) { tapFb = null; return; }
     const t = e.touches[0];
     tapFb = { x: t.clientX, y: t.clientY, t: performance.now(), target: e.target, moved: false };
@@ -9853,7 +9877,7 @@ document.addEventListener(
             Наш власний click() з touchend (isTrusted === false)
             ніколи не гасимо — тільки справжній клік від браузера.
         */
-        if (!e.isTrusted || (document.getElementById('gs-edit-modal').open || document.getElementById('gs-favorites-panel').open)) {
+        if (!e.isTrusted || document.getElementById('gs-edit-modal').open) {
             return;
         }
         if (!suppressNextClick) {
@@ -10310,11 +10334,14 @@ if ('serviceWorker' in navigator) {
 }
 /* Спільні обрані: один рядок на позицію з дописом. */
 function initializeSharedFavorites() {
-    const dialog = document.getElementById('gs-favorites-panel');
+    const sharedPage = document.getElementById('gs-favorites-panel');
+    const personalPage = document.getElementById('wl-personal-view');
+    const scrollArea = personalPage.parentElement;
+    const backButton = document.getElementById('gs-favorites-close');
+    let personalScroll = 0;
     const status = document.getElementById('gs-favorites-status');
     const progress = document.getElementById('gs-favorites-progress');
     const list = document.getElementById('gs-favorites-list');
-    const adminBar = document.getElementById('gs-favorites-admin');
     const sync = document.getElementById('gs-favorites-sync');
     const disconnect = document.getElementById('gs-favorites-disconnect');
     const migrate = document.getElementById('gs-favorites-import');
@@ -10453,91 +10480,38 @@ function initializeSharedFavorites() {
         }));
     }
     function render(items) {
-        list.replaceChildren();
+        const articles = new Map();
         for (const item of items.values()) {
-            const entry = document.createElement('li');
-            const card = document.createElement('div');
-            card.className = 'result-card';
-
-            const top = document.createElement('div');
-            top.className = 'result-top';
-            const badge = document.createElement('span');
-            badge.className = 'result-material-badge';
-            const icon = document.createElement('span');
-            icon.className = 'box-icon ico';
-            icon.textContent = '📦';
-            badge.append(icon);
-            const material = document.createElement('span');
-            material.className = 'gs-shared-material';
-            material.innerHTML = wireFieldForItem(escapeHtml(item.material || ''), item);
-            badge.append(material);
-            top.append(badge);
-
-            const right = document.createElement('div');
-            right.className = 'gs-shared-line';
-            const articles = item.articles && typeof item.articles === 'object' ? item.articles : {};
-            const hasArticles = Object.keys(articles).length > 0;
-            if (item.qty && !hasArticles) {
-                const quantity = document.createElement('span');
-                quantity.className = 'gs-shared-qty';
-                quantity.textContent = item.qty;
-                right.append(quantity);
-            }
-            if (item.address && !hasArticles) {
-                const address = document.createElement('span');
-                address.className = 'gs-shared-address';
-                address.textContent = item.address;
-                right.append(address);
-            }
-            top.append(right);
-            card.append(top);
-
-            for (const article of Object.keys(articles)) {
-                const row = document.createElement('div');
-                row.className = 'gs-shared-row';
-                const station = document.createElement('span');
-                station.className = 'gs-shared-station';
-                const stations = uniqueDisplayStations(Array.isArray(articles[article]) ? articles[article] : [articles[article]]);
-                station.textContent = stations.join(', ') || item.station || '';
-                row.append(station);
-                const details = document.createElement('div');
-                details.className = 'gs-shared-details';
-                const art = document.createElement('span');
-                art.className = 'article-number';
-                art.innerHTML = renderArticleNumber(article, '', false, true, true);
-                details.append(art);
-                if (item.qty) {
-                    const quantity = document.createElement('span');
-                    quantity.className = 'gs-shared-qty';
-                    quantity.textContent = item.qty;
-                    details.append(quantity);
-                }
-                row.append(details);
-                if (item.address) {
-                    const address = document.createElement('span');
-                    address.className = 'gs-shared-address';
-                    address.textContent = item.address;
-                    row.append(address);
-                }
-                card.append(row);
-            }
-
-            if (item.kind || item.station) {
-                const meta = document.createElement('div');
-                meta.className = 'gs-shared-meta';
-                meta.textContent = [item.kind, item.station ? 'Станція ' + item.station : ''].filter(Boolean).join(' · ');
-                card.append(meta);
-            }
-            if (item.comment) {
-                const comment = document.createElement('div');
-                comment.className = 'gs-shared-comment';
-                comment.textContent = item.comment;
-                card.append(comment);
-            }
-            entry.append(card);
-            list.append(entry);
+            const article = Object.keys(item.articles)[0] || '';
+            if (!articles.has(article)) articles.set(article, new Map());
+            const stations = articles.get(article);
+            if (!stations.has(item.station)) stations.set(item.station, []);
+            stations.get(item.station).push(item);
         }
-        status.textContent = list.children.length ? '' : 'У спільному списку поки немає матеріалів.';
+        list.innerHTML = [...articles].map(([article, stations]) => {
+            const title = article ? `
+                <div class="pm-group-article">
+                    <span class="pm-group-article-frame${isArticleFavorite(article) ? ' art-r-fav' : ''}">${articleHeadHtml(article)}</span>
+                </div>` : '';
+            const rows = [...stations.values()].map(itemsAtStation => `
+                <div class="list-station-box">${itemsAtStation.map(item => {
+                    const material = normalizeMaterialNote(item.material, item.note).material;
+                    const name = wireColorField(escapeHtml(item.material), material, article, item.station,
+                        item.address, item.note ? [{material, colD:item.note}] : null);
+                    return `
+                        <div class="wire-row gs-shared-row">
+                            <span class="wire-name">${escapeHtml(displayStation(item.station))}</span>
+                            <span class="qty-slot wr-slot">
+                                <span class="wr-name">${name}</span>${item.qty ? `<span class="pm-qty-badge">${escapeHtml(item.qty)}</span>` : ''}
+                            </span>
+                            <span class="wire-location">${escapeHtml(item.address)}</span>
+                        </div>
+                        ${item.comment ? `<div class="waitlist-comment-text gs-shared-comment">${escapeHtml(item.comment)}</div>` : ''}`;
+                }).join('')}</div>`).join('');
+            return `<div class="result-card pm-flat">${title}${rows}</div>`;
+        }).join('');
+        fitRowQty(list);
+        status.textContent = items.size ? '' : 'У спільному списку поки немає матеріалів.';
     }
     async function getRows() {
         try { return await publicRows(); }
@@ -10547,8 +10521,8 @@ function initializeSharedFavorites() {
             return await readSigned(access);
         }
     }
-    async function refreshList() {
-        if (loading || !dialog.open) return;
+    async function refreshList({inBackground = false} = {}) {
+        if (loading || (!inBackground && sharedPage.classList.contains('hidden'))) return;
         loading = true;
         status.textContent = 'Завантажую спільний список…';
         try {
@@ -10562,7 +10536,9 @@ function initializeSharedFavorites() {
     function updateControls() {
         const access = window.sheetFavoritesAccess;
         const local = access && window.isMaterialFavoritesAdmin?.() && window.getLocalMaterialFavorites;
-        adminBar.hidden = !local;
+        sync.hidden = !local;
+        migrate.hidden = !local;
+        disconnect.hidden = !local;
         if (!local) return;
         sync.textContent = access.restoring() ? 'Підключення до Google…' :
             access.ready() ? 'Синхронізувати' : 'Увійти в Google';
@@ -10717,19 +10693,34 @@ function initializeSharedFavorites() {
     });
     openButton.addEventListener('click', () => {
         setWaitlistLogOpen(false);
-        if (!dialog.open) dialog.showModal();
+        personalScroll = scrollArea.scrollTop;
+        personalPage.classList.add('hidden');
+        sharedPage.classList.remove('hidden');
+        sharedWaitlistToolbar.append(waitlistToolbar);
+        openButton.hidden = true;
+        scrollArea.scrollTop = 0;
+        backButton.focus({preventScroll:true});
         updateControls();
         refreshList();
     });
-    refresh.addEventListener('click', refreshList);
-    document.getElementById('gs-favorites-close').addEventListener('click', () => dialog.close());
+    backButton.addEventListener('click', () => {
+        setWaitlistLogOpen(false);
+        sharedPage.classList.add('hidden');
+        personalPage.classList.remove('hidden');
+        waitlistHomeToolbar.append(waitlistToolbar);
+        openButton.hidden = false;
+        placeWaitlistToolbar();
+        fitWaitlistQty();
+        scrollArea.scrollTop = personalScroll;
+        openButton.focus({preventScroll:true});
+    });
+    refresh.addEventListener('click', () => refreshList({inBackground:true}));
+    wlMenuBtn.addEventListener('click', () => {
+        if (!wlHistoryEl.classList.contains('hidden')) updateControls();
+    });
     window.addEventListener('online', () => { sendPending(); refreshList(); });
-    const time = setInterval(() => { if (dialog.open) refreshList(); }, 30000);
+    const time = setInterval(refreshList, 30000);
     window.addEventListener('pagehide', event => { if (!event.persisted) clearInterval(time); });
-    for (const name of ['pointerdown','pointerup','touchstart','touchmove','touchend','touchcancel',
-        'mousedown','mousemove','mouseup','click','keydown','keyup','wheel']) {
-        dialog.addEventListener(name, event => event.stopPropagation());
-    }
 }
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initializeSharedFavorites, {once:true});
@@ -11129,18 +11120,6 @@ if (instantStart) instantStart.remove();
    <button type="button" class="btn btn-special" data-digit="back" aria-label="Стерти цифру">⌫</button>
   </div>
  </div>
-</dialog>
-<dialog id="gs-favorites-panel" aria-labelledby="gs-favorites-title">
- <header><h2 id="gs-favorites-title">Спільні обрані</h2><button id="gs-favorites-close" type="button" aria-label="Закрити">×</button></header>
- <button id="gs-favorites-refresh" type="button">Оновити</button>
- <p id="gs-favorites-status" role="status"></p>
- <div id="gs-favorites-admin" hidden>
-  <button id="gs-favorites-sync" type="button">Увійти в Google</button>
-  <button id="gs-favorites-disconnect" type="button" hidden>Вийти з Google в додатку</button>
-  <button id="gs-favorites-import" type="button">Перенести обране з цього пристрою</button>
-  <p id="gs-favorites-progress" role="status"></p>
- </div>
- <ul id="gs-favorites-list"></ul>
 </dialog>
 <dialog id="gs-color-panel" aria-labelledby="gs-color-title">
  <h3 id="gs-color-title">Колір</h3>
