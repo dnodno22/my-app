@@ -2239,7 +2239,7 @@ setTimeout(() => document.getElementById("instant-start")?.remove(), 2200);
 requestAnimationFrame(() => setTimeout(() => {
 /* ==================== ДЖЕРЕЛО ДАНИХ ==================== */
 /* ==================== ВЕРСІЯ КОДУ ==================== */
-const CODE_VERSION = 266;
+const CODE_VERSION = 267;
 const SPREADSHEET_ID = "1ii4oiQvbayKKN1tffS4X7WxH0NPZ0oiooaHPP6Ku6W8";
 // Тільки нові аркуші та окремий довідник складу.
 const SHARED_GID = "2115582321"; // новийBMW
@@ -8654,24 +8654,28 @@ function search() {
         (напр. ts15812345), який уже отримав цю адресу.
     */
     const coveredByData = new Set();
+    const materialsWithAddress = new Set();
+    const materialAddressKey = material =>
+        digitKey(material) || String(material || "").trim().toLowerCase();
     filtered.forEach(x => {
+        const address = String(x.address || "").trim();
+        if (address) {
+            materialsWithAddress.add(materialAddressKey(x.material));
+        }
         if (x.sourceGid === ADDRESS_GID) return;
         const dk = digitKey(x.material);
         if (dk) {
-            coveredByData.add(
-                dk + "|" + String(x.address || "").trim()
-            );
+            coveredByData.add(dk + "|" + address);
         }
     });
-    if (coveredByData.size) {
-        filtered = filtered.filter(x =>
-            x.sourceGid !== ADDRESS_GID ||
-            !coveredByData.has(
-                digitKey(x.material) + "|" +
-                String(x.address || "").trim()
-            )
-        );
-    }
+    filtered = filtered.filter(x => {
+        if (x.sourceGid !== ADDRESS_GID) return true;
+        const address = String(x.address || "").trim();
+        if (!address && materialsWithAddress.has(materialAddressKey(x.material))) {
+            return false;
+        }
+        return !coveredByData.has(digitKey(x.material) + "|" + address);
+    });
     if (!filtered.length) {
         resultBox.innerHTML =
             '<div style="text-align:center; padding:40px; color:#aaa;">Не знайдено</div>';
