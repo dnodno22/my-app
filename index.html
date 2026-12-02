@@ -1971,7 +1971,7 @@ html.theme-dark #result .mat-pick.wire-color-field.qty-target { background:#262a
 }
 #gs-edit-modal .gs-title { font-size:clamp(18px,6vw,27px); font-weight:800; overflow-wrap:anywhere; }
 #gs-edit-modal .gs-address-line { display:flex; gap:4px; align-items:center; }
-#gs-edit-modal button, #gs-address-panel button {
+#gs-edit-modal button, #gs-address-panel button:not(.btn) {
     min-height:40px; border:1px solid #d4dbe3; border-radius:10px; padding:5px 8px;
     background:#fff; color:#15171c; font:600 14px system-ui;
 }
@@ -1992,11 +1992,18 @@ html.theme-dark #result .mat-pick.wire-color-field.qty-target { background:#262a
 #gs-edit-modal .gs-station { text-align:center; font-size:10px; font-weight:700; }
 #gs-edit-modal .gs-station input { display:block; }
 #gs-edit-modal .gs-fields button { display:block; width:100%; min-width:0; min-height:38px; margin:0; padding:0; font-size:clamp(10px,3.5vw,14px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-#gs-address-keypad[hidden] { display:none; }
-#gs-address-keypad:not([hidden]) { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; margin-top:10px; }
+#gs-address-keyboard[hidden] { display:none; }
+#gs-address-panel[open] { display:flex; flex-direction:column; gap:10px; }
+#gs-address-panel .gs-address-card {
+    width:min(calc(100% - 24px),580px); align-self:center; box-sizing:border-box;
+    border:1px solid #d4dbe3; border-radius:14px; padding:12px; background:#fff;
+}
+html.theme-dark #gs-address-panel .gs-address-card { background:#17191e; border-color:#414852; }
+#gs-address-panel #gs-address-keyboard { width:100%; box-sizing:border-box; }
+#gs-address-panel:has(#gs-address-keyboard[hidden]) { padding-bottom:calc(12px + env(safe-area-inset-bottom)); }
+
 #gs-address-panel .gs-address-slot[aria-pressed="true"] { border-color:#1769d2; outline:1px solid #1769d2; }
 #gs-address-panel .gs-address-slot { font-size:19px; font-variant-numeric:tabular-nums; }
-#gs-address-keypad .gs-zero { grid-column:2; }
 #gs-color-panel {
     position:fixed; inset:auto 0 0; margin:0 auto; width:min(100%,580px); max-height:80dvh;
     box-sizing:border-box; border:0; border-radius:16px 16px 0 0;
@@ -2027,9 +2034,8 @@ html.theme-dark #gs-color-panel { background:#17191e; color:#f5f6f7; }
 #gs-edit-modal .gs-savebar { display:flex; gap:8px; margin-top:12px; }
 #gs-edit-modal .gs-savebar button { flex:1; }
 #gs-address-panel {
-    position:fixed; inset:auto 0 0; margin:0 auto; width:min(100%,580px); box-sizing:border-box;
-    border:0; border-radius:16px 16px 0 0; padding:16px 12px calc(14px + env(safe-area-inset-bottom));
-    background:#fff; color:#17191e;
+    position:fixed; inset:auto 0 0; margin:0 auto; width:100%; max-width:none; max-height:100dvh; box-sizing:border-box;
+    border:0; padding:8px 0 0; background:transparent; color:#17191e;
 }
 #gs-address-panel::backdrop { background:#0006; }
 #gs-address-panel h3 { margin:0 0 12px; }
@@ -2040,11 +2046,35 @@ html.theme-dark #gs-color-panel { background:#17191e; color:#f5f6f7; }
 #gs-address-letter button[aria-pressed="true"] { background:#1769d2; color:#fff; border-color:#1769d2; }
 #gs-address-panel footer { display:flex; gap:8px; margin-top:12px; }
 #gs-address-panel footer button { flex:1; }
-html.theme-dark #gs-edit-modal .gs-panel, html.theme-dark #gs-address-panel { background:#17191e; color:#f5f6f7; }
+html.theme-dark #gs-edit-modal .gs-panel { background:#17191e; color:#f5f6f7; }
+html.theme-dark #gs-address-panel { color:#f5f6f7; }
 html.theme-dark #gs-edit-modal .gs-article-card h3 { background:#293950; }
 html.theme-dark #gs-edit-modal input, html.theme-dark #gs-edit-modal select,
 html.theme-dark #gs-address-panel input, html.theme-dark #gs-address-panel select,
 html.theme-dark #gs-edit-modal button.gs-address-badge { background:#24272e; color:#f5f6f7; border-color:#515a68; }
+
+.search-main-line { display:flex; align-items:stretch; gap:6px; }
+.search-main-line input#input { flex:1; min-width:0; width:auto; }
+.gs-favorites-open, #gs-favorites-panel button {
+    border:1px solid #cbd5e1; border-radius:10px; background:#f9fafb; color:#17243a;
+    padding:6px 8px; min-height:38px; font:600 13px system-ui;
+}
+#gs-favorites-panel {
+    width:min(calc(100% - 24px),560px); max-height:86dvh; box-sizing:border-box;
+    border:0; border-radius:14px; background:#fff; color:#17243a; padding:14px;
+}
+#gs-favorites-panel::backdrop { background:#0006; }
+#gs-favorites-panel header { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px; }
+#gs-favorites-panel h2 { margin:0; font-size:19px; }
+#gs-favorites-panel ul { padding:0; margin:8px 0 0; list-style:none; }
+#gs-favorites-panel li { padding:8px 0; border-top:1px solid #d4dbe3; overflow-wrap:anywhere; }
+#gs-favorites-panel .gs-favorites-qty { float:right; margin-inline-start:8px; font-weight:600; }
+#gs-favorites-panel .gs-favorites-detail { color:#57708c; font-size:13px; }
+#gs-favorites-panel .gs-favorites-comment { font-size:14px; white-space:pre-wrap; }
+#gs-favorites-panel p:empty { display:none; }
+#gs-favorites-admin:not([hidden]) { margin-top:8px; }
+html.theme-dark #gs-favorites-panel { background:#17191e; color:#f5f6f7; }
+html.theme-dark .gs-favorites-open, html.theme-dark #gs-favorites-panel button { background:#24272e; color:#f5f6f7; border-color:#515a68; }
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
@@ -2073,7 +2103,10 @@ html.theme-dark #gs-edit-modal button.gs-address-badge { background:#24272e; col
     <!-- PAGE (search) -->
     <div class="page" id="page0">
         <div class="search-header">
-            <input id="input" readonly>
+            <div class="search-main-line">
+                <input id="input" readonly>
+                <button class="gs-favorites-open" type="button" data-gs-favorites-open>Спільні обрані</button>
+            </div>
         </div>
         <div class="scroll-area">
             <div id="result"></div>
@@ -2196,7 +2229,7 @@ setTimeout(() => document.getElementById("instant-start")?.remove(), 2200);
 requestAnimationFrame(() => setTimeout(() => {
 /* ==================== ДЖЕРЕЛО ДАНИХ ==================== */
 /* ==================== ВЕРСІЯ КОДУ ==================== */
-const CODE_VERSION = 255;
+const CODE_VERSION = 257;
 const SPREADSHEET_ID = "1ii4oiQvbayKKN1tffS4X7WxH0NPZ0oiooaHPP6Ku6W8";
 // Тільки нові аркуші та окремий довідник складу.
 const SHARED_GID = "2115582321"; // новийBMW
@@ -4126,6 +4159,9 @@ function loadWaitlist() {
     }
 }
 const CACHE_KEY_WL_LOG = "waitlistHistory";
+window.isMaterialFavoritesAdmin = () => adminMode;
+window.getLocalMaterialFavorites = () => adminMode ? loadWaitlist() : [];
+window.favoriteSyncNotice = message => showAccessToast(message);
 function loadWaitlistLog() {
     try {
         const v = JSON.parse(
@@ -4243,6 +4279,7 @@ function saveWaitlist(list) {
         CACHE_KEY_WAITLIST,
         JSON.stringify(list)
     );
+    if (adminMode) window.queuePublicFavorites?.(prev, list);
     try {
         pushWaitlistLog(wlDiffTexts(prev, list));
     } catch (e) {
@@ -9742,7 +9779,7 @@ let tapFbLastClick = 0;
 document.addEventListener('click', () => { tapFbLastClick = performance.now(); }, true);
 let tapFb = null;
 document.addEventListener('touchstart', e => {
-    if (document.getElementById('gs-edit-modal').open) { tapFb = null; return; }
+    if ((document.getElementById('gs-edit-modal').open || document.getElementById('gs-favorites-panel').open)) { tapFb = null; return; }
     if (!e.touches || e.touches.length !== 1) { tapFb = null; return; }
     const t = e.touches[0];
     tapFb = { x: t.clientX, y: t.clientY, t: performance.now(), target: e.target, moved: false };
@@ -9775,7 +9812,7 @@ document.addEventListener(
             Наш власний click() з touchend (isTrusted === false)
             ніколи не гасимо — тільки справжній клік від браузера.
         */
-        if (!e.isTrusted || document.getElementById('gs-edit-modal').open) {
+        if (!e.isTrusted || (document.getElementById('gs-edit-modal').open || document.getElementById('gs-favorites-panel').open)) {
             return;
         }
         if (!suppressNextClick) {
@@ -10583,6 +10620,7 @@ if (instantStart) instantStart.remove();
   </header>
   <div class="gs-status" id="gs-edit-status" role="status"></div>
   <button type="button" id="gs-edit-connect">Увійти через Google</button>
+  <button type="button" id="gs-edit-disconnect" hidden>Вийти з Google в додатку</button>
   <div id="gs-edit-rows"></div>
   <div class="gs-savebar">
    <button type="button" id="gs-edit-cancel">Закрити</button>
@@ -10591,6 +10629,7 @@ if (instantStart) instantStart.remove();
  </div>
 </dialog>
 <dialog id="gs-address-panel" aria-labelledby="gs-address-title">
+ <div class="gs-address-card">
  <h3 id="gs-address-title">Адреса складу</h3>
  <div id="gs-address-letter" role="group" aria-label="Літера адреси">
   <button type="button" data-letter="A" aria-pressed="false">A</button>
@@ -10602,21 +10641,37 @@ if (instantStart) instantStart.remove();
   <button type="button" class="gs-address-slot" aria-label="Друга пара цифр">00</button>
   <button type="button" class="gs-address-slot" aria-label="Третя пара цифр">00</button>
  </div>
- <div id="gs-address-keypad" class="kb-grid" aria-label="Цифрова клавіатура" hidden>
-  <button type="button" class="btn" data-digit="1">1</button>
-  <button type="button" class="btn" data-digit="2">2</button>
-  <button type="button" class="btn" data-digit="3">3</button>
-  <button type="button" class="btn" data-digit="4">4</button>
-  <button type="button" class="btn" data-digit="5">5</button>
-  <button type="button" class="btn" data-digit="6">6</button>
-  <button type="button" class="btn" data-digit="7">7</button>
-  <button type="button" class="btn" data-digit="8">8</button>
-  <button type="button" class="btn" data-digit="9">9</button>
-  <button type="button" class="btn gs-zero" data-digit="0">0</button>
-  <button type="button" class="btn" data-digit="back" aria-label="Стерти цифру">⌫</button>
- </div>
  <div id="gs-address-error" role="status"></div>
  <footer><button type="button" id="gs-address-cancel">Скасувати</button><button type="button" class="gs-primary" id="gs-address-done">Готово</button></footer>
+ </div>
+ <div id="gs-address-keyboard" class="kb-container" hidden>
+  <div id="gs-address-keypad" class="kb-grid" aria-label="Цифрова клавіатура">
+   <button type="button" class="btn" data-digit="1">1</button>
+   <button type="button" class="btn" data-digit="2">2</button>
+   <button type="button" class="btn" data-digit="3">3</button>
+   <button type="button" class="btn" data-digit="4">4</button>
+   <button type="button" class="btn" data-digit="5">5</button>
+   <button type="button" class="btn" data-digit="6">6</button>
+   <button type="button" class="btn" data-digit="7">7</button>
+   <button type="button" class="btn" data-digit="8">8</button>
+   <button type="button" class="btn" data-digit="9">9</button>
+   <button type="button" class="btn btn-version" data-digit="clear" aria-label="Очистити всі цифри">AC</button>
+   <button type="button" class="btn" data-digit="0">0</button>
+   <button type="button" class="btn btn-special" data-digit="back" aria-label="Стерти цифру">⌫</button>
+  </div>
+ </div>
+</dialog>
+<dialog id="gs-favorites-panel" aria-labelledby="gs-favorites-title">
+ <header><h2 id="gs-favorites-title">Спільні обрані</h2><button id="gs-favorites-close" type="button" aria-label="Закрити">×</button></header>
+ <button id="gs-favorites-refresh" type="button">Оновити</button>
+ <p id="gs-favorites-status" role="status"></p>
+ <div id="gs-favorites-admin" hidden>
+  <button id="gs-favorites-sync" type="button">Увійти в Google</button>
+  <button id="gs-favorites-disconnect" type="button" hidden>Вийти з Google в додатку</button>
+  <button id="gs-favorites-import" type="button">Перенести обране з цього пристрою</button>
+  <p id="gs-favorites-progress" role="status"></p>
+ </div>
+ <ul id="gs-favorites-list"></ul>
 </dialog>
 <dialog id="gs-color-panel" aria-labelledby="gs-color-title">
  <h3 id="gs-color-title">Колір</h3>
@@ -10631,7 +10686,8 @@ if (instantStart) instantStart.remove();
 <script>
 (() => {
     const clientId = '1073679721674-6sirmp22oai8r2h99tm13nn9dgte9h8q.apps.googleusercontent.com';
-    const base = 'https://sheets.googleapis.com/v4/spreadsheets/1ii4oiQvbayKKN1tffS4X7WxH0NPZ0oiooaHPP6Ku6W8';
+    const spreadsheetId = '1ii4oiQvbayKKN1tffS4X7WxH0NPZ0oiooaHPP6Ku6W8';
+    const base = 'https://sheets.googleapis.com/v4/spreadsheets/' + spreadsheetId;
     const scope = 'https://www.googleapis.com/auth/spreadsheets';
     const addressGid = '994923423';
     const colors = {
@@ -10642,7 +10698,7 @@ if (instantStart) instantStart.remove();
     const byId = id => document.getElementById(id);
     const modal = byId('gs-edit-modal'), title = byId('gs-edit-title');
     const status = byId('gs-edit-status'), box = byId('gs-edit-rows');
-    const connect = byId('gs-edit-connect'), save = byId('gs-edit-save');
+    const connect = byId('gs-edit-connect'), disconnect = byId('gs-edit-disconnect'), save = byId('gs-edit-save');
     const addressButton = byId('gs-edit-address'), addressPanel = byId('gs-address-panel');
     const addressError = byId('gs-address-error');
     const letters = [...byId('gs-address-letter').querySelectorAll('button')];
@@ -10653,7 +10709,7 @@ if (instantStart) instantStart.remove();
     }
     letters.forEach(el => el.addEventListener('click', () => setLetter(el.dataset.letter)));
     const digits = [...addressPanel.querySelectorAll('.gs-address-slot')];
-    const keypad = byId('gs-address-keypad');
+    const keyboard = byId('gs-address-keyboard'), keypad = byId('gs-address-keypad');
     let numberParts = ['', '', ''], activeDigit = -1, typedDigits = 0, replacingNumber = false;
     const preview = byId('gs-color-preview');
     const esc = value => String(value ?? '').replace(/[&<>"']/g, c =>
@@ -10661,6 +10717,66 @@ if (instantStart) instantStart.remove();
     const clean = value => String(value ?? '').trim();
     let material = '', rows = [], addressRows = [], address = '', originalAddress = '';
     let token = '', expiry = 0, sheets = new Map(), busy = false, wire = false, twist = false;
+    const sessionKey = 'poshuk:google-session:' + spreadsheetId;
+    let preparingSession = false, sessionTimer = 0;
+    const tokenValid = () => Boolean(token && Date.now() < expiry);
+    const sessionReady = () => tokenValid() && sheets.size > 0;
+
+    function updateSessionControls() {
+        const ready = sessionReady();
+        connect.hidden = ready;
+        connect.disabled = preparingSession || busy;
+        connect.textContent = preparingSession ? 'Підключення до Google…' :
+            tokenValid() ? 'Відновити підключення Google' : 'Увійти через Google';
+        disconnect.hidden = !ready;
+        disconnect.disabled = busy;
+        window.dispatchEvent(new Event('sheets-session-change'));
+    }
+    function clearSession() {
+        token = '';
+        expiry = 0;
+        sheets = new Map();
+        clearTimeout(sessionTimer);
+        try { localStorage.removeItem(sessionKey); } catch (_) {}
+        updateSessionControls();
+    }
+    function scheduleExpiry() {
+        clearTimeout(sessionTimer);
+        sessionTimer = setTimeout(clearSession, Math.max(0, expiry - Date.now()));
+    }
+    async function prepareSession() {
+        if (!tokenValid() || preparingSession) return;
+        const currentToken = token;
+        preparingSession = true;
+        updateSessionControls();
+        try {
+            const data = await api('?fields=sheets.properties(sheetId,title)');
+            if (token === currentToken) {
+                sheets = new Map(data.sheets.map(({properties}) => [String(properties.sheetId), properties.title]));
+            }
+        } finally {
+            preparingSession = false;
+            updateSessionControls();
+        }
+        if (sessionReady()) window.flushPublicFavorites?.();
+    }
+    function storeSession() {
+        try { localStorage.setItem(sessionKey, JSON.stringify({token, expiry})); } catch (_) {}
+        scheduleExpiry();
+    }
+    function restoreSession() {
+        try {
+            const saved = JSON.parse(localStorage.getItem(sessionKey) || 'null');
+            if (typeof saved?.token === 'string' && saved.token &&
+                Number.isFinite(saved.expiry) && saved.expiry > Date.now()) {
+                token = saved.token;
+                expiry = saved.expiry;
+                scheduleExpiry();
+                return prepareSession().catch(() => {});
+            }
+            if (saved) localStorage.removeItem(sessionKey);
+        } catch (_) {}
+    }
 
     function showStatus(message, error = false) {
         status.textContent = message;
@@ -10689,16 +10805,16 @@ if (instantStart) instantStart.remove();
         numberParts = digits.map((_, i) => parts?.[i + 2] || '');
         typedDigits = 0;
         activeDigit = -1;
-        keypad.hidden = true;
+        keyboard.hidden = true;
         addressError.textContent = address && !parts ? 'Поточна адреса має інший формат: ' + address : '';
         updateAddressDigits();
         addressPanel.showModal();
     });
     function activateKeypad() {
-        if (!keypad.hidden) { digits[activeDigit].focus(); return; }
+        if (!keyboard.hidden) { digits[activeDigit].focus(); return; }
         replacingNumber = true;
         activeDigit = 0;
-        keypad.hidden = false;
+        keyboard.hidden = false;
         updateAddressDigits();
         digits[0].focus();
     }
@@ -10710,7 +10826,8 @@ if (instantStart) instantStart.remove();
             typedDigits = 0;
         }
         let text = numberParts.join('');
-        if (key === 'back') text = text.slice(0, -1);
+        if (key === 'clear') text = '';
+        else if (key === 'back') text = text.slice(0, -1);
         else if (typedDigits < 6) text += key;
         typedDigits = text.length;
         numberParts = digits.map((_, i) => text.slice(i * 2, i * 2 + 2));
@@ -10723,7 +10840,7 @@ if (instantStart) instantStart.remove();
         if (key) enterDigit(key);
     });
     addressPanel.addEventListener('keydown', event => {
-        if (keypad.hidden || !/^(?:[0-9]|Backspace)$/.test(event.key)) return;
+        if (keyboard.hidden || !/^(?:[0-9]|Backspace)$/.test(event.key)) return;
         event.preventDefault();
         enterDigit(event.key === 'Backspace' ? 'back' : event.key);
     });
@@ -10887,35 +11004,58 @@ if (instantStart) instantStart.remove();
     }
 
     async function api(path = '', options = {}) {
-        if (!token || Date.now() >= expiry) throw new Error('Увійди через Google, щоб зберегти зміни.');
+        if (!tokenValid()) {
+            clearSession();
+            throw new Error('Увійди через Google, щоб зберегти зміни.');
+        }
+        const currentToken = token;
         const response = await fetch(base + path, {
             ...options, headers: {Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'}
         });
         const data = await response.json();
-        if (response.status === 401) { token = ''; connect.hidden = false; }
+        if (response.status === 401 && token === currentToken) clearSession();
         if (!response.ok) throw new Error(data.error?.message || 'Помилка Google Sheets');
         return data;
     }
-    connect.addEventListener('click', () => {
+    function signIn(onResult) {
+        if (preparingSession) return;
+        if (tokenValid()) {
+            prepareSession().then(() => onResult(''), error => onResult(error.message));
+            return;
+        }
         const oauth = window.google?.accounts?.oauth2;
-        if (!oauth) { showStatus('Вхід Google ще завантажується. Спробуй ще раз.', true); return; }
+        if (!oauth) { onResult('Вхід Google ще завантажується. Спробуй ще раз.'); return; }
         const client = oauth.initTokenClient({
             client_id: clientId, scope,
             callback: async result => {
-                if (result.error) { showStatus('Google: ' + result.error, true); return; }
+                if (result.error) { onResult('Google: ' + result.error); return; }
+                const lifetime = Number(result.expires_in);
+                if (!result.access_token || !Number.isFinite(lifetime) || lifetime <= 15) {
+                    onResult('Google не повернув чинний дозвіл. Спробуй увійти ще раз.');
+                    return;
+                }
                 token = result.access_token;
-                expiry = Date.now() + (Number(result.expires_in) || 3600) * 1000 - 15000;
-                try {
-                    const data = await api('?fields=sheets.properties(sheetId,title)');
-                    sheets = new Map(data.sheets.map(({properties}) => [String(properties.sheetId), properties.title]));
-                    connect.hidden = true;
-                    showStatus('');
-                } catch (error) { token = ''; showStatus(error.message, true); }
+                expiry = Date.now() + lifetime * 1000 - 15000;
+                storeSession();
+                prepareSession().then(() => onResult(''), error => onResult(error.message));
             },
-            error_callback: () => showStatus('Вікно входу Google закрилось. Спробуй ще раз.', true)
+            error_callback: () => onResult('Вікно входу Google закрилось. Спробуй ще раз.')
         });
         client.requestAccessToken({prompt: ''});
+    }
+    connect.addEventListener('click', () => signIn(message => showStatus(message, Boolean(message))));
+    disconnect.addEventListener('click', () => {
+        clearSession();
+        showStatus('Вихід із Google у цьому додатку виконано.');
     });
+    window.sheetFavoritesAccess = {
+        spreadsheetId, api, signIn, signOut: clearSession,
+        ready: sessionReady, restoring: () => preparingSession,
+        sheetId: title => {
+            for (const [id, name] of sheets) if (name === title) return Number(id);
+            return null;
+        }
+    };
     function a1(ref, col) {
         let letters = '';
         while (col > 0) {
@@ -10958,9 +11098,9 @@ if (instantStart) instantStart.remove();
     }
     async function saveAll() {
         if (busy) return;
-        if (!token || Date.now() >= expiry) {
-            connect.hidden = false;
-            showStatus('Увійди через Google, щоб зберегти зміни.', true);
+        if (!sessionReady()) {
+            updateSessionControls();
+            showStatus(preparingSession ? 'Зачекай, підключаю Google…' : 'Підключи Google, щоб зберегти зміни.', true);
             return;
         }
         setBusy(true);
@@ -11060,10 +11200,288 @@ if (instantStart) instantStart.remove();
         title.textContent = material;
         showAddress();
         renderRows();
-        connect.hidden = Boolean(token && Date.now() < expiry);
+        updateSessionControls();
         showStatus(rows.length || addressRows.length ? '' : 'У таблиці немає рядків для редагування.');
         if (!modal.open) modal.showModal();
     };
+    window.addEventListener('pageshow', () => {
+        if (token && !tokenValid()) clearSession();
+    });
+    window.addEventListener('storage', event => {
+        if (event.storageArea !== localStorage || event.key !== sessionKey || event.newValue !== null) return;
+        token = '';
+        expiry = 0;
+        sheets = new Map();
+        clearTimeout(sessionTimer);
+        updateSessionControls();
+    });
+    restoreSession();
+})();
+</script>
+<script>
+/* Спільні обрані. В аркуші кожен запис містить матеріал і дію. */
+(() => {
+    const dialog = document.getElementById('gs-favorites-panel');
+    const status = document.getElementById('gs-favorites-status');
+    const progress = document.getElementById('gs-favorites-progress');
+    const list = document.getElementById('gs-favorites-list');
+    const adminBar = document.getElementById('gs-favorites-admin');
+    const sync = document.getElementById('gs-favorites-sync');
+    const disconnect = document.getElementById('gs-favorites-disconnect');
+    const migrate = document.getElementById('gs-favorites-import');
+    const refresh = document.getElementById('gs-favorites-refresh');
+    const marker = 'POSHUK-FAVORITES-v1';
+    const storageKey = 'publicFavoritesPendingV1';
+    let pending = [];
+    try {
+        const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
+        if (Array.isArray(saved)) pending = saved.filter(validEvent);
+    } catch (_) {}
+    let saving = false, loading = false;
+
+    function validEvent(event) {
+        return event && typeof event.id === 'string' && typeof event.key === 'string' &&
+            (event.action === 'remove' || (event.action === 'set' &&
+            event.item && typeof event.item.material === 'string'));
+    }
+    function remember() {
+        try { localStorage.setItem(storageKey, JSON.stringify(pending)); }
+        catch (_) { progress.textContent = 'Зміни очікують запису. Не закривай сторінку.'; }
+    }
+    function newEvent(action, key, item) {
+        return {id: crypto.randomUUID(), action, key, item};
+    }
+    function eventFromCell(cell) {
+        if (typeof cell !== 'string' || !cell.startsWith(marker + ' ')) return null;
+        try {
+            const event = JSON.parse(cell.slice(marker.length + 1));
+            return validEvent(event) ? event : null;
+        } catch (_) { return null; }
+    }
+    function collectItems(events) {
+        const seen = new Set(), items = new Map();
+        for (const event of events) {
+            if (!event || seen.has(event.id)) continue;
+            seen.add(event.id);
+            if (event.action === 'remove') items.delete(event.key);
+            else items.set(event.key, event.item);
+        }
+        return {seen, items};
+    }
+    function publicEvents() {
+        return new Promise((resolve, reject) => {
+            const client = window.sheetFavoritesAccess;
+            const callback = 'poshukFavorites_' + crypto.randomUUID().replace(/-/g, '');
+            const params = new URLSearchParams({
+                sheet: 'паблік', range: 'I:I', headers: '0',
+                tqx: 'out:json;responseHandler:' + callback, t: String(Date.now())
+            });
+            const script = document.createElement('script');
+            const timeout = setTimeout(() => {
+                cleanup();
+                reject(new Error('Google Таблиці не відповіли. Спробуй оновити список.'));
+            }, 12000);
+            function cleanup() {
+                clearTimeout(timeout);
+                delete window[callback];
+                script.remove();
+            }
+            window[callback] = response => {
+                cleanup();
+                if (response?.status === 'error') {
+                    reject(new Error('Не вдалося прочитати аркуш «паблік». Перевір його назву й доступ для перегляду.'));
+                    return;
+                }
+                resolve((response?.table?.rows || []).map(row => eventFromCell(row.c?.[0]?.v)).filter(Boolean));
+            };
+            script.onerror = () => {
+                cleanup();
+                reject(new Error('Спільний список недоступний. Перевір доступ до таблиці та спробуй ще раз.'));
+            };
+            script.src = 'https://docs.google.com/spreadsheets/d/' + client.spreadsheetId + '/gviz/tq?' + params;
+            document.head.append(script);
+        });
+    }
+    function render(items) {
+        list.replaceChildren();
+        for (const item of items.values()) {
+            const row = document.createElement('li');
+            const title = document.createElement('strong');
+            title.textContent = item.material;
+            row.append(title);
+            if (item.qty) {
+                const quantity = document.createElement('span');
+                quantity.className = 'gs-favorites-qty';
+                quantity.textContent = item.qty;
+                row.append(quantity);
+            }
+            const details = document.createElement('div');
+            details.className = 'gs-favorites-detail';
+            details.textContent = [item.station, item.address].filter(Boolean).join(' · ');
+            if (details.textContent) row.append(details);
+            if (item.comment) {
+                const comment = document.createElement('div');
+                comment.className = 'gs-favorites-comment';
+                comment.textContent = item.comment;
+                row.append(comment);
+            }
+            list.append(row);
+        }
+        status.textContent = list.children.length ? '' : 'У спільному списку поки немає матеріалів.';
+    }
+    async function getEvents() {
+        try { return await publicEvents(); }
+        catch (error) {
+            const access = window.sheetFavoritesAccess;
+            if (!access.ready()) throw error;
+            return await readSigned(access);
+        }
+    }
+    async function refreshList() {
+        if (loading || !dialog.open) return;
+        loading = true;
+        status.textContent = 'Завантажую спільний список…';
+        try { render(collectItems(await getEvents()).items); }
+        catch (error) { status.textContent = error.message; }
+        finally { loading = false; }
+    }
+    function updateControls() {
+        const local = window.isMaterialFavoritesAdmin?.() && window.getLocalMaterialFavorites;
+        adminBar.hidden = !local;
+        if (!local) return;
+        const access = window.sheetFavoritesAccess;
+        sync.textContent = access.restoring() ? 'Підключення до Google…' :
+            access.ready() ? 'Синхронізувати' : 'Увійти в Google';
+        sync.disabled = saving || access.restoring();
+        disconnect.hidden = !access.ready();
+        disconnect.disabled = saving;
+        migrate.disabled = saving || !access.ready() || !local().length;
+        progress.textContent = pending.length ? 'Очікують запису: ' + pending.length : '';
+    }
+    async function readSigned(access) {
+        const range = encodeURIComponent("'паблік'!I:I");
+        const result = await access.api('/values/' + range);
+        return (result.values || []).map(row => eventFromCell(row[0])).filter(Boolean);
+    }
+    function sheetRow(event) {
+        const item = event.item || {};
+        const articles = Object.keys(item.articles || {}).join(', ');
+        return {
+            values: [marker, event.action === 'set' ? 'Обране' : 'Прибрано',
+                item.material || '', item.station || '', item.address || '',
+                item.qty ?? '', item.comment || '', articles, marker + ' ' + JSON.stringify(event)]
+                .map(value => ({userEnteredValue: {stringValue: String(value)}}))
+        };
+    }
+    async function sendPending() {
+        const access = window.sheetFavoritesAccess;
+        if (saving || !access.ready() || !pending.length) return;
+        saving = true;
+        updateControls();
+        let errorMessage = '';
+        try {
+            const sheetId = access.sheetId('паблік');
+            if (sheetId === null) throw new Error('Відсутній аркуш «паблік». Перевір його назву.');
+            while (pending.length) {
+                const batch = pending.slice(0, 100);
+                const {seen} = collectItems(await readSigned(access));
+                const unsent = batch.filter(event => !seen.has(event.id));
+                if (unsent.length) {
+                    await access.api(':batchUpdate', {
+                        method: 'POST',
+                        body: JSON.stringify({requests: [{appendCells: {
+                            sheetId, rows: unsent.map(sheetRow), fields: 'userEnteredValue'
+                        }}]})
+                    });
+                }
+                const handled = new Set(batch.map(event => event.id));
+                pending = pending.filter(event => !handled.has(event.id));
+                remember();
+            }
+        } catch (error) { errorMessage = error.message; }
+        finally {
+            saving = false;
+            updateControls();
+            if (errorMessage) {
+                progress.textContent = 'Не вдалося записати в «паблік». ' + errorMessage;
+                window.favoriteSyncNotice?.('Зміни в обраному очікують синхронізації.');
+            }
+            if (!errorMessage) refreshList();
+        }
+    }
+    window.flushPublicFavorites = sendPending;
+    window.queuePublicFavorites = (previous, next) => {
+        const before = new Map(previous.map(item => [item.key, item]));
+        const after = new Map(next.map(item => [item.key, item]));
+        const changes = [];
+        for (const [key, item] of after) {
+            if (JSON.stringify(before.get(key)) !== JSON.stringify(item)) changes.push(newEvent('set', key, item));
+        }
+        for (const [key, item] of before) {
+            if (!after.has(key)) changes.push(newEvent('remove', key, item));
+        }
+        if (!changes.length) return;
+        pending.push(...changes);
+        remember();
+        updateControls();
+        if (window.sheetFavoritesAccess.ready()) sendPending();
+        else window.favoriteSyncNotice?.('Для запису в «паблік» увійди в «Спільних обраних».');
+    };
+    window.addEventListener('sheets-session-change', updateControls);
+    disconnect.addEventListener('click', () => {
+        window.sheetFavoritesAccess.signOut();
+        progress.textContent = 'Вихід із Google у цьому додатку виконано.';
+    });
+    sync.addEventListener('click', () => {
+        const access = window.sheetFavoritesAccess;
+        if (access.ready()) { sendPending(); refreshList(); }
+        else access.signIn(message => {
+            updateControls();
+            progress.textContent = message;
+            if (access.ready()) { sendPending(); refreshList(); }
+        });
+    });
+    migrate.addEventListener('click', async () => {
+        const access = window.sheetFavoritesAccess;
+        if (!access.ready() || saving) return;
+        saving = true;
+        updateControls();
+        try {
+            const events = await readSigned(access);
+            // Відновлення з цього браузера додає пропущені позиції без дублювання.
+            const existing = new Set([...events, ...pending].map(event => event.key));
+            for (const item of window.getLocalMaterialFavorites()) {
+                if (!existing.has(item.key)) {
+                    pending.push(newEvent('set', item.key, item));
+                    existing.add(item.key);
+                }
+            }
+            remember();
+        } catch (error) {
+            saving = false;
+            updateControls();
+            progress.textContent = error.message;
+            return;
+        }
+        saving = false;
+        updateControls();
+        if (pending.length) sendPending();
+        else progress.textContent = 'Немає нових позицій для перенесення.';
+    });
+    document.querySelectorAll('[data-gs-favorites-open]').forEach(button => button.addEventListener('click', () => {
+        updateControls();
+        if (!dialog.open) dialog.showModal();
+        refreshList();
+    }));
+    refresh.addEventListener('click', refreshList);
+    document.getElementById('gs-favorites-close').addEventListener('click', () => dialog.close());
+    window.addEventListener('online', () => { sendPending(); refreshList(); });
+    const time = setInterval(() => { if (dialog.open) refreshList(); }, 30000);
+    window.addEventListener('pagehide', event => { if (!event.persisted) clearInterval(time); });
+    for (const name of ['pointerdown','pointerup','touchstart','touchmove','touchend','touchcancel',
+        'mousedown','mousemove','mouseup','click','keydown','keyup','wheel']) {
+        dialog.addEventListener(name, event => event.stopPropagation());
+    }
 })();
 </script>
 </body>
