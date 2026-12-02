@@ -142,12 +142,8 @@ body.native-swipe #pages-viewport:not(.native-lock) #page-articles .premontage-t
     margin: 0;
     z-index: 5;
 }
-#page-waitlist .wl-shared-btn {
-    position:absolute;
-    left:0;
-    top:5px;
-    z-index:5;
-}
+.articles-shared-bar { display:flex; justify-content:flex-end; margin:0 0 12px; }
+.articles-shared-open { min-height:40px; }
 #waitlist-result > .result-card.pm-flat:first-child .pm-group-clear-btn {
     margin-right: 50px;
 }
@@ -2120,7 +2116,7 @@ html.theme-dark .gs-favorites-open, html.theme-dark #gs-favorites-panel button {
     <div class="page" id="page-waitlist">
         <div id="wl-history" class="wl-history hidden"></div>
         <div class="scroll-area">
-            <div class="waitlist-title"><button type="button" class="gs-favorites-open wl-shared-btn" data-gs-favorites-open>Спільні обрані</button><button type="button" id="wl-menu-btn" class="wl-menu-btn" aria-label="Останні зміни" aria-expanded="false">≡</button></div>
+            <div class="waitlist-title"><button type="button" id="wl-menu-btn" class="wl-menu-btn" aria-label="Останні зміни" aria-expanded="false">≡</button></div>
             <div id="waitlist-result"></div>
         </div>
     </div>
@@ -6110,7 +6106,7 @@ function buildArticlesLevelHtml(
     /* ---------- АРТИКУЛИ ---------- */
     if (state.level === 'articles') {
         html +=
-            '<div class="premontage-title"></div>';
+            '<div class="articles-shared-bar"><button type="button" class="gs-favorites-open articles-shared-open" data-gs-favorites-open>Спільні обрані</button></div>';
         let articles =
             sortArticlesWithFavorites(
                 articleGroups.map(
@@ -8664,14 +8660,6 @@ function search() {
     const orderedKeys = Object.keys(grouped);
     const withArt = orderedKeys.filter(k => hasArt(k));
     const withoutArt = orderedKeys.filter(k => !hasArt(k));
-    const favoriteArticles = new Set(loadArticleFavorites().map(String));
-    const hasFavoriteArticle = key => Object.keys(grouped[key]).some(raw => {
-        let expanded = [];
-        try { expanded = expandArticleValue(raw); } catch (_) {}
-        return (expanded.length ? expanded : [raw]).some(article => favoriteArticles.has(String(article)));
-    });
-    withArt.sort((a, b) => Number(hasFavoriteArticle(b)) - Number(hasFavoriteArticle(a)));
-    withoutArt.sort((a, b) => Number(hasFavoriteArticle(b)) - Number(hasFavoriteArticle(a)));
     for (
         const matKey of [...withArt, ...withoutArt]
     ) {
@@ -11591,11 +11579,13 @@ if (instantStart) instantStart.remove();
         if (pending.length) sendPending();
         else progress.textContent = 'Немає нових позицій для перенесення.';
     });
-    document.querySelectorAll('[data-gs-favorites-open]').forEach(button => button.addEventListener('click', () => {
+    document.addEventListener('click', event => {
+        const button = event.target.closest('[data-gs-favorites-open]');
+        if (!button) return;
         updateControls();
         if (!dialog.open) dialog.showModal();
         refreshList();
-    }));
+    });
     refresh.addEventListener('click', refreshList);
     document.getElementById('gs-favorites-close').addEventListener('click', () => dialog.close());
     window.addEventListener('online', () => { sendPending(); refreshList(); });
