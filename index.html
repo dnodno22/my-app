@@ -1953,36 +1953,74 @@ html.theme-dark #result .mat-pick.wire-color-field:active,
 html.theme-dark #result .mat-pick.wire-color-field.qty-target { background:#262a4a; }
 
 
-/* Google Sheets inline editor */
-#gs-edit-modal{position:fixed;inset:0;z-index:100500;background:rgba(0,0,0,.42);display:none;align-items:flex-end;justify-content:center}
-#gs-edit-modal.open{display:flex}
-#gs-edit-modal .gs-panel{width:min(760px,100%);max-height:94dvh;overflow:auto;background:#fff;color:#111;border-radius:18px 18px 0 0;padding:16px 14px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px #0003}
-#gs-edit-modal .gs-head{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:-16px;background:#fff;padding:8px 0 12px;z-index:2;border-bottom:1px solid #e5e7eb}
-#gs-edit-modal .gs-title{font-size:18px;font-weight:700;overflow-wrap:anywhere}
-#gs-edit-modal button{min-height:42px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#111;padding:8px 12px;font-size:15px;font-weight:600}
-#gs-edit-modal .gs-primary{background:#1769d2;color:#fff;border-color:#1769d2}
-#gs-edit-modal .gs-close{font-size:22px;min-width:42px;padding:0}
-#gs-edit-modal .gs-status{margin:10px 0;color:#4b5563;font-size:14px;line-height:1.4}
-#gs-edit-modal .gs-status.error{color:#b42318}
-#gs-edit-modal .gs-row{border:1px solid #d7dee8;border-radius:12px;padding:12px;margin:12px 0;background:#f8fafc}
-#gs-edit-modal .gs-row-head{font-size:13px;color:#475569;font-weight:600;margin-bottom:10px;line-height:1.4}
-#gs-edit-modal .gs-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-#gs-edit-modal label{display:block;font-size:12px;color:#475569;font-weight:600}
-#gs-edit-modal input,#gs-edit-modal textarea{display:block;width:100%;min-height:44px;margin-top:4px;border:1px solid #aeb8c5;border-radius:8px;padding:8px 9px;background:#fff;color:#111;font-size:16px;box-sizing:border-box}
-#gs-edit-modal .gs-address{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:10px}
-#gs-edit-modal .gs-address-label{grid-column:1/-1;font-size:12px;color:#475569;font-weight:600}
-#gs-edit-modal .gs-address input{text-align:center;text-transform:uppercase}
-#gs-edit-modal .gs-note textarea{min-height:72px;resize:vertical}
-#gs-edit-modal .gs-savebar{position:sticky;bottom:-18px;background:#fff;padding:12px 0 4px;display:flex;gap:8px;z-index:2;border-top:1px solid #e5e7eb}
-#gs-edit-modal .gs-savebar button{flex:1}
-#gs-edit-modal .gs-empty{padding:16px;border:1px dashed #aeb8c5;border-radius:10px;color:#475569;line-height:1.45}
-html.theme-dark #gs-edit-modal .gs-panel,html.theme-dark #gs-edit-modal .gs-head,html.theme-dark #gs-edit-modal .gs-savebar{background:#17191e;color:#f5f6f7;border-color:#343944}
-html.theme-dark #gs-edit-modal .gs-row{background:#20232a;border-color:#3a404c}
-html.theme-dark #gs-edit-modal input,html.theme-dark #gs-edit-modal textarea{background:#13151a;color:#f5f6f7;border-color:#545c69}
-html.theme-dark #gs-edit-modal button{background:#252932;color:#f5f6f7;border-color:#545c69}
-html.theme-dark #gs-edit-modal .gs-primary{background:#1769d2;color:#fff;border-color:#1769d2}
-@media(min-width:650px){#gs-edit-modal{align-items:center;padding:20px}#gs-edit-modal .gs-panel{border-radius:18px;max-height:90vh}}
-
+/* Редактор матеріалів */
+.mat-pick { -webkit-touch-callout:none; user-select:none; }
+#gs-edit-modal {
+    display:none; position:fixed; inset:0; z-index:100500; background:#0006;
+    justify-content:center; align-items:center; padding:8px; box-sizing:border-box;
+}
+#gs-edit-modal.open { display:flex; }
+#gs-edit-modal .gs-panel {
+    width:min(100%,580px); max-height:94dvh; overflow-y:auto; overflow-x:hidden;
+    background:#fff; color:#17191e; border-radius:16px; box-sizing:border-box; padding:12px;
+}
+#gs-edit-modal .gs-head {
+    display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:8px;
+}
+#gs-edit-modal .gs-title { font-size:clamp(18px,6vw,27px); font-weight:800; overflow-wrap:anywhere; }
+#gs-edit-modal .gs-address-line { display:flex; gap:4px; align-items:center; }
+#gs-edit-modal button, #gs-address-panel button {
+    min-height:40px; border:1px solid #d4dbe3; border-radius:10px; padding:5px 8px;
+    background:#fff; color:#15171c; font:600 14px system-ui;
+}
+#gs-edit-modal button.gs-address-badge {
+    border:1px solid #e5e7eb; border-radius:14px; padding:8px clamp(8px,3vw,14px);
+    background:#f9fafb; color:#111; font-size:15px; font-weight:700;
+}
+#gs-edit-modal .gs-primary, #gs-address-panel .gs-primary { background:#1769d2; border-color:#1769d2; color:#fff; }
+#gs-edit-modal .gs-status { margin:8px 0; font-size:14px; }
+#gs-edit-modal .gs-status:empty { display:none; }
+#gs-edit-modal .error, #gs-address-error { color:#b42318; font-size:14px; }
+#gs-edit-modal .gs-article-card { border:1px solid #a8b8ce; border-radius:10px; overflow:hidden; margin:12px 0; }
+#gs-edit-modal .gs-article-card h3 { background:#d6e4f7; margin:0; padding:7px 9px; font-size:15px; }
+#gs-edit-modal .gs-entry {
+    display:grid; grid-template-columns:minmax(24px,auto) minmax(0,1fr);
+    align-items:center; gap:4px; padding:5px; border-top:1px solid #d8e1eb;
+}
+#gs-edit-modal .gs-station { max-width:9ch; overflow-wrap:anywhere; text-align:center; font-size:13px; font-weight:700; }
+#gs-edit-modal .gs-fields { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:3px; }
+#gs-edit-modal .gs-fields.gs-twist { grid-template-columns:repeat(6,minmax(0,1fr)); }
+#gs-edit-modal .gs-fields label { min-width:0; text-align:center; font-size:11px; }
+#gs-edit-modal input, #gs-edit-modal select, #gs-address-panel input, #gs-address-panel select {
+    appearance:none; width:100%; min-width:0; min-height:38px; box-sizing:border-box;
+    border:1px solid #b9c2cd; border-radius:6px; background:#fff; color:#111;
+    padding:3px; font:16px system-ui; text-align:center; user-select:auto;
+}
+#gs-edit-modal input.gs-note-value { text-align:left; padding-inline:7px; }
+#gs-edit-modal .gs-fields input, #gs-edit-modal .gs-fields select { padding-inline:0; letter-spacing:-.65px; }
+#gs-color-preview { display:grid; gap:3px; margin-top:4px; width:100%; max-width:180px; }
+#gs-color-preview span { height:5px; border:1px solid #c6cdd6; border-radius:2px; }
+#gs-edit-modal .gs-savebar { display:flex; gap:8px; margin-top:12px; }
+#gs-edit-modal .gs-savebar button { flex:1; }
+#gs-address-panel {
+    position:fixed; inset:auto 0 0; margin:0 auto; width:min(100%,580px); box-sizing:border-box;
+    border:0; border-radius:16px 16px 0 0; padding:16px 12px calc(14px + env(safe-area-inset-bottom));
+    background:#fff; color:#17191e;
+}
+#gs-address-panel::backdrop { background:#0006; }
+#gs-address-panel h3 { margin:0 0 12px; }
+#gs-address-panel .gs-address-grid, #gs-address-letter {
+    display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px;
+}
+#gs-address-letter { margin-bottom:8px; }
+#gs-address-letter button[aria-pressed="true"] { background:#1769d2; color:#fff; border-color:#1769d2; }
+#gs-address-panel footer { display:flex; gap:8px; margin-top:12px; }
+#gs-address-panel footer button { flex:1; }
+html.theme-dark #gs-edit-modal .gs-panel, html.theme-dark #gs-address-panel { background:#17191e; color:#f5f6f7; }
+html.theme-dark #gs-edit-modal .gs-article-card h3 { background:#293950; }
+html.theme-dark #gs-edit-modal input, html.theme-dark #gs-edit-modal select,
+html.theme-dark #gs-address-panel input, html.theme-dark #gs-address-panel select,
+html.theme-dark #gs-edit-modal button.gs-address-badge { background:#24272e; color:#f5f6f7; border-color:#515a68; }
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
@@ -2134,7 +2172,7 @@ setTimeout(() => document.getElementById("instant-start")?.remove(), 2200);
 requestAnimationFrame(() => setTimeout(() => {
 /* ==================== ДЖЕРЕЛО ДАНИХ ==================== */
 /* ==================== ВЕРСІЯ КОДУ ==================== */
-const CODE_VERSION = 253;
+const CODE_VERSION = 254;
 const SPREADSHEET_ID = "1ii4oiQvbayKKN1tffS4X7WxH0NPZ0oiooaHPP6Ku6W8";
 // Тільки нові аркуші та окремий довідник складу.
 const SHARED_GID = "2115582321"; // новийBMW
@@ -3651,7 +3689,7 @@ function parseSharedSheet(text, gid) {
                 if(!cell)continue;
                 if(isPremontageName(location)&&cell.toLowerCase()===location.toLowerCase())continue;
                 const normalized=normalizeMaterialNote(cell,note);
-                out.push({station:location,...normalized,article:a,address:'',sourceGid:String(gid),shared:true,sharedGroup:h.id,sourceRefs:[{gid:String(gid),row:r+1,materialCol:j+1,noteCol:h.notesCol+1,stationCol:h.stationCol+1}]});
+                out.push({station:location,...normalized,article:a,address:'',sourceGid:String(gid),shared:true,sharedGroup:h.id,sourceRefs:[{gid:String(gid),row:r+1,materialCol:j+1,noteCol:h.notesCol+1,stationCol:h.stationCol+1,materialOriginal:cell,noteOriginal:note}]});
             }
         }
     }
@@ -3680,8 +3718,8 @@ function parseSearchCSV(parts) {
     // Навіть якщо передали застарілі CSV, вони не потраплять до пошуку.
     for (const part of (Array.isArray(parts) ? parts : [{gid:NEW_AUDI_GID,text:parts}])) {
         const gid = String(part.gid || '');
-        const csv = String(part.text || '').trim();
-        if (!csv) continue;
+        const csv = String(part.text || '');
+        if (!csv.trim()) continue;
         if (SHARED_LAYOUT_GIDS.has(gid)) {
             modernRows.push(...parseSharedSheet(csv, gid));
         } else if (gid === ADDRESS_GID) {
@@ -3691,7 +3729,7 @@ function parseSearchCSV(parts) {
                 if(!material)continue;
                 warehouseRows.push({station:'',material,article:'',colD:String(cells[5]||'').trim(),
                     address:String(cells[4]||'').trim(),sourceGid:ADDRESS_GID,
-                    sourceRefs:[{gid:ADDRESS_GID,row:ri+1,materialCol:2,addressCol:5,noteCol:6}]});
+                    sourceRefs:[{gid:ADDRESS_GID,row:ri+1,materialCol:2,addressCol:5,noteCol:6,materialOriginal:material,noteOriginal:String(cells[5]||'').trim()}]});
             }
         }
     }
@@ -5069,7 +5107,7 @@ waitlistBox.addEventListener('click', (e) => {
         return;
     }
 });
-window.refreshSearchAfterSheetEdit=()=>{try{SEARCH_GIDS.forEach(g=>localStorage.removeItem(gidCacheKey(g)));}catch(_){}fetchSearchData();};
+window.refreshSearchAfterSheetEdit = fetchSearchData;
 /* ==================== ПОШУКОВІ ЗІРОЧКИ ==================== */
 let searchCardKeys = [];
 let searchResultLookup = {};
@@ -7266,13 +7304,13 @@ function renderArticlesPage(
 }
 /* Системне контекстне меню (копіювати) вимкнено скрізь, крім текстових полів */
 document.addEventListener('contextmenu', e => {
-    if (e.target.closest && e.target.closest('textarea, #pw-input, #norma-overlay input')) {
+    if (e.target.closest && e.target.closest('textarea, #pw-input, #norma-overlay input, #gs-edit-modal input, #gs-address-panel input')) {
         return;
     }
     e.preventDefault();
 });
 document.addEventListener('selectstart', e => {
-    if (e.target && e.target.closest && e.target.closest('textarea, #pw-input, #norma-overlay input')) {
+    if (e.target && e.target.closest && e.target.closest('textarea, #pw-input, #norma-overlay input, #gs-edit-modal input, #gs-address-panel input')) {
         return;
     }
     e.preventDefault();
@@ -8002,7 +8040,7 @@ function pmStartPress(btn, x, y, kind) {
             const cardIdx=parseInt(b.dataset.idx,10),matKey=searchCardKeys[cardIdx],item=searchResultLookup[matKey];
             if(!item||typeof window.openSheetMaterialEditor!=='function')return;
             pmSkipWaitClick=true;
-            go=()=>window.openSheetMaterialEditor(item.material,searchData.filter(r=>String(r.material||'').trim()===String(item.material||'').trim()),searchData);
+            go=()=>window.openSheetMaterialEditor(item.material,searchData.filter(r=>String(r.material||'').trim()===String(item.material||'').trim()),searchData,item.address);
         } else if (kind === 'spts') {
             const cur =
                 articlesPageStack[articlesPageStack.length - 1];
@@ -10511,95 +10549,377 @@ if (instantStart) instantStart.remove();
 
 <div id="gs-edit-modal" role="dialog" aria-modal="true" aria-labelledby="gs-edit-title">
  <div class="gs-panel">
-  <div class="gs-head"><div class="gs-title" id="gs-edit-title">Редагування матеріалу</div><button type="button" class="gs-close" id="gs-edit-close" aria-label="Закрити">×</button></div>
-  <div class="gs-status" id="gs-edit-status">Підключи Google-акаунт, який має право редагувати таблицю.</div>
-  <button type="button" class="gs-primary" id="gs-edit-connect">Увійти через Google</button>
+  <header class="gs-head">
+   <div><div class="gs-title" id="gs-edit-title"></div><div id="gs-color-preview" aria-hidden="true"></div></div>
+   <div class="gs-address-line">
+    <button type="button" class="gs-address-badge" id="gs-edit-address" aria-haspopup="dialog">Додати адресу</button>
+    <button type="button" id="gs-edit-close" aria-label="Закрити">×</button>
+   </div>
+  </header>
+  <div class="gs-status" id="gs-edit-status" role="status"></div>
+  <button type="button" id="gs-edit-connect">Увійти через Google</button>
   <div id="gs-edit-rows"></div>
-  <div class="gs-savebar"><button type="button" id="gs-edit-cancel">Закрити</button><button type="button" class="gs-primary" id="gs-edit-save">Зберегти зміни</button></div>
+  <div class="gs-savebar">
+   <button type="button" id="gs-edit-cancel">Закрити</button>
+   <button type="button" class="gs-primary" id="gs-edit-save">Зберегти зміни</button>
+  </div>
  </div>
 </div>
+<dialog id="gs-address-panel" aria-labelledby="gs-address-title">
+ <h3 id="gs-address-title">Адреса складу</h3>
+ <div id="gs-address-letter" role="group" aria-label="Літера адреси">
+  <button type="button" data-letter="A" aria-pressed="false">A</button>
+  <button type="button" data-letter="B" aria-pressed="false">B</button>
+  <button type="button" data-letter="C" aria-pressed="false">C</button>
+ </div>
+ <div class="gs-address-grid">
+  <input type="text" inputmode="numeric" maxlength="2" placeholder="00" aria-label="Перша пара цифр">
+  <input type="text" inputmode="numeric" maxlength="2" placeholder="00" aria-label="Друга пара цифр">
+  <input type="text" inputmode="numeric" maxlength="2" placeholder="00" aria-label="Третя пара цифр">
+ </div>
+ <div id="gs-address-error" role="status"></div>
+ <footer><button type="button" id="gs-address-cancel">Скасувати</button><button type="button" class="gs-primary" id="gs-address-done">Готово</button></footer>
+</dialog>
 <datalist id="gs-color-options"><option value="БІЛ"><option value="ЧОР"><option value="ЧЕР"><option value="ЗЕЛ"><option value="СИН"><option value="КОР"><option value="ЖОВ"><option value="СІР"><option value="ФІОЛ"><option value="ПОМ"><option value="РОЖ"><option value="БЛАК"></datalist>
 
 <script>
-(()=>{
- const CLIENT_ID='1073679721674-6sirmp22oai8r2h99tm13nn9dgte9h8q.apps.googleusercontent.com';
- const SHEET_ID='1ii4oiQvbayKKN1tffS4X7WxH0NPZ0oiooaHPP6Ku6W8', ADDRESS_GID='994923423';
- const modal=document.getElementById('gs-edit-modal'), title=document.getElementById('gs-edit-title'), status=document.getElementById('gs-edit-status'), box=document.getElementById('gs-edit-rows'), connect=document.getElementById('gs-edit-connect'), save=document.getElementById('gs-edit-save');
- let material='', rows=[], allRows=[], token='', sheets=new Map();
- const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const colName=n=>{let s='';while(n){s=String.fromCharCode(65+(n-1)%26)+s;n=Math.floor((n-1)/26);}return s;};
- const refs=row=>Array.isArray(row.sourceRefs)?row.sourceRefs:[];
- const setStatus=(t,err=false)=>{status.textContent=t;status.classList.toggle('error',err);};
- const close=()=>{modal.classList.remove('open');document.body.style.overflow='';};
- function parseColors(note){
-  const allowed='БІЛ|ЧОР|ЧЕР|ЗЕЛ|СИН|КОР|ЖОВ|СІР|ФІОЛ|ПОМ|РОЖ|БЛАК';
-  const text=String(note||''), colors=[];
-  const cr=new RegExp('^((?:'+allowed+')(?:\\s*\\/\\s*(?:'+allowed+'))*)','i');
-  text.split(';').forEach(p=>{const m=p.trim().match(cr);if(m)colors.push(m[1].toUpperCase().replace(/\s*\/\s*/g,'/'));});
-  const marks={A:'',B:''}, mr=new RegExp('[МM]\\s*\\/\\s*([ABАВ])\\s*\\/\\s*('+allowed+')','gi');let m;
-  while((m=mr.exec(text))){const side=m[1].toUpperCase();if(side==='A'||side==='А')marks.A=m[2].toUpperCase();if(side==='B'||side==='В')marks.B=m[2].toUpperCase();}
-  return {colors,marks};
- }
- function addrParts(value){const m=String(value||'').trim().match(/^([A-Za-zА-Яа-яІіЇїЄє])([0-9])([0-9])([0-9])$/);return m?[m[1],m[2],m[3],m[4]]:['','','',''];}
- function field(label,value,cls,list){return '<label>'+label+'<input class="'+cls+'" value="'+esc(value)+'" '+(list?'list="gs-color-options"':'')+' autocomplete="off"></label>';}
- function render(){
-  box.innerHTML='';
-  if(!rows.length){box.innerHTML='<div class="gs-empty">Не знайдено рядків матеріалу з адресами клітинок. Онови дані додатка.</div>';return;}
-  const twist=/^157\d{5}$/.test(material), wire=/^15[23]\d{5}$/.test(material), note=/^9/.test(material);
-  rows.forEach((row,i)=>{
-   const ref=refs(row)[0]||{}, p=parseColors(row.colD), colors=p.colors, addr=addrParts(row.address);
-   let fields='';
-   if(twist){fields='<div class="gs-fields">'+field('Колір проводу 1',colors[0]||'','gs-c1',true)+field('Колір проводу 2',colors[1]||'','gs-c2',true)+field('Маркування A',p.marks.A,'gs-ma',true)+field('Маркування B',p.marks.B,'gs-mb',true)+'</div>';}
-   else if(wire){const c=(colors[0]||'').split('/');fields='<div class="gs-fields">'+field('Основний колір',c[0]||'','gs-c1',true)+field('Другорядний колір',c[1]||'','gs-c2',true)+field('Маркування A',p.marks.A,'gs-ma',true)+field('Маркування B',p.marks.B,'gs-mb',true)+'</div>';}
-   else{fields='<label class="gs-note">Примітка<textarea class="gs-note-value">'+esc(row.colD||'')+'</textarea></label>';}
-   const address='<div class="gs-address"><div class="gs-address-label">Адреса складу: літера + три цифри</div>'+addr.map((v,j)=>'<input class="gs-addr" maxlength="1" inputmode="'+(j?'numeric':'text')+'" placeholder="'+(j?'0':'А')+'" value="'+esc(v)+'" aria-label="'+(j?'Цифра '+j:'Літера')+'">').join('')+'</div>';
-   const detail=[row.station?'станція '+row.station:'',row.article?'артикул '+row.article:'',ref.row?'рядок '+ref.row:''].filter(Boolean).join(' · ');
-   const card=document.createElement('section');card.className='gs-row';card.dataset.index=i;card.innerHTML='<div class="gs-row-head">Рядок '+(i+1)+(detail?' · '+esc(detail):'')+'</div>'+fields+address;box.appendChild(card);
-  });
- }
- async function api(url,opts){if(!token)throw new Error('Спочатку увійди через Google.');const r=await fetch(url,Object.assign({},opts||{},{headers:Object.assign({Authorization:'Bearer '+token,'Content-Type':'application/json'},(opts&&opts.headers)||{})}));const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error((d.error&&d.error.message)||('Помилка Google API '+r.status));return d;}
- async function loadSheets(){const d=await api('https://sheets.googleapis.com/v4/spreadsheets/'+SHEET_ID+'?fields=sheets.properties(sheetId,title)');sheets=new Map((d.sheets||[]).map(x=>[String(x.properties.sheetId),x.properties.title]));}
- function a1(ref,col){const name=sheets.get(String(ref.gid));if(!name)throw new Error('Не знайдено назву аркуша '+ref.gid);return "'"+name.replace(/'/g,"''")+"'!"+colName(col)+ref.row;}
- async function put(ref,col,value){const range=a1(ref,col);await api('https://sheets.googleapis.com/v4/spreadsheets/'+SHEET_ID+'/values/'+encodeURIComponent(range)+'?valueInputOption=RAW',{method:'PUT',body:JSON.stringify({range:range,majorDimension:'ROWS',values:[[String(value??'')]]})});}
- function noteValue(card,row){
-  const twist=/^157\d{5}$/.test(material),wire=/^15[23]\d{5}$/.test(material);
-  if(!twist&&!wire)return card.querySelector('.gs-note-value')?.value.trim()||'';
-  const val=sel=>(card.querySelector(sel)?.value||'').trim().toUpperCase().replace(/\s+/g,'');
-  const marks=[val('.gs-ma')?'M/A/'+val('.gs-ma'):'',val('.gs-mb')?'M/B/'+val('.gs-mb'):''].filter(Boolean).join(' ');
-  if(wire){const c1=val('.gs-c1'),c2=val('.gs-c2');return [c1?[c1,c2].filter(Boolean).join('/'): '',marks].filter(Boolean).join(' ');}
-  const cs=[val('.gs-c1'),val('.gs-c2')].filter(Boolean),segments=cs.map(c=>[c,marks].filter(Boolean).join(' ')),rr=refs(row);if(rr.length>1)return segments;return segments.join('; ');
- }
- async function saveAll(){
-  if(!token){setStatus('Спочатку натисни «Увійти через Google».',true);return;}
-  save.disabled=true;setStatus('Зберігаю…');
-  try{
-   const writes=new Map();
-   for(const card of box.querySelectorAll('.gs-row')){
-    const i=Number(card.dataset.index),row=rows[i],rr=refs(row),nv=noteValue(card,row);
-    if(Array.isArray(nv)){rr.forEach((ref,j)=>{if(ref.noteCol)writes.set(ref.gid+'|'+ref.row+'|'+ref.noteCol,{ref,col:ref.noteCol,value:nv[j]||''});});}
-    else rr.forEach(ref=>{if(ref.noteCol)writes.set(ref.gid+'|'+ref.row+'|'+ref.noteCol,{ref,col:ref.noteCol,value:nv});});
-    const parts=Array.from(card.querySelectorAll('.gs-addr')).map(x=>x.value.trim().toUpperCase());
-    if(parts.some(Boolean)){
-     if(!/^[A-ZА-ЯІЇЄ]$/u.test(parts[0])||!/^\d$/.test(parts[1])||!/^\d$/.test(parts[2])||!/^\d$/.test(parts[3]))throw new Error('Адреса: введи одну літеру й три цифри.');
-     let addressRows=allRows.filter(x=>x.sourceGid===ADDRESS_GID&&String(x.material||'').trim()===material).flatMap(refs).filter(x=>x.addressCol);
-     if(!addressRows.length){const digits=(material.match(/\d{5,}/)||[])[0];const candidates=digits?allRows.filter(x=>x.sourceGid===ADDRESS_GID&&String(x.material||'').includes(digits)):[];if(candidates.length===1)addressRows=refs(candidates[0]).filter(x=>x.addressCol);}
-     addressRows.forEach(ref=>writes.set(ref.gid+'|'+ref.row+'|'+ref.addressCol,{ref,col:ref.addressCol,value:parts.join('')}));
+(() => {
+    const clientId = '1073679721674-6sirmp22oai8r2h99tm13nn9dgte9h8q.apps.googleusercontent.com';
+    const base = 'https://sheets.googleapis.com/v4/spreadsheets/1ii4oiQvbayKKN1tffS4X7WxH0NPZ0oiooaHPP6Ku6W8';
+    const scope = 'https://www.googleapis.com/auth/spreadsheets';
+    const addressGid = '994923423';
+    const colors = {
+        БІЛ:'#fff', ЧОР:'#171717', ЧЕР:'#dc2626', ЗЕЛ:'#258b43',
+        СИН:'#2563eb', КОР:'#79502f', ЖОВ:'#facc15', СІР:'#92979f',
+        ФІОЛ:'#8245c4', ПОМ:'#f08a24', РОЖ:'#e678b5', БЛАК:'#57b8ff'
+    };
+    const byId = id => document.getElementById(id);
+    const modal = byId('gs-edit-modal'), title = byId('gs-edit-title');
+    const status = byId('gs-edit-status'), box = byId('gs-edit-rows');
+    const connect = byId('gs-edit-connect'), save = byId('gs-edit-save');
+    const addressButton = byId('gs-edit-address'), addressPanel = byId('gs-address-panel');
+    const addressError = byId('gs-address-error');
+    const letters = [...byId('gs-address-letter').querySelectorAll('button')];
+    let letter = '';
+    function setLetter(value) {
+        letter = value;
+        letters.forEach(el => el.setAttribute('aria-pressed', String(el.dataset.letter === value)));
     }
-   }
-   if(!writes.size)throw new Error('Не знайдено клітинок для збереження.');
-   for(const x of writes.values())await put(x.ref,x.col,x.value);
-   const gids=new Set(Array.from(writes.values()).map(x=>String(x.ref.gid)));
-   try{gids.forEach(g=>localStorage.removeItem('searchDataCSV_'+g));}catch(_){}
-   if(typeof window.refreshSearchAfterSheetEdit==='function')window.refreshSearchAfterSheetEdit();
-   setStatus('Зміни збережено в таблицю. Додаток оновить дані після перезавантаження пошуку.');
-  }catch(e){setStatus(e.message||'Не вдалося зберегти зміни.',true);}finally{save.disabled=false;}
- }
- connect.addEventListener('click',()=>{
-  if(!window.google||!google.accounts||!google.accounts.oauth2){setStatus('Google Sign-In ще завантажується. Спробуй знову за кілька секунд.',true);return;}
-  const client=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:'https://www.googleapis.com/auth/spreadsheets',callback:async r=>{if(r.error){setStatus('Помилка входу: '+r.error,true);return;}token=r.access_token;try{await loadSheets();connect.textContent='Google підключено';connect.disabled=true;setStatus('Підключено. Заповни поля й натисни «Зберегти зміни».');}catch(e){setStatus(e.message,true);}}});client.requestAccessToken({prompt:'consent'});
- });
- save.addEventListener('click',saveAll);document.getElementById('gs-edit-close').addEventListener('click',close);document.getElementById('gs-edit-cancel').addEventListener('click',close);modal.addEventListener('click',e=>{if(e.target===modal)close();});
- window.openSheetMaterialEditor=(name,found,all)=>{material=String(name||'').trim();rows=Array.isArray(found)?found:[];allRows=Array.isArray(all)?all:[];title.textContent='Редагування: '+material;render();setStatus(token?'Підключено. Внеси зміни й натисни «Зберегти зміни».':'Підключи Google-акаунт, який має право редагувати таблицю.');modal.classList.add('open');document.body.style.overflow='hidden';};
+    letters.forEach(el => el.addEventListener('click', () => setLetter(el.dataset.letter)));
+    const digits = [...addressPanel.querySelectorAll('input')];
+    const preview = byId('gs-color-preview');
+    const esc = value => String(value ?? '').replace(/[&<>"']/g, c =>
+        ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
+    const clean = value => String(value ?? '').trim();
+    let material = '', rows = [], addressRows = [], address = '', originalAddress = '';
+    let token = '', expiry = 0, sheets = new Map(), busy = false, wire = false, twist = false;
+
+    function showStatus(message, error = false) {
+        status.textContent = message;
+        status.classList.toggle('error', error);
+    }
+    function setBusy(value) {
+        busy = value;
+        modal.querySelectorAll('button, input, select').forEach(el => { el.disabled = value; });
+    }
+    function showAddress() {
+        addressButton.textContent = address || 'Додати адресу';
+    }
+    function parseAddress(value) {
+        const normalized = value.toUpperCase().replace(/А/g, 'A').replace(/В/g, 'B').replace(/С/g, 'C');
+        return normalized.match(/^([ABC])[\s.-]*(\d{2})[\s.-]*(\d{2})[\s.-]*(\d{2})$/);
+    }
+    addressButton.addEventListener('click', () => {
+        const parts = parseAddress(address);
+        setLetter(parts?.[1] || '');
+        digits.forEach((el, i) => { el.value = parts?.[i + 2] || ''; });
+        addressError.textContent = address && !parts ? 'Поточна адреса має інший формат: ' + address : '';
+        addressPanel.showModal();
+    });
+    digits.forEach((el, i) => el.addEventListener('input', () => {
+        el.value = el.value.replace(/[^0-9]/g, '').slice(0, 2);
+        if (el.value.length === 2 && digits[i + 1]) digits[i + 1].focus();
+    }));
+    byId('gs-address-cancel').addEventListener('click', () => addressPanel.close());
+    byId('gs-address-done').addEventListener('click', () => {
+        if (!letter || digits.some(el => !/^\d{2}$/.test(el.value))) {
+            addressError.textContent = 'Вибери A, B або C і введи по дві цифри в кожне поле.';
+            return;
+        }
+        address = [letter, ...digits.map(el => el.value)].join(' ');
+        showAddress();
+        addressPanel.close();
+        addressButton.focus();
+    });
+
+    const colorNames = Object.keys(colors).join('|');
+    const colorRun = '(?:' + colorNames + ')(?:\\s*/\\s*(?:' + colorNames + '))*';
+    const colorStart = new RegExp('^(' + colorRun + ')(?=\\s|$)', 'iu');
+    const markStart = new RegExp('^[МM]\\s*/\\s*(?:([AАBВ]{1,2})\\s*/\\s*)?(' + colorRun + ')(?=\\s|$)', 'iu');
+    function parseNote(note) {
+        const wires = [], tails = [], a = new Set(), b = new Set();
+        for (const segment of note.split(';')) {
+            let tail = segment.trim();
+            const match = tail.match(colorStart);
+            if (match) {
+                wires.push(match[1].toUpperCase().split(/\s*\/\s*/));
+                tail = tail.slice(match[0].length).trim();
+                let mark;
+                while ((mark = tail.match(markStart))) {
+                    const side = (mark[1] || '').toUpperCase();
+                    for (const value of mark[2].toUpperCase().split(/\s*\/\s*/)) {
+                        if (!side || /[AА]/.test(side)) a.add(value);
+                        if (!side || /[BВ]/.test(side)) b.add(value);
+                    }
+                    tail = tail.slice(mark[0].length).trim();
+                }
+            }
+            if (tail) tails.push(tail);
+        }
+        return {wires, tails, a:[...a].join('/'), b:[...b].join('/')};
+    }
+    function colorField(label, value, name, description = label, markers = false) {
+        const options = Object.keys(colors).map(color =>
+            '<option value="' + color + '">' + color + '</option>').join('');
+        if (markers) return '<label>' + label +
+            '<input data-color="' + name + '" aria-label="' + esc(description) + '" list="gs-color-options" value="' + esc(value) + '"></label>';
+        return '<label>' + label + '<select data-color="' + name + '" aria-label="' + esc(description) + '">' +
+            '<option value="">—</option>' + options + '</select></label>';
+    }
+    function selectedFields(row, parsed) {
+        const first = parsed.wires[0] || [], second = parsed.wires[1] || [];
+        const fields = colorField(twist ? '1' : 'Осн.', first[0], 'main1', 'Основний колір першого проводу') +
+            colorField(twist ? '1+' : 'Дод.', first[1], 'extra1', 'Другорядний колір першого проводу') +
+            (twist ? colorField('2', second[0], 'main2', 'Основний колір другого проводу') +
+                colorField('2+', second[1], 'extra2', 'Другорядний колір другого проводу') : '') +
+            colorField('A', parsed.a, 'a', 'Маркування A', true) +
+            colorField('B', parsed.b, 'b', 'Маркування B', true);
+        row.innerHTML += '<div class="gs-fields' + (twist ? ' gs-twist' : '') + '">' + fields + '</div>';
+        for (const [key, value] of Object.entries({main1:first[0], extra1:first[1], main2:second[0], extra2:second[1]})) {
+            const el = row.querySelector('[data-color="' + key + '"]');
+            if (el) el.value = value || '';
+        }
+    }
+    function fieldValues(row) {
+        return Object.fromEntries([...row.querySelectorAll('[data-color]')].map(el => [el.dataset.color, el.value]));
+    }
+    function updatePreview(row) {
+        preview.replaceChildren();
+        if (!row || !wire) return;
+        const values = fieldValues(row);
+        for (const i of twist ? [1, 2] : [1]) {
+            const main = colors[values['main' + i]], extra = colors[values['extra' + i]];
+            if (!main) continue;
+            const strip = document.createElement('span');
+            const ends = [];
+            if (colors[values.a]) ends.push(colors[values.a] + ' 0 10%');
+            ends.push(main + ' ' + (colors[values.a] ? '10%' : '0') + ' ' + (extra ? '70%' : colors[values.b] ? '90%' : '100%'));
+            if (extra) ends.push(extra + ' 70% ' + (colors[values.b] ? '90%' : '100%'));
+            if (colors[values.b]) ends.push(colors[values.b] + ' 90% 100%');
+            strip.style.background = ends.length > 1 ? 'linear-gradient(to right,' + ends.join(',') + ')' : main;
+            preview.append(strip);
+        }
+    }
+    function renderRows() {
+        box.replaceChildren();
+        const cards = new Map();
+        rows.forEach((entry, index) => {
+            const group = entry.article || 'Адресний довідник';
+            if (!cards.has(group)) {
+                const card = document.createElement('section');
+                card.className = 'gs-article-card';
+                const heading = document.createElement('h3');
+                heading.textContent = group;
+                card.append(heading);
+                box.append(card);
+                cards.set(group, card);
+            }
+            const row = document.createElement('div');
+            row.className = 'gs-entry';
+            row.dataset.index = index;
+            row.innerHTML = '<div class="gs-station">' + esc(entry.station || '—') + '</div>';
+            const useColors = wire && entry.sourceGid !== addressGid;
+            if (useColors) {
+                selectedFields(row, parseNote(entry.colD));
+                row.dataset.original = JSON.stringify(fieldValues(row));
+            } else {
+                row.innerHTML += '<input class="gs-note-value" aria-label="Примітка" value="' + esc(entry.colD) + '">';
+            }
+            cards.get(group).append(row);
+            if (useColors) row.addEventListener('focusin', () => updatePreview(row));
+        });
+        updatePreview(box.querySelector('.gs-entry:has(.gs-fields)'));
+    }
+    box.addEventListener('input', event => {
+        if (event.target.matches('[data-color]')) updatePreview(event.target.closest('.gs-entry'));
+    });
+
+    async function api(path = '', options = {}) {
+        if (!token || Date.now() >= expiry) throw new Error('Увійди через Google, щоб зберегти зміни.');
+        const response = await fetch(base + path, {
+            ...options, headers: {Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'}
+        });
+        const data = await response.json();
+        if (response.status === 401) { token = ''; connect.hidden = false; }
+        if (!response.ok) throw new Error(data.error?.message || 'Помилка Google Sheets');
+        return data;
+    }
+    connect.addEventListener('click', () => {
+        const oauth = window.google?.accounts?.oauth2;
+        if (!oauth) { showStatus('Вхід Google ще завантажується. Спробуй ще раз.', true); return; }
+        const client = oauth.initTokenClient({
+            client_id: clientId, scope,
+            callback: async result => {
+                if (result.error) { showStatus('Google: ' + result.error, true); return; }
+                token = result.access_token;
+                expiry = Date.now() + (Number(result.expires_in) || 3600) * 1000 - 15000;
+                try {
+                    const data = await api('?fields=sheets.properties(sheetId,title)');
+                    sheets = new Map(data.sheets.map(({properties}) => [String(properties.sheetId), properties.title]));
+                    connect.hidden = true;
+                    showStatus('');
+                } catch (error) { token = ''; showStatus(error.message, true); }
+            },
+            error_callback: () => showStatus('Вікно входу Google закрилось. Спробуй ще раз.', true)
+        });
+        client.requestAccessToken({prompt: ''});
+    });
+    function a1(ref, col) {
+        let letters = '';
+        while (col > 0) {
+            letters = String.fromCharCode(65 + (col - 1) % 26) + letters;
+            col = Math.floor((col - 1) / 26);
+        }
+        const name = sheets.get(ref.gid);
+        if (!name || !letters) throw new Error('Не вдалося визначити клітинку таблиці.');
+        return "'" + name.replace(/'/g, "''") + "'!" + letters + ref.row;
+    }
+    function applyColors(entry, values) {
+        const parsed = parseNote(entry.colD);
+        if (parsed.wires.length > (twist ? 2 : 1) || parsed.wires.some(parts => parts.length > 2)) {
+            throw new Error('Цей запис має більше кольорів, ніж уміщує редактор. Відредагуй примітку в таблиці.');
+        }
+        const markings = ['a', 'b'].map(side => {
+            const value = values[side].toUpperCase().replace(/\s/g, '');
+            if (!value) return '';
+            if (value.split('/').some(color => !Object.hasOwn(colors, color))) {
+                throw new Error('Вибери колір маркування зі списку.');
+            }
+            return 'M/' + side.toUpperCase() + '/' + value;
+        }).filter(Boolean);
+        const pairs = (twist ? [1, 2] : [1]).map(i => {
+            const main = values['main' + i], extra = values['extra' + i];
+            if (extra && !main) throw new Error('Спочатку вибери основний колір.');
+            return main ? [main, extra].filter(Boolean).join('/') : '';
+        });
+        if (markings.length && !pairs.some(Boolean)) throw new Error('Вибери основний колір для маркування.');
+        const segments = pairs.map(pair => pair && [pair, ...markings].join(' '));
+        const refs = entry.sourceRefs;
+        if (twist && refs.length > 1) {
+            if (refs.length !== 2 || refs[0].row === refs[1].row && refs[0].noteCol === refs[1].noteCol ||
+                refs.some(ref => parseNote(ref.noteOriginal).wires.length > 1)) {
+                throw new Error('Рядки цієї скрутки мають спільні або складені примітки. Зміни їх у таблиці.');
+            }
+            return refs.map((ref, i) => [segments[i], ...parseNote(ref.noteOriginal).tails].filter(Boolean).join('; '));
+        }
+        return [[...segments, ...parsed.tails].filter(Boolean).join('; ')];
+    }
+    async function saveAll() {
+        if (busy) return;
+        if (!token || Date.now() >= expiry) {
+            connect.hidden = false;
+            showStatus('Увійди через Google, щоб зберегти зміни.', true);
+            return;
+        }
+        setBusy(true);
+        showStatus('Зберігаю зміни…');
+        try {
+            const writes = new Map(), checks = new Map();
+            function queue(ref, col, oldValue, value) {
+                const range = a1(ref, col);
+                const previous = writes.get(range);
+                if (previous && previous.values[0][0] !== value) {
+                    throw new Error('Два рядки мають спільну примітку. Введи для них однакове значення.');
+                }
+                writes.set(range, {range, values:[[value]]});
+                checks.set(range, clean(oldValue));
+                checks.set(a1(ref, ref.materialCol), clean(ref.materialOriginal));
+            }
+            const changedNotes = [];
+            for (const row of box.querySelectorAll('.gs-entry')) {
+                const entry = rows[Number(row.dataset.index)];
+                const note = row.querySelector('.gs-note-value');
+                const fields = fieldValues(row);
+                if (note ? note.value === entry.colD : JSON.stringify(fields) === row.dataset.original) continue;
+                const values = note ? [note.value] : applyColors(entry, fields);
+                entry.sourceRefs.forEach((ref, i) => queue(ref, ref.noteCol, ref.noteOriginal, values[i] ?? values[0]));
+                changedNotes.push({entry, row, values, fields});
+            }
+            if (address !== originalAddress) {
+                if (addressRows.length !== 1) {
+                    throw new Error(addressRows.length ? 'У довіднику кілька рядків для цього номера. Уточни адресу в таблиці.' :
+                        'Спочатку додай цей номер у довідник адрес Google Таблиць.');
+                }
+                const [entry] = addressRows;
+                for (const ref of entry.sourceRefs) queue(ref, ref.addressCol, entry.address, address);
+            }
+            if (!writes.size) { showStatus('Змін немає.'); return; }
+            const ranges = [...checks.keys()];
+            for (let i = 0; i < ranges.length; i += 30) {
+                const page = ranges.slice(i, i + 30);
+                const params = new URLSearchParams({valueRenderOption:'FORMATTED_VALUE'});
+                page.forEach(range => params.append('ranges', range));
+                const result = await api('/values:batchGet?' + params);
+                if (page.some((range, index) => clean(result.valueRanges[index]?.values?.[0]?.[0]) !== checks.get(range))) {
+                    throw new Error('Таблиця змінилась. Онови сторінку й відкрий редактор знову.');
+                }
+            }
+            await api('/values:batchUpdate', {
+                method:'POST', body:JSON.stringify({valueInputOption:'RAW', data:[...writes.values()]})
+            });
+            for (const {entry, row, values, fields} of changedNotes) {
+                entry.sourceRefs.forEach((ref, i) => { ref.noteOriginal = values[i] ?? values[0]; });
+                entry.colD = values.join('; ');
+                row.dataset.original = JSON.stringify(fields);
+            }
+            if (address !== originalAddress) addressRows[0].address = address;
+            originalAddress = address;
+            window.refreshSearchAfterSheetEdit?.();
+            modal.classList.remove('open');
+        } catch (error) { showStatus(error.message, true); }
+        finally { setBusy(false); }
+    }
+
+    save.addEventListener('click', saveAll);
+    const close = () => { if (!busy) modal.classList.remove('open'); };
+    byId('gs-edit-close').addEventListener('click', close);
+    byId('gs-edit-cancel').addEventListener('click', close);
+    modal.addEventListener('click', event => { if (event.target === modal) close(); });
+    window.openSheetMaterialEditor = (name, found, all, preferredAddress) => {
+        if (busy) return;
+        material = clean(name);
+        wire = /^15[237]\d{5}$/.test(material);
+        twist = /^157\d{5}$/.test(material);
+        const warehouse = all.filter(entry => entry.sourceGid === addressGid);
+        addressRows = warehouse.filter(entry => entry.material === material);
+        if (!addressRows.length) {
+            const key = value => clean(value).match(/\d{5,}/g)?.sort((a, b) => b.length - a.length)[0];
+            const number = key(material);
+            if (number) addressRows = warehouse.filter(entry => key(entry.material) === number);
+        }
+        originalAddress = address = addressRows.length === 1 ? addressRows[0].address : clean(preferredAddress);
+        const occurrences = found.filter(entry => entry.sourceGid !== addressGid);
+        rows = (occurrences.length ? occurrences : wire ? [] : found).map(entry => ({
+            ...entry, sourceRefs:entry.sourceRefs.map(ref => ({...ref})),
+            colD:entry.sourceRefs.length === 1 ? entry.sourceRefs[0].noteOriginal : entry.colD
+        }));
+        title.textContent = material;
+        showAddress();
+        renderRows();
+        connect.hidden = Boolean(token && Date.now() < expiry);
+        showStatus(rows.length || addressRows.length ? '' : 'У таблиці немає рядків для редагування.');
+        modal.classList.add('open');
+    };
 })();
 </script>
 </body>
