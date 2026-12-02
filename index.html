@@ -2036,7 +2036,7 @@ html.theme-dark #gs-edit-modal button.gs-address-badge { background:#24272e; col
 
 .search-main-line { display:flex; align-items:stretch; gap:6px; }
 .search-main-line input#input { flex:1; min-width:0; width:auto; }
-.gs-favorites-open, #gs-favorites-close, .wl-shared-actions button {
+.wl-shared-actions button {
     border:1px solid #cbd5e1; border-radius:10px; background:#f9fafb; color:#17243a;
     padding:6px 8px; min-height:38px; font:600 13px system-ui;
     touch-action:manipulation;
@@ -2059,7 +2059,6 @@ html.theme-dark #gs-edit-modal button.gs-address-badge { background:#24272e; col
 .gs-shared-row .wr-name { overflow-wrap:anywhere; }
 .gs-shared-row .wire-location { white-space:nowrap; }
 .gs-shared-comment { margin:0 0 5px; white-space:pre-wrap; overflow-wrap:anywhere; }
-html.theme-dark .gs-favorites-open, html.theme-dark #gs-favorites-close,
 html.theme-dark .wl-shared-actions button { background:#24272e; color:#f5f6f7; border-color:#515a68; }
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -2085,7 +2084,6 @@ html.theme-dark .wl-shared-actions button { background:#24272e; color:#f5f6f7; b
                 <button id="gs-favorites-sync" type="button" hidden>Увійти в Google</button>
                 <button id="gs-favorites-disconnect" type="button" hidden>Вийти з Google</button>
                 <button id="gs-favorites-refresh" type="button">Оновити</button>
-                <button id="gs-favorites-import" type="button" hidden>Перенести обране</button>
             </div>
             <p id="gs-favorites-progress" role="status"></p>
             <div id="wl-history-content"></div>
@@ -2094,20 +2092,11 @@ html.theme-dark .wl-shared-actions button { background:#24272e; color:#f5f6f7; b
             <div id="wl-personal-view">
                 <div class="waitlist-title" id="wl-home-toolbar">
                     <div class="wl-toolbar" id="wl-toolbar">
-                        <button type="button" class="gs-favorites-open" data-gs-favorites-open aria-controls="gs-favorites-panel">Спільні</button>
                         <button type="button" id="wl-menu-btn" class="wl-menu-btn" aria-label="Меню обраних" aria-expanded="false">≡</button>
                     </div>
                 </div>
                 <div id="waitlist-result"></div>
             </div>
-            <section id="gs-favorites-panel" aria-label="Спільні обрані" class="hidden">
-                <div class="waitlist-title">
-                    <button id="gs-favorites-close" type="button">‹ Назад</button>
-                    <div id="wl-shared-toolbar"></div>
-                </div>
-                <p id="gs-favorites-status" role="status"></p>
-                <div id="gs-favorites-list"></div>
-            </section>
         </div>
     </div>
     <!-- PAGE (search) -->
@@ -2239,7 +2228,7 @@ setTimeout(() => document.getElementById("instant-start")?.remove(), 2200);
 requestAnimationFrame(() => setTimeout(() => {
 /* ==================== ДЖЕРЕЛО ДАНИХ ==================== */
 /* ==================== ВЕРСІЯ КОДУ ==================== */
-const CODE_VERSION = 263;
+const CODE_VERSION = 264;
 const SPREADSHEET_ID = "1ii4oiQvbayKKN1tffS4X7WxH0NPZ0oiooaHPP6Ku6W8";
 // Тільки нові аркуші та окремий довідник складу.
 const SHARED_GID = "2115582321"; // новийBMW
@@ -4198,9 +4187,6 @@ function loadWaitlist() {
     }
 }
 const CACHE_KEY_WL_LOG = "waitlistHistory";
-window.isMaterialFavoritesAdmin = () => adminMode;
-window.getLocalMaterialFavorites = () => adminMode ? loadWaitlist() : [];
-window.favoriteSyncNotice = message => showAccessToast(message);
 function loadWaitlistLog() {
     try {
         const v = JSON.parse(
@@ -4483,7 +4469,6 @@ function fitWaitlistQty() {
     });
 }
 function placeWaitlistToolbar() {
-    if (waitlistToolbar.parentElement === sharedWaitlistToolbar) return;
     const firstHeader = waitlistBox.querySelector('.pm-group-article');
     if (firstHeader) {
         firstHeader.classList.add('wl-first-article');
@@ -4596,7 +4581,6 @@ const wlHistoryEl = document.getElementById('wl-history');
 const wlHistoryContent = document.getElementById('wl-history-content');
 const waitlistToolbar = document.getElementById('wl-toolbar');
 const waitlistHomeToolbar = document.getElementById('wl-home-toolbar');
-const sharedWaitlistToolbar = document.getElementById('wl-shared-toolbar');
 function fmtLogTime(ts) {
     const d = new Date(ts);
     const p = n => String(n).padStart(2, '0');
@@ -10209,6 +10193,7 @@ function setAccessMode(admin) {
         /* Режим діє в цій сесії, навіть якщо сховище недоступне */
     }
     applyAccessMode();
+    if (adminMode) window.refreshSharedWaitlist?.();
 }
 function openPasswordDialog() {
     pwInput.value = '';
@@ -10332,26 +10317,25 @@ if ('serviceWorker' in navigator) {
     });
     if (navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage('hello');
 }
-/* Спільні обрані: один рядок на позицію з дописом. */
+/* Звичайні обрані використовують локальну копію спільного списку. */
 function initializeSharedFavorites() {
-    const sharedPage = document.getElementById('gs-favorites-panel');
-    const personalPage = document.getElementById('wl-personal-view');
-    const scrollArea = personalPage.parentElement;
-    const backButton = document.getElementById('gs-favorites-close');
-    let personalScroll = 0;
-    const status = document.getElementById('gs-favorites-status');
     const progress = document.getElementById('gs-favorites-progress');
-    const list = document.getElementById('gs-favorites-list');
     const sync = document.getElementById('gs-favorites-sync');
     const disconnect = document.getElementById('gs-favorites-disconnect');
-    const migrate = document.getElementById('gs-favorites-import');
     const refresh = document.getElementById('gs-favorites-refresh');
     const marker = 'POSHUK-FAVORITES-v1';
     const headers = ['Артикул', 'Станція', 'Матеріал', 'Примітка', 'Адреса складу',
         'Кількість', 'Статус', 'Коментар'];
+    const recordMarker = 'POSHUK-SHARED-v2 ';
+    const importKey = 'sharedFavoritesImportedV2';
+    const stagedKey = 'sharedFavoritesStagedV2';
+    let imported = false;
+    let staged = false;
     const storageKey = 'publicFavoritesPendingV1';
     let pending = [];
     try {
+        imported = localStorage.getItem(importKey) === '1';
+        staged = localStorage.getItem(stagedKey) === '1';
         const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
         if (Array.isArray(saved)) pending = saved.filter(validEvent);
     } catch (_) {}
@@ -10359,7 +10343,7 @@ function initializeSharedFavorites() {
 
     function validEvent(event) {
         return event && typeof event.id === 'string' && typeof event.key === 'string' &&
-            (event.action === 'remove' || (event.action === 'set' &&
+            (event.action === 'remove' || (['set', 'seed'].includes(event.action) &&
             event.item && typeof event.item.material === 'string'));
     }
     function remember() {
@@ -10376,30 +10360,41 @@ function initializeSharedFavorites() {
             return validEvent(event) ? event : null;
         } catch (_) { return null; }
     }
+    function decodeRecord(cell) {
+        if (!cell?.startsWith(recordMarker)) return null;
+        try {
+            const record = JSON.parse(cell.slice(recordMarker.length));
+            return typeof record?.key === 'string' && typeof record.material === 'string' ? record : null;
+        } catch (_) { return null; }
+    }
     function readRows(values) {
-        const rows = new Map(), legacy = new Map();
+        const rows = new Map(), legacy = new Map(), positions = new Map();
         const seen = new Set();
         const hasHeader = headers.every((title, col) => values[0]?.[col] === title);
-        let foreign = false;
+        let foreign = false, hasLegacy = false;
         values.forEach((row, index) => {
-            if (!row.some(value => value !== '')) return;
+            if (!row.some(Boolean)) return;
             if (!index && hasHeader && !row[8]) return;
             const event = eventFromCell(row[8]);
             if (event && row[0] === marker) {
+                hasLegacy = true;
                 if (seen.has(event.id)) return;
                 seen.add(event.id);
                 if (event.action === 'remove') legacy.delete(event.key);
                 else legacy.set(event.key, event.item);
-            } else if (hasHeader && row[2] && !row[8]) {
-                if (row.slice(5, 8).some(Boolean)) rows.set(rowKey(row), row.slice(0, 8));
+            } else if (hasHeader && row[2] && (!row[8] || decodeRecord(row[8]))) {
+                const key = rowKey(row);
+                rows.set(key, row.slice(0, 9));
+                if (!positions.has(key)) positions.set(key, []);
+                positions.get(key).push(index);
             } else {
                 foreign = true;
             }
         });
-        return {rows, legacy, hasHeader, foreign, length: values.length};
+        return {rows, legacy, positions, hasHeader, hasLegacy, foreign, length: values.length};
     }
     function rowKey(row) {
-        return JSON.stringify([row[0], row[1], row[2], row[3], row[4]]);
+        return JSON.stringify([row[0], row[1], row[2], row[3], row[4], decodeRecord(row[8])?.key || '']);
     }
     const clean = value => String(value ?? '').trim();
     function noteParts(item) {
@@ -10451,12 +10446,13 @@ function initializeSharedFavorites() {
         let unmatched = 0;
         for (const item of data.legacy.values()) {
             const parts = noteParts(item);
-            if (!parts.some(Boolean)) continue;
             const matched = sourceRows(item, source);
             if (!matched.length) unmatched++;
             for (const fields of matched.length ? matched : legacyRows(item)) {
-                const key = rowKey(fields);
-                if (!data.rows.has(key)) data.rows.set(key, [...fields, ...parts]);
+                if ([...data.rows.values()].some(row => !decodeRecord(row[8]) && matchesRow(item, row))) continue;
+                const row = makeRow(fields, item, parts);
+                const key = rowKey(row);
+                if (!data.rows.has(key)) data.rows.set(key, row);
             }
         }
         return unmatched;
@@ -10469,84 +10465,81 @@ function initializeSharedFavorites() {
         if (/^\s*</.test(csv)) throw new Error('Аркуш «паблік» недоступний для перегляду.');
         return readRows(parseCsvRows(csv.replace(/^\uFEFF/, '')));
     }
-    function displayItems(rows) {
-        return new Map([...rows].map(([key, row]) => {
-            const [article, station, material, note, address, quantity, state, comment] = row;
-            return [key, {
-                key, material, note, address, station,
-                articles: article ? {[article]: station ? [station] : []} : {},
-                qty: pmJoinQty(quantity || '', state || ''), comment
-            }];
-        }));
+    function makeRow(fields, item, parts = noteParts(item)) {
+        const {qty, comment, ...record} = item;
+        return [...fields, ...parts, recordMarker + JSON.stringify(record)];
     }
-    function render(items) {
-        const articles = new Map();
-        for (const item of items.values()) {
-            const article = Object.keys(item.articles)[0] || '';
-            if (!articles.has(article)) articles.set(article, new Map());
-            const stations = articles.get(article);
-            if (!stations.has(item.station)) stations.set(item.station, []);
-            stations.get(item.station).push(item);
+    function rowItem(row) {
+        const [article, station, rawMaterial, note, address, quantity, state, comment] = row;
+        const material = normalizeMaterialNote(rawMaterial, note).material;
+        const code = expandArticleValue(article)[0] || article;
+        const inferred = {
+            key: code ? ['spts', code, 'wires', station || '-', material, address || ''].join('|')
+                : material + '|' + (address || ''),
+            material, address: address || '', station: station || '',
+            articles: code ? {[code]: station ? [station] : []} : {}
+        };
+        return {...(decodeRecord(row[8]) || inferred), qty: pmJoinQty(quantity || '', state || ''), comment:comment || ''};
+    }
+    function itemsFromRows(rows) {
+        const items = new Map();
+        for (const row of rows.values()) {
+            const item = rowItem(row);
+            items.set(item.key, item);
         }
-        list.innerHTML = [...articles].map(([article, stations]) => {
-            const title = article ? `
-                <div class="pm-group-article">
-                    <span class="pm-group-article-frame${isArticleFavorite(article) ? ' art-r-fav' : ''}">${articleHeadHtml(article)}</span>
-                </div>` : '';
-            const rows = [...stations.values()].map(itemsAtStation => `
-                <div class="list-station-box">${itemsAtStation.map(item => {
-                    const material = normalizeMaterialNote(item.material, item.note).material;
-                    const name = wireColorField(escapeHtml(item.material), material, article, item.station,
-                        item.address, item.note ? [{material, colD:item.note}] : null);
-                    return `
-                        <div class="wire-row gs-shared-row">
-                            <span class="wire-name">${escapeHtml(displayStation(item.station))}</span>
-                            <span class="qty-slot wr-slot">
-                                <span class="wr-name">${name}</span>${item.qty ? `<span class="pm-qty-badge">${escapeHtml(item.qty)}</span>` : ''}
-                            </span>
-                            <span class="wire-location">${escapeHtml(item.address)}</span>
-                        </div>
-                        ${item.comment ? `<div class="waitlist-comment-text gs-shared-comment">${escapeHtml(item.comment)}</div>` : ''}`;
-                }).join('')}</div>`).join('');
-            return `<div class="result-card pm-flat">${title}${rows}</div>`;
-        }).join('');
-        fitRowQty(list);
-        status.textContent = items.size ? '' : 'У спільному списку поки немає матеріалів.';
+        return items;
     }
-    async function getRows() {
-        try { return await publicRows(); }
-        catch (error) {
-            const access = window.sheetFavoritesAccess;
-            if (!access?.ready()) throw error;
-            return await readSigned(access);
+    function renderCache(items) {
+        const visible = new Map(items);
+        if (!imported) {
+            for (const item of loadWaitlist()) {
+                if (!visible.has(item.key)) visible.set(item.key, item);
+            }
         }
+        for (const event of pending) {
+            if (event.action === 'remove') visible.delete(event.key);
+            else if (event.action !== 'seed' || !visible.has(event.key)) visible.set(event.key, event.item);
+        }
+        const next = JSON.stringify([...visible.values()]);
+        if (next === JSON.stringify(loadWaitlist())) return;
+        localStorage.setItem(CACHE_KEY_WAITLIST, next);
+        for (const state of articlesPageStack) delete state.cachedHtml;
+        if (currentPage === 0 && !pmQtyMode) renderWaitlistPage();
+        if (currentPage === ARTICLES_PAGE_INDEX && !pmQtyMode) renderArticlesPage(true);
+        if (currentPage === SEARCH_PAGE_INDEX && input.value && !qtyMode && !pmQtyMode) search();
     }
-    async function refreshList({inBackground = false} = {}) {
-        if (loading || (!inBackground && sharedPage.classList.contains('hidden'))) return;
+    async function refreshList() {
+        if (loading || saving || !adminMode || pmQtyMode || qtyMode) return;
         loading = true;
-        status.textContent = 'Завантажую спільний список…';
         try {
-            const data = await getRows();
-            mergeLegacy(data, catalogRows());
-            render(displayItems(data.rows));
-        }
-        catch (error) { status.textContent = error.message; }
+            const access = window.sheetFavoritesAccess;
+            const data = access?.ready() ? await readSigned(access) : await publicRows();
+            if (saving || pmQtyMode || qtyMode || !adminMode) return;
+            if (data.foreign && !data.hasHeader && !data.legacy.size) {
+                throw new Error('Не вдалося розпізнати список на аркуші «паблік».');
+            }
+            if (data.legacy.size) mergeLegacy(data, catalogRows());
+            stageLocalImport();
+            renderCache(itemsFromRows(data.rows));
+            if (!pending.length) progress.textContent = '';
+        } catch (error) { progress.textContent = error.message; }
         finally { loading = false; }
+        sendPending();
     }
     function updateControls() {
         const access = window.sheetFavoritesAccess;
-        const local = access && window.isMaterialFavoritesAdmin?.() && window.getLocalMaterialFavorites;
-        sync.hidden = !local;
-        migrate.hidden = !local;
-        disconnect.hidden = !local;
-        if (!local) return;
+        sync.hidden = !adminMode || !access;
+        disconnect.hidden = !adminMode || !access?.ready();
+        if (!access) return;
         sync.textContent = access.restoring() ? 'Підключення до Google…' :
             access.ready() ? 'Синхронізувати' : 'Увійти в Google';
         sync.disabled = saving || access.restoring();
-        disconnect.hidden = !access.ready();
         disconnect.disabled = saving;
-        migrate.disabled = saving || !access.ready() || !local().some(item => noteParts(item).some(Boolean));
-        progress.textContent = pending.length ? 'Очікують запису: ' + pending.length : '';
+        if (pending.length) {
+            progress.textContent = access.ready()
+                ? 'Очікують запису: ' + pending.length
+                : 'Увійди в Google, щоб синхронізувати зміни: ' + pending.length;
+        }
     }
     async function readSigned(access) {
         const range = encodeURIComponent("'паблік'!A:I");
@@ -10556,20 +10549,55 @@ function initializeSharedFavorites() {
     }
     function applyEvent(rows, source, event) {
         const item = event.item;
-        if (!item) return;
-        const parts = noteParts(item);
-        const current = [...rows.entries()].filter(([, row]) => matchesRow(item, row));
-        if (event.action === 'remove' || !parts.some(Boolean)) {
+        const current = [...rows.entries()].filter(([, row]) => {
+            const record = decodeRecord(row[8]);
+            return record ? record.key === event.key : item && matchesRow(item, row);
+        });
+        if (event.action === 'remove') {
             for (const [key] of current) rows.delete(key);
             return;
         }
-        const matches = sourceRows(item, source);
-        if (!matches.length && !current.length) {
-            throw new Error('У вихідних аркушах не знайдено матеріал ' + item.material + '.');
+        if (event.action === 'seed' && current.some(([, row]) => decodeRecord(row[8]))) return;
+        const previousParts = current[0]?.[1].slice(5, 8) || [];
+        const parts = noteParts(item);
+        if (event.action === 'seed') {
+            previousParts.forEach((value, index) => { if (value) parts[index] = value; });
         }
+        const fields = current.length
+            ? current.map(([, row]) => row.slice(0, 5))
+            : sourceRows(item, source);
         for (const [key] of current) rows.delete(key);
-        const fields = matches.length ? matches : current.map(([, row]) => row.slice(0, 5));
-        for (const row of fields) rows.set(rowKey(row), [...row, ...parts]);
+        for (const cells of fields.length ? fields : legacyRows(item)) {
+            const row = makeRow(cells, item, parts);
+            rows.set(rowKey(row), row);
+        }
+    }
+    function sheetCells(row) {
+        return {values:row.map(value => ({userEnteredValue:{stringValue:String(value ?? '')}}))};
+    }
+    async function patchRows(access, sheetId, data, before) {
+        const requests = [], additions = [];
+        if (!imported) requests.push({updateDimensionProperties:{
+            range:{sheetId, dimension:'COLUMNS', startIndex:8, endIndex:9},
+            properties:{hiddenByUser:true}, fields:'hiddenByUser'
+        }});
+        for (const [key, oldRow] of before) {
+            const nextRow = data.rows.get(key);
+            const indexes = data.positions.get(key) || [];
+            if (nextRow && JSON.stringify(oldRow) === JSON.stringify(nextRow) && indexes.length === 1) continue;
+            indexes.forEach((index, offset) => {
+                requests.push({updateCells: {
+                    range:{sheetId, startRowIndex:index, endRowIndex:index + 1, startColumnIndex:0, endColumnIndex:9},
+                    rows:nextRow && offset === 0 ? [sheetCells(nextRow)] : [],
+                    fields:'userEnteredValue'
+                }});
+            });
+        }
+        for (const [key, row] of data.rows) {
+            if (!before.has(key)) additions.push(sheetCells(row));
+        }
+        if (additions.length) requests.push({appendCells:{sheetId, rows:additions, fields:'userEnteredValue'}});
+        if (requests.length) await access.api(':batchUpdate', {method:'POST', body:JSON.stringify({requests})});
     }
     async function writeRows(access, sheetId, data) {
         const values = [headers, ...data.rows.values()];
@@ -10604,123 +10632,109 @@ function initializeSharedFavorites() {
         [132, 106, 145, 180, 130, 98, 150, 235, 48].forEach((pixelSize, col) => {
             requests.push({updateDimensionProperties:{
                 range:{sheetId, dimension:'COLUMNS', startIndex:col, endIndex:col+1},
-                properties:{pixelSize}, fields:'pixelSize'
+                properties:col === 8 ? {pixelSize, hiddenByUser:true} : {pixelSize},
+                fields:col === 8 ? 'pixelSize,hiddenByUser' : 'pixelSize'
             }});
         });
         await access.api(':batchUpdate', {method:'POST', body:JSON.stringify({requests})});
     }
-    async function sendPending(force = false, importLocal = false) {
+    function stageLocalImport() {
+        if (imported || staged) return;
+        const queued = new Set(pending.map(event => event.key));
+        for (const item of loadWaitlist()) {
+            if (!queued.has(item.key)) pending.push(newEvent('seed', item.key, item));
+        }
+        remember();
+        localStorage.setItem(stagedKey, '1');
+        staged = true;
+    }
+    async function sendPending(force = false) {
         const access = window.sheetFavoritesAccess;
-        if (saving || !access?.ready() || (!pending.length && !force)) return;
+        if (saving || loading || !adminMode || !access?.ready()) return;
+        stageLocalImport();
+        if (!pending.length && imported && !force) return;
         saving = true;
         updateControls();
-        let message = '', failed = false;
         try {
             const sheetId = access.sheetId('паблік');
-            if (sheetId === null) throw new Error('Відсутній аркуш «паблік». Перевір його назву.');
+            if (sheetId === null) throw new Error('Відсутній аркуш «паблік».');
             do {
                 const batch = pending.slice();
                 const data = await readSigned(access);
-                if (data.foreign) throw new Error('У колонках A:I є сторонні дані. Перенеси їх за межі цих колонок, щоб зберегти.');
-                const source = catalogRows();
-                if (!source.length && (batch.some(event => event.action === 'set') || data.legacy.size || importLocal)) {
-                    throw new Error('Вихідні аркуші ще не завантажилися. Спробуй синхронізувати ще раз.');
-                }
-                const unmatched = mergeLegacy(data, source);
+                if (data.foreign) throw new Error('У колонках A:I аркуша «паблік» є сторонні дані.');
+                const before = new Map(data.rows);
+                const source = batch.length || data.legacy.size ? catalogRows() : [];
+                mergeLegacy(data, source);
                 for (const event of batch) applyEvent(data.rows, source, event);
-                if (importLocal) {
-                    for (const item of window.getLocalMaterialFavorites()) {
-                        if (!noteParts(item).some(Boolean) || [...data.rows.values()].some(row => matchesRow(item, row))) continue;
-                        applyEvent(data.rows, source, newEvent('set', item.key, item));
-                    }
-                    importLocal = false;
+                if (!data.hasHeader || data.hasLegacy) {
+                    await writeRows(access, sheetId, data);
+                } else {
+                    await patchRows(access, sheetId, data, before);
                 }
-                if (batch.length || force || !data.hasHeader) await writeRows(access, sheetId, data);
+                if (!imported) {
+                    localStorage.setItem(importKey, '1');
+                    imported = true;
+                }
                 const handled = new Set(batch.map(event => event.id));
                 pending = pending.filter(event => !handled.has(event.id));
                 remember();
-                message = unmatched ? 'Старі позиції без збігу у вихідних аркушах: ' + unmatched + '. Збережено наявні значення.' : 'Спільний список оновлено.';
-            } while (pending.length);
+                if (!pmQtyMode && !qtyMode) renderCache(itemsFromRows(data.rows));
+            } while (pending.length && adminMode);
+            progress.textContent = 'Обрані синхронізовано.';
         } catch (error) {
-            failed = true;
-            message = error.message;
-            if (pending.length) window.favoriteSyncNotice?.('Зміни в обраному очікують синхронізації.');
+            progress.textContent = error.message;
         } finally {
             saving = false;
-            updateControls();
-            progress.textContent = message;
-            if (!failed) refreshList();
+            sync.disabled = access.restoring();
+            disconnect.disabled = false;
         }
     }
-    window.flushPublicFavorites = sendPending;
+    window.flushPublicFavorites = () => sendPending();
     window.queuePublicFavorites = (previous, next) => {
         const before = new Map(previous.map(item => [item.key, item]));
         const after = new Map(next.map(item => [item.key, item]));
-        const changes = [];
         for (const [key, item] of after) {
-            if ((noteParts(item).some(Boolean) || (before.has(key) && noteParts(before.get(key)).some(Boolean))) &&
-                JSON.stringify(before.get(key)) !== JSON.stringify(item)) changes.push(newEvent('set', key, item));
+            if (JSON.stringify(before.get(key)) !== JSON.stringify(item)) pending.push(newEvent('set', key, item));
         }
         for (const [key, item] of before) {
-            if (!after.has(key) && noteParts(item).some(Boolean)) changes.push(newEvent('remove', key, item));
+            if (!after.has(key)) pending.push(newEvent('remove', key, item));
         }
-        if (!changes.length) return;
-        pending.push(...changes);
         remember();
         updateControls();
-        if (window.sheetFavoritesAccess.ready()) sendPending();
-        else window.favoriteSyncNotice?.('Для запису в «паблік» увійди в «Спільних обраних».');
+        sendPending();
     };
-    window.addEventListener('sheets-session-change', updateControls);
+    function resumeSync() {
+        updateControls();
+        if (pending.length || !imported) sendPending();
+        refreshList();
+    }
+    window.refreshSharedWaitlist = resumeSync;
+    window.addEventListener('sheets-session-change', resumeSync);
     disconnect.addEventListener('click', () => {
         window.sheetFavoritesAccess.signOut();
-        progress.textContent = 'Вихід із Google у цьому додатку виконано.';
+        progress.textContent = 'Вихід із Google виконано.';
     });
     sync.addEventListener('click', () => {
         const access = window.sheetFavoritesAccess;
         if (access.ready()) sendPending(true);
         else access.signIn(message => {
-            updateControls();
-            progress.textContent = message;
-            if (access.ready()) sendPending(true);
+            if (message) progress.textContent = message;
+            else resumeSync();
         });
     });
-    migrate.addEventListener('click', () => sendPending(true, true));
-    const openButton = document.querySelector('[data-gs-favorites-open]');
-    openButton.addEventListener('pointerdown', () => {
-        // Новий дотик до кнопки не належить попередньому свайпу.
-        suppressNextClick = false;
-    });
-    openButton.addEventListener('click', () => {
-        setWaitlistLogOpen(false);
-        personalScroll = scrollArea.scrollTop;
-        personalPage.classList.add('hidden');
-        sharedPage.classList.remove('hidden');
-        sharedWaitlistToolbar.append(waitlistToolbar);
-        openButton.hidden = true;
-        scrollArea.scrollTop = 0;
-        backButton.focus({preventScroll:true});
-        updateControls();
-        refreshList();
-    });
-    backButton.addEventListener('click', () => {
-        setWaitlistLogOpen(false);
-        sharedPage.classList.add('hidden');
-        personalPage.classList.remove('hidden');
-        waitlistHomeToolbar.append(waitlistToolbar);
-        openButton.hidden = false;
-        placeWaitlistToolbar();
-        fitWaitlistQty();
-        scrollArea.scrollTop = personalScroll;
-        openButton.focus({preventScroll:true});
-    });
-    refresh.addEventListener('click', () => refreshList({inBackground:true}));
+    refresh.addEventListener('click', resumeSync);
     wlMenuBtn.addEventListener('click', () => {
         if (!wlHistoryEl.classList.contains('hidden')) updateControls();
     });
-    window.addEventListener('online', () => { sendPending(); refreshList(); });
-    const time = setInterval(refreshList, 30000);
-    window.addEventListener('pagehide', event => { if (!event.persisted) clearInterval(time); });
+    window.addEventListener('online', resumeSync);
+    window.addEventListener('pageshow', resumeSync);
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') resumeSync();
+    });
+    setInterval(() => {
+        if (document.visibilityState === 'visible') resumeSync();
+    }, 15000);
+    resumeSync();
 }
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initializeSharedFavorites, {once:true});
