@@ -2239,7 +2239,7 @@ setTimeout(() => document.getElementById("instant-start")?.remove(), 2200);
 requestAnimationFrame(() => setTimeout(() => {
 /* ==================== ДЖЕРЕЛО ДАНИХ ==================== */
 /* ==================== ВЕРСІЯ КОДУ ==================== */
-const CODE_VERSION = 265;
+const CODE_VERSION = 266;
 const SPREADSHEET_ID = "1ii4oiQvbayKKN1tffS4X7WxH0NPZ0oiooaHPP6Ku6W8";
 // Тільки нові аркуші та окремий довідник складу.
 const SHARED_GID = "2115582321"; // новийBMW
@@ -8723,6 +8723,10 @@ function search() {
             }))
             .map((article, index) => [String(article), index])
     );
+    const searchArticleRank = article => Math.min(
+        favoriteArticleRank.get(article) ?? Infinity,
+        ...expandArticleValue(article).map(base => favoriteArticleRank.get(base) ?? Infinity)
+    );
     for (
         const matKey of [...withArt, ...withoutArt]
     ) {
@@ -8749,15 +8753,8 @@ function search() {
             в тому самому порядку, що й у панелі «Обрані артикули».
             Для решти зберігаємо звичний порядок таблиці.
         */
-        const orderedArticleKeys = Object.keys(mergedArticles).sort((a, b) => {
-            const rankA = favoriteArticleRank.has(String(a))
-                ? favoriteArticleRank.get(String(a))
-                : Infinity;
-            const rankB = favoriteArticleRank.has(String(b))
-                ? favoriteArticleRank.get(String(b))
-                : Infinity;
-            return rankA - rankB;
-        });
+        const orderedArticleKeys = Object.keys(mergedArticles)
+            .sort((a, b) => searchArticleRank(a) - searchArticleRank(b));
         const articlesPlain = {};
         for (const art of orderedArticleKeys) {
             articlesPlain[art] =
@@ -8826,6 +8823,7 @@ function search() {
             }
         });
         const sharedSet = new Set();
+        const articleRows = [];
         Object.keys(byLine).forEach(g => {
             const sharedList = byLine[g];
             if (sharedList.length < 2) return;
@@ -8847,7 +8845,7 @@ function search() {
                     uniqueDisplayStations(stSet)
                         .map(st => escapeHtml(st))
                 );
-            html += `
+            articleRows.push({rank: searchArticleRank(sharedList[0]), html: `
                 <div class="article-row">
                     <span class="article-number">
                         ${stackHtml}
@@ -8856,7 +8854,7 @@ function search() {
                         ${sharedStationsHtml}
                     </span>
                 </div>
-            `;
+            `});
         });
         /*
             Решта артикулів — кожен окремим рядком зі своїми станціями.
@@ -8885,7 +8883,7 @@ function search() {
                     uniqueDisplayStations(mergedArticles[art])
                         .map(st => escapeHtml(st))
                 );
-            html += `
+            articleRows.push({rank: searchArticleRank(art), html: `
                 <div class="article-row">
                     <span class="article-number">
                         ${artHtml}
@@ -8894,8 +8892,10 @@ function search() {
                         ${stationsHtml}
                     </span>
                 </div>
-            `;
+            `});
         }
+        articleRows.sort((a, b) => a.rank - b.rank);
+        html += articleRows.map(row => row.html).join('');
         html +=
             `</div>`;
     }
