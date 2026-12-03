@@ -1988,8 +1988,9 @@ html.theme-dark #result .mat-pick.wire-color-field.qty-target { background:#262a
     display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:8px;
 }
 #gs-edit-modal .gs-title { font-size:clamp(18px,6vw,27px); font-weight:800; overflow-wrap:anywhere; }
+#gs-edit-modal #gs-edit-title { max-width:100%; text-align:left; overflow-wrap:anywhere; }
 #gs-edit-modal .gs-address-line { display:flex; gap:4px; align-items:center; }
-#gs-edit-modal button, #gs-address-panel button:not(.btn) {
+#gs-edit-modal button, #gs-address-panel button:not(.btn), #gs-name-panel button {
     min-height:40px; border:1px solid #d4dbe3; border-radius:10px; padding:5px 8px;
     background:#fff; color:#15171c; font:600 14px system-ui;
 }
@@ -1997,10 +1998,10 @@ html.theme-dark #result .mat-pick.wire-color-field.qty-target { background:#262a
     border:1px solid #e5e7eb; border-radius:14px; padding:8px clamp(8px,3vw,14px);
     background:#f9fafb; color:#111; font-size:15px; font-weight:700;
 }
-#gs-edit-modal .gs-primary, #gs-address-panel .gs-primary { background:#1769d2; border-color:#1769d2; color:#fff; }
+#gs-edit-modal .gs-primary, #gs-address-panel .gs-primary, #gs-name-panel .gs-primary { background:#1769d2; border-color:#1769d2; color:#fff; }
 #gs-edit-modal .gs-status { margin:8px 0; font-size:14px; }
 #gs-edit-modal .gs-status:empty { display:none; }
-#gs-edit-modal .error, #gs-address-error { color:#b42318; font-size:14px; }
+#gs-edit-modal .error, #gs-address-error, #gs-name-error { color:#b42318; font-size:14px; }
 #gs-edit-modal .gs-article-card { border:1px solid #a8b8ce; border-radius:10px; overflow:hidden; margin:12px 0; }
 #gs-edit-modal .gs-article-card h3 { background:#d6e4f7; margin:0; padding:7px 9px; font-size:15px; }
 #gs-edit-modal .gs-entry {
@@ -2040,11 +2041,12 @@ html.theme-dark #gs-color-panel { background:#17191e; color:#f5f6f7; }
 #gs-edit-modal .gs-fields { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:3px; }
 #gs-edit-modal .gs-fields.gs-twist { grid-template-columns:repeat(6,minmax(0,1fr)); }
 #gs-edit-modal .gs-fields label, #gs-edit-modal .gs-fields > span { min-width:0; text-align:center; font-size:11px; }
-#gs-edit-modal input, #gs-edit-modal select, #gs-address-panel input, #gs-address-panel select {
+#gs-edit-modal input, #gs-edit-modal select, #gs-address-panel input, #gs-address-panel select, #gs-name-panel input {
     appearance:none; width:100%; min-width:0; min-height:38px; box-sizing:border-box;
     border:1px solid #b9c2cd; border-radius:6px; background:#fff; color:#111;
     padding:3px; font:16px system-ui; text-align:center; user-select:auto;
 }
+#gs-name-panel input { text-align:left; padding-inline:8px; }
 #gs-edit-modal input.gs-note-value { text-align:left; padding-inline:7px; }
 #gs-edit-modal .gs-fields input, #gs-edit-modal .gs-fields select { padding-inline:0; letter-spacing:-.65px; }
 #gs-color-preview { display:grid; gap:3px; margin-top:4px; width:100%; max-width:180px; }
@@ -2056,6 +2058,16 @@ html.theme-dark #gs-color-panel { background:#17191e; color:#f5f6f7; }
     border:0; padding:8px 0 0; background:transparent; color:#17191e;
 }
 #gs-address-panel::backdrop { background:#0006; }
+#gs-name-panel {
+    position:fixed; inset:auto 8px calc(8px + env(safe-area-inset-bottom)); margin:0 auto;
+    width:min(calc(100% - 16px), 580px); border:1px solid #d4dbe3; border-radius:16px;
+    padding:14px; background:#fff; color:#17191e;
+}
+#gs-name-panel::backdrop { background:#0006; }
+#gs-name-panel h3 { margin:0 0 12px; }
+#gs-name-panel footer { display:flex; gap:8px; margin-top:12px; }
+#gs-name-panel footer button { flex:1; }
+html.theme-dark #gs-name-panel { background:#17191e; border-color:#414852; color:#f5f6f7; }
 #gs-address-panel h3 { margin:0 0 12px; }
 #gs-address-panel .gs-address-grid, #gs-address-letter {
     display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px;
@@ -2069,6 +2081,7 @@ html.theme-dark #gs-address-panel { color:#f5f6f7; }
 html.theme-dark #gs-edit-modal .gs-article-card h3 { background:#293950; }
 html.theme-dark #gs-edit-modal input, html.theme-dark #gs-edit-modal select,
 html.theme-dark #gs-address-panel input, html.theme-dark #gs-address-panel select,
+html.theme-dark #gs-name-panel input,
 html.theme-dark #gs-edit-modal button.gs-address-badge { background:#24272e; color:#f5f6f7; border-color:#515a68; }
 
 .search-main-line { display:flex; align-items:stretch; gap:6px; }
@@ -2276,7 +2289,7 @@ setTimeout(() => document.getElementById("instant-start")?.remove(), 2200);
 requestAnimationFrame(() => setTimeout(() => {
 /* ==================== ДЖЕРЕЛО ДАНИХ ==================== */
 /* ==================== ВЕРСІЯ КОДУ ==================== */
-const CODE_VERSION = 269;
+const CODE_VERSION = 271;
 const SPREADSHEET_ID = "1ii4oiQvbayKKN1tffS4X7WxH0NPZ0oiooaHPP6Ku6W8";
 // Тільки нові аркуші та окремий довідник складу.
 const SHARED_GID = "2115582321"; // новийBMW
@@ -2514,7 +2527,7 @@ function wireBandForItem(item) {
 }
 function wireFieldForItem(html,item) {
     const band=wireBandForItem(item);
-    return band?`<span class="wire-color-field wire-inline-color">${html}${band}</span>`:html;
+    return `<span data-edit-material="${escapeHtml(item.material)}"${band ? ' class="wire-color-field wire-inline-color"' : ''}>${html}${band}</span>`;
 }
 
 let selectedSearchFilters = [];
@@ -3916,7 +3929,7 @@ function initializeCachedSearch() {
 /* ==================== СВІЖІ ДАНІ ==================== */
 function fetchSearchData() {
     const stamp = Date.now();
-    Promise.all(
+    return Promise.all(
         SEARCH_GIDS.map(gid =>
             fetch(
                 `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/export?format=csv&gid=${gid}&t=` +
@@ -4423,8 +4436,8 @@ function sptsCardAttrs(state, matName, matAddr, stations) {
         matAddr
     );
 }
-function toSearchAttr(material) {
-    return `data-anav="to-search" data-material="${encodeURIComponent(material)}"`;
+function toSearchAttr(material, editMaterial = material) {
+    return `data-anav="to-search" data-material="${encodeURIComponent(material)}" data-edit-material="${escapeHtml(editMaterial)}"`;
 }
 function setWaitlistComment(key, text) {
     const list = loadWaitlist();
@@ -5309,7 +5322,12 @@ waitlistBox.addEventListener('click', (e) => {
         return;
     }
 });
-window.refreshSearchAfterSheetEdit = fetchSearchData;
+window.refreshSearchAfterSheetEdit = (oldName, newName) => {
+    if (oldName !== newName && input.value.trim().toLowerCase() === oldName.toLowerCase()) {
+        input.value = newName;
+    }
+    return fetchSearchData();
+};
 /* ==================== ПОШУКОВІ ЗІРОЧКИ ==================== */
 let searchCardKeys = [];
 let searchResultLookup = {};
@@ -6635,6 +6653,7 @@ function buildArticlesLevelHtml(
                         key,
                         shown,
                         search: shown,
+                        editMaterial: mat,
                         addr
                     });
                 }
@@ -6668,6 +6687,7 @@ function buildArticlesLevelHtml(
                             station: st,
                             shown: item.shown,
                             search: item.search,
+                            editMaterial: item.editMaterial,
                             addr: item.addr
                         });
                     });
@@ -6710,7 +6730,7 @@ function buildArticlesLevelHtml(
                     html += `
                         <div
                             class="wire-row"
-                            ${toSearchAttr(item.search)}
+                            ${toSearchAttr(item.search, item.editMaterial)}
                             data-spts-key="${escapeHtml(sptsKey)}"
                             data-spts-kind="${isSp ? 'SP' : 'TS'}"
                             data-spts-station="${escapeHtml(item.station)}"
@@ -6771,7 +6791,7 @@ function buildArticlesLevelHtml(
                     html += `
                         <div
                             class="article-row"
-                            ${toSearchAttr(item.search)}
+                            ${toSearchAttr(item.search, item.editMaterial)}
                             ${sptsAttrs(stKey, isSp ? 'SP' : 'TS', String(st), [String(st)], item.shown, item.addr)}
                             style="cursor:pointer;${i === 0 ? ' border-top:none; padding-top:0;' : ''}">
                             <span class="article-number qty-slot" style="font-size:20px; font-weight:800;">
@@ -7510,13 +7530,13 @@ function renderArticlesPage(
 }
 /* Системне контекстне меню (копіювати) вимкнено скрізь, крім текстових полів */
 document.addEventListener('contextmenu', e => {
-    if (e.target.closest && e.target.closest('textarea, #pw-input, #norma-overlay input, #gs-edit-modal input, #gs-address-panel input')) {
+    if (e.target.closest && e.target.closest('textarea, #pw-input, #norma-overlay input, #gs-edit-modal input, #gs-address-panel input, #gs-name-panel input')) {
         return;
     }
     e.preventDefault();
 });
 document.addEventListener('selectstart', e => {
-    if (e.target && e.target.closest && e.target.closest('textarea, #pw-input, #norma-overlay input, #gs-edit-modal input, #gs-address-panel input')) {
+    if (e.target && e.target.closest && e.target.closest('textarea, #pw-input, #norma-overlay input, #gs-edit-modal input, #gs-address-panel input, #gs-name-panel input')) {
         return;
     }
     e.preventDefault();
@@ -8212,6 +8232,22 @@ function pmCancelPress() {
     pmPressBtn = null;
 }
 let pmSkipWaitClick = false;
+const MATERIAL_EDIT_HOLD_MS = 2000;
+function openMaterialEditor(name, preferredAddress = '') {
+    let material = String(name || '').trim();
+    if (!material || typeof window.openSheetMaterialEditor !== 'function') return;
+    let found = searchData.filter(row => String(row.material || '').trim() === material);
+    if (!found.some(row => row.sourceGid !== ADDRESS_GID) && /^158\d+$/.test(material)) {
+        const candidates = new Set(searchData.filter(row =>
+            row.sourceGid !== ADDRESS_GID && digitKey(row.material) === material
+        ).map(row => String(row.material || '').trim()));
+        if (candidates.size === 1) {
+            material = [...candidates][0];
+            found = searchData.filter(row => String(row.material || '').trim() === material);
+        }
+    }
+    window.openSheetMaterialEditor(material, found, searchData, preferredAddress);
+}
 document.addEventListener('touchstart', () => {
     pmSkipWaitClick = false;
 }, { capture: true, passive: true });
@@ -8246,7 +8282,11 @@ function pmStartPress(btn, x, y, kind) {
             const cardIdx=parseInt(b.dataset.idx,10),matKey=searchCardKeys[cardIdx],item=searchResultLookup[matKey];
             if(!item||typeof window.openSheetMaterialEditor!=='function')return;
             pmSkipWaitClick=true;
-            go=()=>window.openSheetMaterialEditor(item.material,searchData.filter(r=>String(r.material||'').trim()===String(item.material||'').trim()),searchData,item.address);
+            go=()=>openMaterialEditor(item.material, item.address);
+        } else if (kind === 'material') {
+            if (pmQtyMode || qtyMode) return;
+            pmSkipWaitClick = true;
+            go = () => openMaterialEditor(b.dataset.editMaterial, b.dataset.sptsAddr);
         } else if (kind === 'spts') {
             const cur =
                 articlesPageStack[articlesPageStack.length - 1];
@@ -8289,11 +8329,17 @@ function pmStartPress(btn, x, y, kind) {
             if (navigator.vibrate) navigator.vibrate(40);
         } catch (_) {}
         go();
-    }, kind === 'search' ? 3000 : PM_LONG_PRESS_MS);
+    }, kind === 'search' || kind === 'material' ? MATERIAL_EDIT_HOLD_MS : PM_LONG_PRESS_MS);
 }
 articlesPageContent.addEventListener('touchstart', e => {
     if (!e.touches || e.touches.length !== 1) {
         pmCancelPress();
+        return;
+    }
+    const material = e.target.closest('[data-edit-material]');
+    if (material) {
+        const touch = e.touches[0];
+        pmStartPress(material, touch.clientX, touch.clientY, 'material');
         return;
     }
     const btn = e.target.closest('[data-anav="category"]');
@@ -8331,6 +8377,11 @@ articlesPageContent.addEventListener('contextmenu', e => {
 /* ПК: те саме мишею */
 articlesPageContent.addEventListener('mousedown', e => {
     if (e.button !== 0) return;
+    const material = e.target.closest('[data-edit-material]');
+    if (material) {
+        pmStartPress(material, e.clientX, e.clientY, 'material');
+        return;
+    }
     const btn = e.target.closest('[data-anav="category"]');
     if (btn) {
         pmStartPress(btn, e.clientX, e.clientY);
@@ -8355,6 +8406,11 @@ waitlistBox.addEventListener('touchstart', e => {
     pmSkipWaitClick = false;
     if (!e.touches || e.touches.length !== 1) { pmCancelPress(); return; }
     if (e.target.closest('.wl-star-btn')) return;
+    const material = e.target.closest('[data-edit-material]');
+    if (material) {
+        pmStartPress(material, e.touches[0].clientX, e.touches[0].clientY, 'material');
+        return;
+    }
     const row = e.target.closest('[data-pm-edit]');
     if (row) pmStartPress(row, e.touches[0].clientX, e.touches[0].clientY, 'waitlist');
 }, { passive: true });
@@ -8372,11 +8428,21 @@ waitlistBox.addEventListener('mousedown', e => {
     if (e.button !== 0) return;
     pmSkipWaitClick = false;
     if (e.target.closest('.wl-star-btn')) return;
+    const material = e.target.closest('[data-edit-material]');
+    if (material) {
+        pmStartPress(material, e.clientX, e.clientY, 'material');
+        return;
+    }
     const row = e.target.closest('[data-pm-edit]');
     if (row) pmStartPress(row, e.clientX, e.clientY, 'waitlist');
 });
 waitlistBox.addEventListener('mouseup', pmCancelPress);
 waitlistBox.addEventListener('mouseleave', pmCancelPress);
+waitlistBox.addEventListener('mousemove', e => {
+    if (pmPressTimer && (Math.abs(e.clientX - pmPressX) > 10 || Math.abs(e.clientY - pmPressY) > 10)) {
+        pmCancelPress();
+    }
+});
 /* Те саме довге натискання — на знайденому матеріалі на сторінці пошуку */
 resultBox.addEventListener('touchstart', e => {
     if (!e.touches || e.touches.length !== 1) {
@@ -8547,6 +8613,7 @@ articlesPageContent.addEventListener(
             return;
         }
         if (nav === 'to-search') {
+            if (pmSkipWaitClick) return;
             const material =
                 decodeURIComponent(
                     btn.dataset.material || ""
@@ -8840,7 +8907,7 @@ function search() {
                             ${selected ? '★' : '☆'}
                         </button>
                         <span class="box-icon ico">📦</span>
-                        <button type="button" class="mat-pick${searchWireBand ? ' wire-color-field' : ''}" title="Затисни на 3 секунди для редагування" data-idx="${cardIdx}">${matHtml}${searchWireBand}</button>${
+                        <button type="button" class="mat-pick${searchWireBand ? ' wire-color-field' : ''}" title="Утримуй 2 секунди для редагування" data-idx="${cardIdx}">${matHtml}${searchWireBand}</button>${
                         (() => {
                             const wlQ =
                                 (loadWaitlist().find(
@@ -10669,10 +10736,11 @@ function initializeSharedFavorites() {
     function updateControls() {
         const access = window.sheetFavoritesAccess;
         sync.hidden = !adminMode || !access;
-        disconnect.hidden = !adminMode || !access?.ready();
+        disconnect.hidden = !adminMode || !(access?.ready() || access?.remembered());
         if (!access) return;
         sync.textContent = access.restoring() ? 'Підключення до Google…' :
-            access.ready() ? 'Синхронізувати' : 'Увійти в Google';
+            access.ready() ? 'Синхронізувати' :
+            access.remembered() ? 'Відновити підключення Google' : 'Увійти в Google';
         sync.disabled = saving || access.restoring();
         disconnect.disabled = saving;
         if (pending.length) {
@@ -11223,10 +11291,13 @@ if (instantStart) instantStart.remove();
 
 </script>
 
-<dialog id="gs-edit-modal" aria-labelledby="gs-edit-title">
+<dialog id="gs-edit-modal" aria-label="Редактор матеріалу">
  <div class="gs-panel">
   <header class="gs-head">
-   <div><div class="gs-title" id="gs-edit-title"></div><div id="gs-color-preview" aria-hidden="true"></div></div>
+   <div>
+    <button type="button" class="gs-address-badge" id="gs-edit-title" aria-haspopup="dialog"></button>
+    <div id="gs-color-preview" aria-hidden="true"></div>
+   </div>
    <div class="gs-address-line">
     <button type="button" class="gs-address-badge" id="gs-edit-address" aria-haspopup="dialog">Додати адресу</button>
     <button type="button" id="gs-edit-close" aria-label="Закрити">×</button>
@@ -11241,6 +11312,18 @@ if (instantStart) instantStart.remove();
    <button type="button" class="gs-primary" id="gs-edit-save">Зберегти зміни</button>
   </div>
  </div>
+</dialog>
+<dialog id="gs-name-panel" aria-labelledby="gs-name-title">
+ <form id="gs-name-form">
+  <h3 id="gs-name-title">Назва матеріалу</h3>
+  <input id="gs-edit-material" aria-labelledby="gs-name-title" type="text"
+      autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" autofocus>
+  <div id="gs-name-error" role="status"></div>
+  <footer>
+   <button type="button" id="gs-name-cancel">Скасувати</button>
+   <button type="submit" class="gs-primary">Готово</button>
+  </footer>
+ </form>
 </dialog>
 <dialog id="gs-address-panel" aria-labelledby="gs-address-title">
  <div class="gs-address-card">
@@ -11298,7 +11381,9 @@ if (instantStart) instantStart.remove();
         ФІОЛ:'#8245c4', ПОМ:'#f08a24', РОЖ:'#e678b5', БЛАК:'#57b8ff'
     };
     const byId = id => document.getElementById(id);
-    const modal = byId('gs-edit-modal'), title = byId('gs-edit-title');
+    const modal = byId('gs-edit-modal'), materialInput = byId('gs-edit-material');
+    const nameButton = byId('gs-edit-title'), namePanel = byId('gs-name-panel');
+    const nameError = byId('gs-name-error');
     const status = byId('gs-edit-status'), box = byId('gs-edit-rows');
     const connect = byId('gs-edit-connect'), disconnect = byId('gs-edit-disconnect'), save = byId('gs-edit-save');
     const addressButton = byId('gs-edit-address'), addressPanel = byId('gs-address-panel');
@@ -11317,9 +11402,36 @@ if (instantStart) instantStart.remove();
     const esc = value => String(value ?? '').replace(/[&<>"']/g, c =>
         ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
     const clean = value => String(value ?? '').trim();
-    let material = '', rows = [], addressRows = [], address = '', originalAddress = '';
+    let editorDraft = 0;
+    let material = '', nameRefs = [], rows = [], addressRows = [], address = '', originalAddress = '';
+    let newMaterialName = '';
+    function showMaterialName() {
+        nameButton.textContent = newMaterialName;
+        nameButton.setAttribute('aria-label', 'Назва матеріалу: ' + newMaterialName);
+    }
+    nameButton.addEventListener('click', () => {
+        materialInput.value = newMaterialName;
+        nameError.textContent = '';
+        namePanel.showModal();
+        materialInput.focus();
+        materialInput.select();
+    });
+    byId('gs-name-cancel').addEventListener('click', () => namePanel.close());
+    byId('gs-name-form').addEventListener('submit', event => {
+        event.preventDefault();
+        const value = clean(materialInput.value);
+        if (!value || /[|\x00-\x1f]/.test(value)) {
+            nameError.textContent = 'Введи назву матеріалу без символу | і перенесень рядка.';
+            return;
+        }
+        newMaterialName = value;
+        showMaterialName();
+        namePanel.close();
+    });
     let token = '', expiry = 0, sheets = new Map(), busy = false, wire = false, twist = false;
     const sessionKey = 'poshuk:google-session:' + spreadsheetId;
+    const connectedKey = sessionKey + ':connected';
+    let wasConnected = false;
     let preparingSession = false, sessionTimer = 0;
     const tokenValid = () => Boolean(token && Date.now() < expiry);
     const sessionReady = () => tokenValid() && sheets.size > 0;
@@ -11329,22 +11441,26 @@ if (instantStart) instantStart.remove();
         connect.hidden = ready;
         connect.disabled = preparingSession || busy;
         connect.textContent = preparingSession ? 'Підключення до Google…' :
-            tokenValid() ? 'Відновити підключення Google' : 'Увійти через Google';
-        disconnect.hidden = !ready;
+            tokenValid() || wasConnected ? 'Відновити підключення Google' : 'Увійти через Google';
+        disconnect.hidden = !ready && !wasConnected;
         disconnect.disabled = busy;
         window.dispatchEvent(new Event('sheets-session-change'));
     }
-    function clearSession() {
+    function clearSession(forget = false) {
         token = '';
         expiry = 0;
         sheets = new Map();
         clearTimeout(sessionTimer);
-        try { localStorage.removeItem(sessionKey); } catch (_) {}
+        if (forget) wasConnected = false;
+        try {
+            localStorage.removeItem(sessionKey);
+            if (forget) localStorage.removeItem(connectedKey);
+        } catch (_) {}
         updateSessionControls();
     }
     function scheduleExpiry() {
         clearTimeout(sessionTimer);
-        sessionTimer = setTimeout(clearSession, Math.max(0, expiry - Date.now()));
+        sessionTimer = setTimeout(() => clearSession(), Math.max(0, expiry - Date.now()));
     }
     async function prepareSession() {
         if (!tokenValid() || preparingSession) return;
@@ -11363,12 +11479,18 @@ if (instantStart) instantStart.remove();
         if (sessionReady()) window.flushPublicFavorites?.();
     }
     function storeSession() {
-        try { localStorage.setItem(sessionKey, JSON.stringify({token, expiry})); } catch (_) {}
+        wasConnected = true;
+        try {
+            localStorage.setItem(connectedKey, '1');
+            localStorage.setItem(sessionKey, JSON.stringify({token, expiry}));
+        } catch (_) {}
         scheduleExpiry();
     }
     function restoreSession() {
         try {
             const saved = JSON.parse(localStorage.getItem(sessionKey) || 'null');
+            wasConnected = localStorage.getItem(connectedKey) === '1' || Boolean(saved?.token);
+            if (wasConnected) localStorage.setItem(connectedKey, '1');
             if (typeof saved?.token === 'string' && saved.token &&
                 Number.isFinite(saved.expiry) && saved.expiry > Date.now()) {
                 token = saved.token;
@@ -11378,6 +11500,7 @@ if (instantStart) instantStart.remove();
             }
             if (saved) localStorage.removeItem(sessionKey);
         } catch (_) {}
+        updateSessionControls();
     }
 
     function showStatus(message, error = false) {
@@ -11647,12 +11770,12 @@ if (instantStart) instantStart.remove();
     }
     connect.addEventListener('click', () => signIn(message => showStatus(message, Boolean(message))));
     disconnect.addEventListener('click', () => {
-        clearSession();
+        clearSession(true);
         showStatus('Вихід із Google у цьому додатку виконано.');
     });
     window.sheetFavoritesAccess = {
-        spreadsheetId, api, signIn, signOut: clearSession,
-        ready: sessionReady, restoring: () => preparingSession,
+        spreadsheetId, api, signIn, signOut: () => clearSession(true),
+        ready: sessionReady, restoring: () => preparingSession, remembered: () => wasConnected,
         sheetId: title => {
             for (const [id, name] of sheets) if (name === title) return Number(id);
             return null;
@@ -11702,7 +11825,16 @@ if (instantStart) instantStart.remove();
         if (busy) return;
         if (!sessionReady()) {
             updateSessionControls();
-            showStatus(preparingSession ? 'Зачекай, підключаю Google…' : 'Підключи Google, щоб зберегти зміни.', true);
+            if (preparingSession) {
+                showStatus('Зачекай, підключаю Google…');
+                return;
+            }
+            const draft = editorDraft;
+            signIn(message => {
+                if (!modal.open || draft !== editorDraft) return;
+                if (message) showStatus(message, true);
+                else if (sessionReady()) saveAll();
+            });
             return;
         }
         setBusy(true);
@@ -11718,6 +11850,10 @@ if (instantStart) instantStart.remove();
                 writes.set(range, {range, values:[[value]]});
                 checks.set(range, clean(oldValue));
                 checks.set(a1(ref, ref.materialCol), clean(ref.materialOriginal));
+            }
+            const newName = newMaterialName;
+            if (nameRefs.length && newName !== material) {
+                for (const ref of nameRefs) queue(ref, ref.materialCol, ref.materialOriginal, newName);
             }
             const changedNotes = [];
             for (const row of box.querySelectorAll('.gs-entry')) {
@@ -11764,7 +11900,7 @@ if (instantStart) instantStart.remove();
             }
             if (address !== originalAddress) addressRows[0].address = address;
             originalAddress = address;
-            window.refreshSearchAfterSheetEdit?.();
+            window.refreshSearchAfterSheetEdit?.(material, nameRefs.length ? newName : material);
             modal.close();
         } catch (error) { showStatus(error.message, true); }
         finally { setBusy(false); }
@@ -11773,7 +11909,7 @@ if (instantStart) instantStart.remove();
     save.addEventListener('click', saveAll);
     const close = () => { if (!busy) modal.close(); };
     modal.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
-    for (const dialog of [modal, addressPanel, colorPanel]) {
+    for (const dialog of [modal, addressPanel, colorPanel, namePanel]) {
         for (const name of ['pointerdown','pointerup','touchstart','touchmove','touchend','touchcancel',
             'mousedown','mousemove','mouseup','click','keydown','keyup','wheel']) {
             dialog.addEventListener(name, event => event.stopPropagation());
@@ -11783,6 +11919,7 @@ if (instantStart) instantStart.remove();
     byId('gs-edit-cancel').addEventListener('click', close);
     window.openSheetMaterialEditor = (name, found, all, preferredAddress) => {
         if (busy) return;
+        editorDraft++;
         material = clean(name);
         wire = /^15[237]\d{5}$/.test(material);
         twist = /^157\d{5}$/.test(material);
@@ -11799,7 +11936,11 @@ if (instantStart) instantStart.remove();
             ...entry, sourceRefs:entry.sourceRefs.map(ref => ({...ref})),
             colD:entry.sourceRefs.length === 1 ? entry.sourceRefs[0].noteOriginal : entry.colD
         }));
-        title.textContent = material;
+        nameRefs = found.flatMap(entry => entry.sourceRefs).filter(ref => ref.materialCol);
+        newMaterialName = material;
+        showMaterialName();
+        nameButton.disabled = !nameRefs.length;
+        nameButton.dataset.locked = nameRefs.length ? 'false' : 'true';
         showAddress();
         renderRows();
         updateSessionControls();
@@ -11808,9 +11949,21 @@ if (instantStart) instantStart.remove();
     };
     window.addEventListener('pageshow', () => {
         if (token && !tokenValid()) clearSession();
+        else if (tokenValid() && !sessionReady()) prepareSession().catch(() => {});
     });
     window.addEventListener('storage', event => {
-        if (event.storageArea !== localStorage || event.key !== sessionKey || event.newValue !== null) return;
+        if (event.storageArea !== localStorage) return;
+        if (event.key === connectedKey) {
+            wasConnected = event.newValue === '1';
+            updateSessionControls();
+            return;
+        }
+        if (event.key !== sessionKey) return;
+        if (event.newValue !== null) {
+            sheets = new Map();
+            restoreSession();
+            return;
+        }
         token = '';
         expiry = 0;
         sheets = new Map();
