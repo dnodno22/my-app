@@ -1990,7 +1990,7 @@ html.theme-dark #result .mat-pick.wire-color-field.qty-target { background:#262a
 #gs-edit-modal .gs-title { font-size:clamp(18px,6vw,27px); font-weight:800; overflow-wrap:anywhere; }
 #gs-edit-modal #gs-edit-title { max-width:100%; text-align:left; overflow-wrap:anywhere; }
 #gs-edit-modal .gs-address-line { display:flex; gap:4px; align-items:center; }
-#gs-edit-modal button, #gs-address-panel button:not(.btn), #gs-name-panel button {
+#gs-edit-modal button, #gs-address-panel button:not(.btn),  #gs-name-panel button:not(.btn) {
     min-height:40px; border:1px solid #d4dbe3; border-radius:10px; padding:5px 8px;
     background:#fff; color:#15171c; font:600 14px system-ui;
 }
@@ -2012,13 +2012,13 @@ html.theme-dark #result .mat-pick.wire-color-field.qty-target { background:#262a
 #gs-edit-modal .gs-station input { display:block; }
 #gs-edit-modal .gs-fields button { display:block; width:100%; min-width:0; min-height:38px; margin:0; padding:0; font-size:clamp(10px,3.5vw,14px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 #gs-address-keyboard[hidden] { display:none; }
-#gs-address-panel[open] { display:flex; flex-direction:column; gap:10px; }
-#gs-address-panel .gs-address-card {
+#gs-address-panel[open], #gs-name-panel[open] { display:flex; flex-direction:column; gap:10px; }
+:is(#gs-address-panel, #gs-name-panel) .gs-address-card {
     width:min(calc(100% - 24px),580px); align-self:center; box-sizing:border-box;
     border:1px solid #d4dbe3; border-radius:14px; padding:12px; background:#fff;
 }
-html.theme-dark #gs-address-panel .gs-address-card { background:#17191e; border-color:#414852; }
-#gs-address-panel #gs-address-keyboard { width:100%; box-sizing:border-box; }
+html.theme-dark :is(#gs-address-panel, #gs-name-panel) .gs-address-card { background:#17191e; border-color:#414852; }
+:is(#gs-address-panel, #gs-name-panel) .kb-container { width:100%; box-sizing:border-box; }
 #gs-address-panel:has(#gs-address-keyboard[hidden]) { padding-bottom:calc(12px + env(safe-area-inset-bottom)); }
 
 #gs-address-panel .gs-address-slot[aria-pressed="true"] { border-color:#1769d2; outline:1px solid #1769d2; }
@@ -2053,21 +2053,17 @@ html.theme-dark #gs-color-panel { background:#17191e; color:#f5f6f7; }
 #gs-color-preview span { height:5px; border:1px solid #c6cdd6; border-radius:2px; }
 #gs-edit-modal .gs-savebar { display:flex; gap:8px; margin-top:12px; }
 #gs-edit-modal .gs-savebar button { flex:1; }
-#gs-address-panel {
+#gs-address-panel, #gs-name-panel {
     position:fixed; inset:auto 0 0; margin:0 auto; width:100%; max-width:none; max-height:100dvh; box-sizing:border-box;
     border:0; padding:8px 0 0; background:transparent; color:#17191e;
 }
-#gs-address-panel::backdrop { background:#0006; }
-#gs-name-panel {
-    position:fixed; inset:auto 8px calc(8px + env(safe-area-inset-bottom)); margin:0 auto;
-    width:min(calc(100% - 16px), 580px); border:1px solid #d4dbe3; border-radius:16px;
-    padding:14px; background:#fff; color:#17191e;
-}
-#gs-name-panel::backdrop { background:#0006; }
+#gs-address-panel::backdrop, #gs-name-panel::backdrop { background:#0006; }
+#gs-name-keyboard[hidden] { display:none; }
+#gs-name-panel:has(#gs-name-keyboard[hidden]) { padding-bottom:calc(12px + env(safe-area-inset-bottom)); }
 #gs-name-panel h3 { margin:0 0 12px; }
 #gs-name-panel footer { display:flex; gap:8px; margin-top:12px; }
 #gs-name-panel footer button { flex:1; }
-html.theme-dark #gs-name-panel { background:#17191e; border-color:#414852; color:#f5f6f7; }
+html.theme-dark #gs-name-panel { color:#f5f6f7; }
 #gs-address-panel h3 { margin:0 0 12px; }
 #gs-address-panel .gs-address-grid, #gs-address-letter {
     display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px;
@@ -2289,7 +2285,7 @@ setTimeout(() => document.getElementById("instant-start")?.remove(), 2200);
 requestAnimationFrame(() => setTimeout(() => {
 /* ==================== ДЖЕРЕЛО ДАНИХ ==================== */
 /* ==================== ВЕРСІЯ КОДУ ==================== */
-const CODE_VERSION = 271;
+const CODE_VERSION = 272;
 const SPREADSHEET_ID = "1ii4oiQvbayKKN1tffS4X7WxH0NPZ0oiooaHPP6Ku6W8";
 // Тільки нові аркуші та окремий довідник складу.
 const SHARED_GID = "2115582321"; // новийBMW
@@ -11314,16 +11310,18 @@ if (instantStart) instantStart.remove();
  </div>
 </dialog>
 <dialog id="gs-name-panel" aria-labelledby="gs-name-title">
- <form id="gs-name-form">
+ <form id="gs-name-form" class="gs-address-card">
   <h3 id="gs-name-title">Назва матеріалу</h3>
   <input id="gs-edit-material" aria-labelledby="gs-name-title" type="text"
-      autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" autofocus>
+      autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" inputmode="none" readonly>
   <div id="gs-name-error" role="status"></div>
   <footer>
    <button type="button" id="gs-name-cancel">Скасувати</button>
+   <button type="button" id="gs-name-mode">Літери</button>
    <button type="submit" class="gs-primary">Готово</button>
   </footer>
  </form>
+ <div id="gs-name-keyboard" class="kb-container"></div>
 </dialog>
 <dialog id="gs-address-panel" aria-labelledby="gs-address-title">
  <div class="gs-address-card">
@@ -11397,6 +11395,10 @@ if (instantStart) instantStart.remove();
     letters.forEach(el => el.addEventListener('click', () => setLetter(el.dataset.letter)));
     const digits = [...addressPanel.querySelectorAll('.gs-address-slot')];
     const keyboard = byId('gs-address-keyboard'), keypad = byId('gs-address-keypad');
+    const nameKeyboard = byId('gs-name-keyboard'), nameMode = byId('gs-name-mode');
+    const nameKeypad = keypad.cloneNode(true);
+    nameKeypad.id = 'gs-name-keypad';
+    nameKeyboard.append(nameKeypad);
     let numberParts = ['', '', ''], activeDigit = -1, typedDigits = 0, replacingNumber = false;
     const preview = byId('gs-color-preview');
     const esc = value => String(value ?? '').replace(/[&<>"']/g, c =>
@@ -11405,16 +11407,59 @@ if (instantStart) instantStart.remove();
     let editorDraft = 0;
     let material = '', nameRefs = [], rows = [], addressRows = [], address = '', originalAddress = '';
     let newMaterialName = '';
+    let replaceNameOnFirstKey = false;
     function showMaterialName() {
         nameButton.textContent = newMaterialName;
         nameButton.setAttribute('aria-label', 'Назва матеріалу: ' + newMaterialName);
     }
+    function setNameTextMode(textMode) {
+        materialInput.readOnly = !textMode;
+        materialInput.inputMode = textMode ? 'text' : 'none';
+        nameKeyboard.hidden = textMode;
+        nameMode.textContent = textMode ? 'Цифри' : 'Літери';
+        materialInput.focus();
+    }
+    function editNameWithKey(key) {
+        const start = replaceNameOnFirstKey ? 0 : materialInput.selectionStart ?? materialInput.value.length;
+        const end = replaceNameOnFirstKey ? materialInput.value.length : materialInput.selectionEnd ?? start;
+        replaceNameOnFirstKey = false;
+        if (key === 'clear') {
+            materialInput.value = '';
+        } else if (key === 'back') {
+            materialInput.setRangeText('', start === end ? Math.max(0, start - 1) : start, end, 'end');
+        } else {
+            materialInput.setRangeText(key, start, end, 'end');
+        }
+        nameError.textContent = '';
+        materialInput.focus();
+    }
     nameButton.addEventListener('click', () => {
         materialInput.value = newMaterialName;
+        replaceNameOnFirstKey = true;
         nameError.textContent = '';
+        materialInput.readOnly = true;
+        materialInput.inputMode = 'none';
         namePanel.showModal();
-        materialInput.focus();
+        setNameTextMode(false);
         materialInput.select();
+    });
+    nameMode.addEventListener('click', () => {
+        const textMode = materialInput.readOnly;
+        setNameTextMode(textMode);
+        if (textMode && replaceNameOnFirstKey) materialInput.select();
+    });
+    materialInput.addEventListener('pointerdown', () => { replaceNameOnFirstKey = false; });
+    materialInput.addEventListener('input', () => { replaceNameOnFirstKey = false; });
+    nameKeypad.addEventListener('click', event => {
+        const button = event.target.closest('[data-digit]');
+        if (button) editNameWithKey(button.dataset.digit);
+    });
+    materialInput.addEventListener('keydown', event => {
+        if (!materialInput.readOnly || event.ctrlKey || event.metaKey || event.altKey) return;
+        const key = event.key === 'Backspace' ? 'back' : event.key === 'Delete' ? 'clear' : event.key;
+        if (!/^\d$/.test(key) && key !== 'back' && key !== 'clear') return;
+        event.preventDefault();
+        editNameWithKey(key);
     });
     byId('gs-name-cancel').addEventListener('click', () => namePanel.close());
     byId('gs-name-form').addEventListener('submit', event => {
