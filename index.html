@@ -9192,7 +9192,8 @@ if (articlesPager) {
                 const target = container && container.querySelectorAll('button, [data-anav]')[r.n];
                 if (target) {
                     target.click();
-                    armDuplicateClickGuard();
+                    suppressNextClick = true;
+                    setTimeout(() => { suppressNextClick = false; }, 400);
                 }
             }
         }
@@ -9328,21 +9329,6 @@ let pageMoved = false;
 let pageDragPxWidth = 0;
 let pageSwipeCandidate = false;
 let suppressNextClick = false;
-let suppressNextClickTimer = 0;
-function armDuplicateClickGuard() {
-    suppressNextClick = true;
-    clearTimeout(suppressNextClickTimer);
-    suppressNextClickTimer = setTimeout(() => {
-        suppressNextClick = false;
-        suppressNextClickTimer = 0;
-    }, 400);
-}
-function clearDuplicateClickGuard() {
-    if (!suppressNextClick) return;
-    suppressNextClick = false;
-    clearTimeout(suppressNextClickTimer);
-    suppressNextClickTimer = 0;
-}
 let innerDragRaf = 0;
 let innerDragX = 0;
 /*
@@ -9773,7 +9759,6 @@ document.addEventListener(
         if (!wasSwipe) {
             if (
                 currentPage === SEARCH_PAGE_INDEX &&
-                !tapFbHandledCurrentTouch &&
                 !qtyMode &&
                 !pmQtyMode &&
                 !kbWrapper.contains(
@@ -9809,9 +9794,15 @@ document.addEventListener(
                 e.target.closest(
                     'button, [data-anav]'
                 );
-            if (tappable && !tapFbHandledCurrentTouch) {
+            if (tappable) {
                 tappable.click();
-                armDuplicateClickGuard();
+                suppressNextClick = true;
+                setTimeout(
+                    () => {
+                        suppressNextClick = false;
+                    },
+                    400
+                );
             }
             return;
         }
@@ -9825,8 +9816,14 @@ document.addEventListener(
                 ? changedTouch.clientX -
                   pageDragStartX
                 : 0;
-        armDuplicateClickGuard();
+        suppressNextClick = true;
         finishPageDrag(dx);
+        setTimeout(
+            () => {
+                suppressNextClick = false;
+            },
+            400
+        );
     },
     {
         passive: true
@@ -9896,7 +9893,6 @@ let mousePullDy = 0;
 document.addEventListener(
     'mousedown',
     e => {
-        clearDuplicateClickGuard();
         if (
             e.button !== 0 ||
             e.target.closest(
@@ -10041,7 +10037,10 @@ document.addEventListener(
         } else {
             finishPageDrag(dx);
         }
-        armDuplicateClickGuard();
+        suppressNextClick = true;
+        setTimeout(() => {
+            suppressNextClick = false;
+        }, 400);
     }
 );
 /* ==================== ТАП ПІД ЧАС АНІМАЦІЇ ==================== */
@@ -10052,18 +10051,7 @@ document.addEventListener(
 let tapFbLastClick = 0;
 document.addEventListener('click', () => { tapFbLastClick = performance.now(); }, true);
 let tapFb = null;
-let tapFbHandledCurrentTouch = false;
-function resolveTapFbButton(f) {
-    let el = f.target && f.target.closest && f.target.closest('button, [data-anav]');
-    if (!el || !el.isConnected) {
-        const current = document.elementFromPoint(f.x, f.y);
-        el = current && current.closest && current.closest('button, [data-anav]');
-    }
-    return el && !el.disabled ? el : null;
-}
 document.addEventListener('touchstart', e => {
-    tapFbHandledCurrentTouch = false;
-    clearDuplicateClickGuard();
     if (document.getElementById('gs-edit-modal').open) { tapFb = null; return; }
     if (!e.touches || e.touches.length !== 1) { tapFb = null; return; }
     const t = e.touches[0];
@@ -10079,25 +10067,14 @@ document.addEventListener('touchend', e => {
     tapFb = null;
     if (!f || f.moved || performance.now() - f.t > 280) return;
     if (e.touches && e.touches.length) return;
-    const el = resolveTapFbButton(f);
-    const viewport = pagesViewport;
-    const pageWidth = viewport && viewport.clientWidth;
-    const pageIsAnimating = !!(pageWidth &&
-        Math.abs(viewport.scrollLeft - currentPage * pageWidth) > 2);
-    if (pageIsAnimating && el) {
-        /* Немає очікування завершення scroll-snap: запускаємо дію над кнопкою одразу. */
-        tapFbHandledCurrentTouch = true;
-        el.click();
-        armDuplicateClickGuard();
-        return;
-    }
     const t0 = performance.now();
     setTimeout(() => {
         if (tapFbLastClick >= t0 - 5) return;
-        const currentButton = resolveTapFbButton(f);
-        if (!currentButton) return;
-        currentButton.click();
-        armDuplicateClickGuard();
+        const el = f.target && f.target.closest && f.target.closest('button, [data-anav]');
+        if (!el || !el.isConnected || el.disabled) return;
+        el.click();
+        suppressNextClick = true;
+        setTimeout(() => { suppressNextClick = false; }, 400);
     }, 40);
 }, { capture: true, passive: true });
 /* ==================== БЛОКУВАННЯ CLICK ПІСЛЯ SWIPE ==================== */
@@ -10349,7 +10326,10 @@ function pullFinish() {
     pullActive = false;
     pullDy = 0;
     if (dy > 0) {
-        armDuplicateClickGuard();
+        suppressNextClick = true;
+        setTimeout(() => {
+            suppressNextClick = false;
+        }, 400);
     }
     if (ok) {
         const a = pullArea;
