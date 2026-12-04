@@ -9192,8 +9192,7 @@ if (articlesPager) {
                 const target = container && container.querySelectorAll('button, [data-anav]')[r.n];
                 if (target) {
                     target.click();
-                    suppressNextClick = true;
-                    setTimeout(() => { suppressNextClick = false; }, 400);
+                    armDuplicateClickGuard();
                 }
             }
         }
@@ -9329,6 +9328,21 @@ let pageMoved = false;
 let pageDragPxWidth = 0;
 let pageSwipeCandidate = false;
 let suppressNextClick = false;
+let suppressNextClickTimer = 0;
+function armDuplicateClickGuard() {
+    suppressNextClick = true;
+    clearTimeout(suppressNextClickTimer);
+    suppressNextClickTimer = setTimeout(() => {
+        suppressNextClick = false;
+        suppressNextClickTimer = 0;
+    }, 400);
+}
+function clearDuplicateClickGuard() {
+    if (!suppressNextClick) return;
+    suppressNextClick = false;
+    clearTimeout(suppressNextClickTimer);
+    suppressNextClickTimer = 0;
+}
 let innerDragRaf = 0;
 let innerDragX = 0;
 /*
@@ -9796,13 +9810,7 @@ document.addEventListener(
                 );
             if (tappable) {
                 tappable.click();
-                suppressNextClick = true;
-                setTimeout(
-                    () => {
-                        suppressNextClick = false;
-                    },
-                    400
-                );
+                armDuplicateClickGuard();
             }
             return;
         }
@@ -9816,14 +9824,8 @@ document.addEventListener(
                 ? changedTouch.clientX -
                   pageDragStartX
                 : 0;
-        suppressNextClick = true;
+        armDuplicateClickGuard();
         finishPageDrag(dx);
-        setTimeout(
-            () => {
-                suppressNextClick = false;
-            },
-            400
-        );
     },
     {
         passive: true
@@ -9893,6 +9895,7 @@ let mousePullDy = 0;
 document.addEventListener(
     'mousedown',
     e => {
+        clearDuplicateClickGuard();
         if (
             e.button !== 0 ||
             e.target.closest(
@@ -10037,10 +10040,7 @@ document.addEventListener(
         } else {
             finishPageDrag(dx);
         }
-        suppressNextClick = true;
-        setTimeout(() => {
-            suppressNextClick = false;
-        }, 400);
+        armDuplicateClickGuard();
     }
 );
 /* ==================== ТАП ПІД ЧАС АНІМАЦІЇ ==================== */
@@ -10052,6 +10052,7 @@ let tapFbLastClick = 0;
 document.addEventListener('click', () => { tapFbLastClick = performance.now(); }, true);
 let tapFb = null;
 document.addEventListener('touchstart', e => {
+    clearDuplicateClickGuard();
     if (document.getElementById('gs-edit-modal').open) { tapFb = null; return; }
     if (!e.touches || e.touches.length !== 1) { tapFb = null; return; }
     const t = e.touches[0];
@@ -10070,11 +10071,14 @@ document.addEventListener('touchend', e => {
     const t0 = performance.now();
     setTimeout(() => {
         if (tapFbLastClick >= t0 - 5) return;
-        const el = f.target && f.target.closest && f.target.closest('button, [data-anav]');
-        if (!el || !el.isConnected || el.disabled) return;
+        let el = f.target && f.target.closest && f.target.closest('button, [data-anav]');
+        if (!el || !el.isConnected) {
+            const current = document.elementFromPoint(f.x, f.y);
+            el = current && current.closest && current.closest('button, [data-anav]');
+        }
+        if (!el || el.disabled) return;
         el.click();
-        suppressNextClick = true;
-        setTimeout(() => { suppressNextClick = false; }, 400);
+        armDuplicateClickGuard();
     }, 40);
 }, { capture: true, passive: true });
 /* ==================== БЛОКУВАННЯ CLICK ПІСЛЯ SWIPE ==================== */
@@ -10326,10 +10330,7 @@ function pullFinish() {
     pullActive = false;
     pullDy = 0;
     if (dy > 0) {
-        suppressNextClick = true;
-        setTimeout(() => {
-            suppressNextClick = false;
-        }, 400);
+        armDuplicateClickGuard();
     }
     if (ok) {
         const a = pullArea;
