@@ -9773,6 +9773,7 @@ document.addEventListener(
         if (!wasSwipe) {
             if (
                 currentPage === SEARCH_PAGE_INDEX &&
+                !tapFbHandledCurrentTouch &&
                 !qtyMode &&
                 !pmQtyMode &&
                 !kbWrapper.contains(
@@ -9808,7 +9809,7 @@ document.addEventListener(
                 e.target.closest(
                     'button, [data-anav]'
                 );
-            if (tappable) {
+            if (tappable && !tapFbHandledCurrentTouch) {
                 tappable.click();
                 armDuplicateClickGuard();
             }
@@ -10051,7 +10052,17 @@ document.addEventListener(
 let tapFbLastClick = 0;
 document.addEventListener('click', () => { tapFbLastClick = performance.now(); }, true);
 let tapFb = null;
+let tapFbHandledCurrentTouch = false;
+function resolveTapFbButton(f) {
+    let el = f.target && f.target.closest && f.target.closest('button, [data-anav]');
+    if (!el || !el.isConnected) {
+        const current = document.elementFromPoint(f.x, f.y);
+        el = current && current.closest && current.closest('button, [data-anav]');
+    }
+    return el && !el.disabled ? el : null;
+}
 document.addEventListener('touchstart', e => {
+    tapFbHandledCurrentTouch = false;
     clearDuplicateClickGuard();
     if (document.getElementById('gs-edit-modal').open) { tapFb = null; return; }
     if (!e.touches || e.touches.length !== 1) { tapFb = null; return; }
@@ -10068,16 +10079,24 @@ document.addEventListener('touchend', e => {
     tapFb = null;
     if (!f || f.moved || performance.now() - f.t > 280) return;
     if (e.touches && e.touches.length) return;
+    const el = resolveTapFbButton(f);
+    const viewport = pagesViewport;
+    const pageWidth = viewport && viewport.clientWidth;
+    const pageIsAnimating = !!(pageWidth &&
+        Math.abs(viewport.scrollLeft - currentPage * pageWidth) > 2);
+    if (pageIsAnimating && el) {
+        /* Немає очікування завершення scroll-snap: запускаємо дію над кнопкою одразу. */
+        tapFbHandledCurrentTouch = true;
+        el.click();
+        armDuplicateClickGuard();
+        return;
+    }
     const t0 = performance.now();
     setTimeout(() => {
         if (tapFbLastClick >= t0 - 5) return;
-        let el = f.target && f.target.closest && f.target.closest('button, [data-anav]');
-        if (!el || !el.isConnected) {
-            const current = document.elementFromPoint(f.x, f.y);
-            el = current && current.closest && current.closest('button, [data-anav]');
-        }
-        if (!el || el.disabled) return;
-        el.click();
+        const currentButton = resolveTapFbButton(f);
+        if (!currentButton) return;
+        currentButton.click();
         armDuplicateClickGuard();
     }, 40);
 }, { capture: true, passive: true });
