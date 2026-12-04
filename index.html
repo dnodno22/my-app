@@ -618,6 +618,19 @@ html.theme-dark .placement-filter[aria-pressed="true"] { background: #52525b; co
 }
 .placement-material-name { display: block; margin-bottom: 6px; font-size: 17px; font-weight: 800; overflow-wrap: anywhere; }
 .placement-stations { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
+.placement-three {display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:5px;align-items:center;text-align:center}
+.placement-article-label {min-width:0;display:flex;justify-content:center;white-space:nowrap;overflow:visible}
+.placement-articles .art-r {padding:5px 4px;gap:1px}
+.placement-articles .art-r-base {font-size:clamp(12px,3.7vw,20px)}
+.placement-articles .art-r-stan {font-size:clamp(9px,2.6vw,14px)}
+.placement-action {border:1px solid #d1d5db;background:#f9fafb;color:#111;border-radius:10px;font:700 13px system-ui;padding:7px 5px;cursor:pointer;touch-action:manipulation;white-space:nowrap}
+.placement-down {width:38px;min-height:38px;font-size:22px;padding:0}
+.placement-material-top {display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;text-align:left;cursor:pointer}
+.placement-material-top .placement-material-name {margin:0;min-width:0}
+.placement-addresses {display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0}
+.placement-addresses .result-address-new {color:#111;font-size:15px;font-weight:700;border:1px solid #e5e7eb;background:#f9fafb;border-radius:14px;padding:8px 14px}
+html.theme-dark .placement-addresses .result-address-new,html.theme-dark .placement-action {color:#e8eaed;border-color:#2f333b;background:#1c1e23}
+
 .premontage-nav-btn {
     border: none;
     background: #eef2ff;
@@ -1242,6 +1255,8 @@ mark.hl {
     cursor: pointer;
     touch-action: manipulation;
 }
+.search-outside-filter { text-align:center; color:#6b7280; font-size:13px; font-weight:700; padding:4px 0 12px; }
+html.theme-dark .search-outside-filter { color:#a1a1aa; }
 .filter-option.active {
     border-color: #9ca3af;
     background: #e5e7eb;
@@ -2285,7 +2300,7 @@ setTimeout(() => document.getElementById("instant-start")?.remove(), 2200);
 requestAnimationFrame(() => setTimeout(() => {
 /* ==================== ДЖЕРЕЛО ДАНИХ ==================== */
 /* ==================== ВЕРСІЯ КОДУ ==================== */
-const CODE_VERSION = 272;
+const CODE_VERSION = 274;
 const SPREADSHEET_ID = "1ii4oiQvbayKKN1tffS4X7WxH0NPZ0oiooaHPP6Ku6W8";
 // Тільки нові аркуші та окремий довідник складу.
 const SHARED_GID = "2115582321"; // новийBMW
@@ -2595,11 +2610,7 @@ const SEARCH_FILTER_KEYS = [
     'audi',
     'bmw'
 ];
-const SEARCH_SOURCE_FILTERS = [
-    'audi',
-    'bmw',
-    'premontage'
-];
+const SEARCH_SOURCE_FILTERS = ['audi', 'bmw'];
 const CACHE_KEY_INTERFACE_MODE =
     "searchInterfaceMode";
 const INTERFACE_MODE_KEYS = [
@@ -2707,7 +2718,7 @@ function updateSearchFilterButton() {
                 )
                 .filter(Boolean);
         kbVersionEl.textContent =
-            'v' + CODE_VERSION;
+            'v' + CODE_VERSION + (selectedLabels.length ? ' · ' + selectedLabels.length : '');
         kbVersionEl.title =
             `Фільтр: ${
                 selectedLabels.length
@@ -5555,57 +5566,37 @@ function getPremontageRows() {
             row.article
     );
 }
+/* Категорії пошуку незалежні від проєкту. */
+function getSearchMaterialKinds(row) {
+    const material = String(row.material || '').trim();
+    const note = String(row.colD || '').trim();
+    if (!material) return [];
+    // Передмонтаж має пріоритет над номером або приміткою.
+    if (SHARED_LAYOUT_GIDS.has(row.sourceGid) && row.article && isPremontageName(row.station)) {
+        return ['premontage'];
+    }
+    const text = material + ' ' + note;
+    const hasTag = tag => new RegExp('(?:^|[^a-zа-яіїєґ0-9])(?:' + tag + ')(?=$|[^a-zа-яіїєґ])', 'iu').test(text);
+    if (/^158/.test(material) || hasTag('SP|TS')) return ['wires', 'materials'];
+    if (hasTag('MM|ММ|MМ|МM')) return ['wires'];
+    if (/трубк/iu.test(text)) return ['materials'];
+    if (isWireMaterial(material)) {
+        // Зберігаємо розпізнавання кольорових приміток; Alu — також провід.
+        if (/^15[23]/.test(material) && note && !parseWireColors(note, material).isColorNote && !/^alu$/i.test(note)) return ['materials'];
+        return ['wires'];
+    }
+    return ['materials'];
+}
 function getSearchRowsForFilters() {
-    const materialFilters =
-        selectedSearchFilters.filter(filter =>
-            ['wires', 'materials']
-                .includes(filter)
-        );
-    const sourceFilters =
-        selectedSearchFilters.filter(filter =>
-            SEARCH_SOURCE_FILTERS.includes(filter)
-        );
+    const categories = selectedSearchFilters.filter(filter => ['wires', 'materials', 'premontage'].includes(filter));
+    const projects = selectedSearchFilters.filter(filter => SEARCH_SOURCE_FILTERS.includes(filter));
     return searchData.filter(row => {
-        const matchesMaterial =
-            !materialFilters.length ||
-            materialFilters.some(filter => {
-                if (filter === 'wires') {
-                    return isWireMaterial(
-                        row.material
-                    );
-                }
-                if (filter === 'materials') {
-                    const material =
-                        String(row.material || "").trim();
-                    const hasNote =
-                        String(row.colD || "").trim();
-                    const noted152 =
-                        /^152/.test(material) &&
-                        Boolean(hasNote) && !parseWireColors(hasNote).isColorNote;
-                    return material &&
-                        !/^158/.test(material) &&
-                        (
-                            noted152 ||
-                            !isWireMaterial(material)
-                        );
-                }
-                return false;
-            });
-        const matchesSource =
-            !sourceFilters.length ||
-            sourceFilters.some(filter => {
-                if (filter === 'audi') return row.sourceGid === NEW_AUDI_GID;
-                if (filter === 'bmw') return row.sourceGid === SHARED_GID;
-                if (filter === 'premontage') {
-                    return SHARED_LAYOUT_GIDS.has(row.sourceGid) &&
-                        Boolean(row.article) && isPremontageName(row.station);
-                }
-                return false;
-            });
-        return (
-            matchesMaterial &&
-            matchesSource
-        );
+        // Склад не є окремим проєктом або місцем використання.
+        if (row.sourceGid === ADDRESS_GID && selectedSearchFilters.length) return false;
+        const matchesProject = !projects.length || projects.some(filter =>
+            row.sourceGid === (filter === 'audi' ? NEW_AUDI_GID : SHARED_GID));
+        const matchesCategory = !categories.length || getSearchMaterialKinds(row).some(kind => categories.includes(kind));
+        return matchesProject && matchesCategory;
     });
 }
 function premontageArticleMatches(
@@ -6125,6 +6116,12 @@ function filterPlacementRows(rows, hidden = []) {
             (!String(row.colD || '').trim() || parseWireColors(row.colD, material).isColorNote));
     });
 }
+function placementOrderKey(articles) {
+    return 'placementOrder:v1:' + JSON.stringify(articles.map(String).sort());
+}
+function loadPlacementOrder(articles) {
+    try { const value = JSON.parse(localStorage.getItem(placementOrderKey(articles)) || '[]'); return Array.isArray(value) ? value.filter(x => typeof x === 'string') : []; } catch(e) { return []; }
+}
 function buildPlacementComparison(articles, leftRows, rightRows) {
     const cmp = (a, b) => a.localeCompare(b, 'uk', {numeric: true, sensitivity: 'base'});
     const group = rows => {
@@ -6146,8 +6143,8 @@ function buildPlacementComparison(articles, leftRows, rightRows) {
         Number(isPremontageName(a)) - Number(isPremontageName(b)) || cmp(a, b));
     const renderStations = list => '<span class="placement-stations">' +
         list.map(station => `<span class="station-chip">${escapeHtml(station)}</span>`).join('') + '</span>';
-    let html = `<div class="placement-columns placement-articles">${articles.map(article =>
-        `<span>${articleHeadHtml(article)}</span>`).join('')}</div>`;
+    const articleLabel = article => `<span class="placement-article-label">${renderArticleNumber(getArticleFullCode(article), '', false, true, true)}</span>`;
+    let html = `<div class="placement-three placement-articles">${articleLabel(articles[0])}<button type="button" class="placement-action placement-reset" data-anav="plc-reset">Скинути</button>${articleLabel(articles[1])}</div>`;
     const items = [...left].filter(([material]) => right.has(material))
         .map(([material, entry]) => {
             const first = stations(entry);
@@ -6157,15 +6154,21 @@ function buildPlacementComparison(articles, leftRows, rightRows) {
     items.sort((a, b) =>
         b.total - a.total || cmp(a.material, b.material)
     );
+    const order = new Map(loadPlacementOrder(articles).map((material, i) => [material, i]));
+    items.sort((a,b) => (order.get(a.material) ?? -1) - (order.get(b.material) ?? -1));
     if (!items.length) {
         return html + '<div style="text-align:center; padding:40px; color:#888;">Спільних матеріалів не знайдено</div>';
     }
     for (const {material, entry, first, second} of items) {
         const colorRows = [...entry.rows, ...right.get(material).rows];
-        html += `<button type="button" class="placement-material" ${toSearchAttr(material)}>
-            <span class="placement-material-name">${wireColorField(escapeHtml(material), material, '', '', '', colorRows)}</span>
-            <span class="placement-columns">${renderStations(first)}${renderStations(second)}</span>
-        </button>`;
+        const addresses = [...new Set(colorRows.map(r => String(r.address || '').trim()).filter(Boolean))];
+        html += `<div class="placement-material">
+            <div class="placement-material-top" ${toSearchAttr(material)}>
+                <span class="placement-material-name">${wireColorField(escapeHtml(material), material, '', '', '', colorRows)}</span>
+                <span class="placement-addresses">${addresses.map(a => `<span class="result-address-new">${escapeHtml(a)}</span>`).join('')}</span>
+            </div>
+            <div class="placement-three"><div ${toSearchAttr(material)}>${renderStations(first)}</div><button type="button" class="placement-action placement-down" data-anav="plc-move-down" data-material="${escapeHtml(material)}" aria-label="Перенести ${escapeHtml(material)} в кінець">↓</button><div ${toSearchAttr(material)}>${renderStations(second)}</div></div>
+        </div>`;
     }
     return html;
 }
@@ -8544,6 +8547,21 @@ articlesPageContent.addEventListener(
             renderArticlesPage(true);
             return;
         }
+        if (nav === 'plc-move-down' || nav === 'plc-reset') {
+            if (current?.level !== 'results' || current.action !== 'розміщення' || current.shMode !== 'view') return;
+            const articles = [current.article, current.shWith];
+            const key = placementOrderKey(articles);
+            try {
+                if (nav === 'plc-reset') localStorage.removeItem(key);
+                else {
+                    const material = btn.dataset.material;
+                    if (!material) return;
+                    localStorage.setItem(key, JSON.stringify([...loadPlacementOrder(articles).filter(m => m !== material), material]));
+                }
+            } catch(e) { return; }
+            renderArticlesPage(true);
+            return;
+        }
         if (nav === 'plc-toggle-filter') {
             if (current?.level !== 'results' || current.action !== 'розміщення' || current.shMode !== 'view') return;
             const filter = btn.dataset.filter;
@@ -8760,7 +8778,8 @@ function search() {
         матеріал з усіх даних (навіть якщо він вимкнений у фільтрі).
         Налаштування фільтра при цьому не змінюються.
     */
-    if (!filtered.length && selectedSearchFilters.length) {
+    const outsideFilter = !filtered.length && selectedSearchFilters.length > 0;
+    if (outsideFilter) {
         filtered = searchData.filter(matchesQuery);
     }
     /*
@@ -8797,7 +8816,9 @@ function search() {
         showKeyboard();
         return;
     }
-    let html = "";
+    let html = outsideFilter
+        ? '<div class="search-outside-filter" role="status">Поза фільтром</div>'
+        : "";
     searchCardKeys = [];
     searchResultLookup = {};
     const grouped = {};
