@@ -1607,7 +1607,7 @@ body.mode-public #result .art-r.art-r-fav {
 #norma tr.item td.f2 { grid-column:4; grid-row:1; }
 #norma tr.item td.del { grid-column:5; grid-row:1; justify-self:stretch; }
 #norma tr.item td.sg { grid-column:1 / 6; grid-row:2; }
-#norma tr.item td.calc { grid-column:1 / 6; grid-row:3; }
+#norma tr.item td.calc { grid-column:1 / 6; grid-row:2; }
 #norma tr.item td[data-lab]::before { display:none; }
 #norma tr.item input { padding-left:3px; padding-right:3px; }
 #norma tr.item td.name input { text-align:left; padding-left:8px; }
@@ -9257,9 +9257,7 @@ if (articlesPager) {
                 const container = document.getElementById('articles-page-content');
                 const target = container && container.querySelectorAll('button, [data-anav]')[r.n];
                 if (target) {
-                    target.click();
-                    suppressNextClick = true;
-                    setTimeout(() => { suppressNextClick = false; }, 400);
+                    activateTap(target);
                 }
             }
         }
@@ -9394,7 +9392,19 @@ let pageDragging = false;
 let pageMoved = false;
 let pageDragPxWidth = 0;
 let pageSwipeCandidate = false;
-let suppressNextClick = false;
+// Each physical press owns its fallback and duplicate-click suppression.
+let press = {};
+function newPress() { press = {}; }
+window.addEventListener('pointerdown', newPress, true);
+window.addEventListener('touchstart', newPress, {capture:true, passive:true});
+function suppressPressClick() { press.blockUntil = performance.now() + 400; }
+function activateTap(button, gesture = press) {
+    if (gesture.handled || button.disabled) return;
+    gesture.handled = true;
+    gesture.button = button;
+    gesture.blockUntil = performance.now() + 400;
+    button.click();
+}
 let innerDragRaf = 0;
 let innerDragX = 0;
 /*
@@ -9861,14 +9871,7 @@ document.addEventListener(
                     'button, [data-anav]'
                 );
             if (tappable) {
-                tappable.click();
-                suppressNextClick = true;
-                setTimeout(
-                    () => {
-                        suppressNextClick = false;
-                    },
-                    400
-                );
+                activateTap(tappable);
             }
             return;
         }
@@ -9882,14 +9885,8 @@ document.addEventListener(
                 ? changedTouch.clientX -
                   pageDragStartX
                 : 0;
-        suppressNextClick = true;
+        suppressPressClick();
         finishPageDrag(dx);
-        setTimeout(
-            () => {
-                suppressNextClick = false;
-            },
-            400
-        );
     },
     {
         passive: true
@@ -10103,10 +10100,7 @@ document.addEventListener(
         } else {
             finishPageDrag(dx);
         }
-        suppressNextClick = true;
-        setTimeout(() => {
-            suppressNextClick = false;
-        }, 400);
+        suppressPressClick();
     }
 );
 /* ==================== ТАП ПІД ЧАС АНІМАЦІЇ ==================== */
@@ -10114,14 +10108,22 @@ document.addEventListener(
     Коли палець торкається екрана під час доїзду прокрутки/анімації, браузер вважає це «зупинкою прокрутки»
     і не видає click. Якщо це був короткий тап без руху, а click не прийшов — натискаємо кнопку самі.
 */
-let tapFbLastClick = 0;
-document.addEventListener('click', () => { tapFbLastClick = performance.now(); }, true);
+window.addEventListener('click', e => {
+    if (!e.isTrusted || e.detail === 0) return;
+    if (press.blockUntil >= performance.now() &&
+        (!press.button || e.composedPath().includes(press.button) || !press.button.isConnected)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return;
+    }
+    press.handled = true;
+}, true);
 let tapFb = null;
 document.addEventListener('touchstart', e => {
     if (document.getElementById('gs-edit-modal').open) { tapFb = null; return; }
     if (!e.touches || e.touches.length !== 1) { tapFb = null; return; }
     const t = e.touches[0];
-    tapFb = { x: t.clientX, y: t.clientY, t: performance.now(), target: e.target, moved: false };
+    tapFb = { gesture:press, x: t.clientX, y: t.clientY, t: performance.now(), target: e.target, moved: false };
 }, { capture: true, passive: true });
 document.addEventListener('touchmove', e => {
     if (!tapFb || !e.touches || !e.touches[0]) return;
@@ -10133,36 +10135,13 @@ document.addEventListener('touchend', e => {
     tapFb = null;
     if (!f || f.moved || performance.now() - f.t > 280) return;
     if (e.touches && e.touches.length) return;
-    const t0 = performance.now();
     setTimeout(() => {
-        if (tapFbLastClick >= t0 - 5) return;
+        if (f.gesture.handled || f.gesture.blockUntil || f.gesture !== press) return;
         const el = f.target && f.target.closest && f.target.closest('button, [data-anav]');
         if (!el || !el.isConnected || el.disabled) return;
-        el.click();
-        suppressNextClick = true;
-        setTimeout(() => { suppressNextClick = false; }, 400);
+        activateTap(el, f.gesture);
     }, 40);
 }, { capture: true, passive: true });
-/* ==================== БЛОКУВАННЯ CLICK ПІСЛЯ SWIPE ==================== */
-document.addEventListener(
-    'click',
-    e => {
-        /*
-            Наш власний click() з touchend (isTrusted === false)
-            ніколи не гасимо — тільки справжній клік від браузера.
-        */
-        if (!e.isTrusted || document.getElementById('gs-edit-modal').open) {
-            return;
-        }
-        if (!suppressNextClick) {
-            return;
-        }
-        suppressNextClick = false;
-        e.preventDefault();
-        e.stopPropagation();
-    },
-    true
-);
 /* ==================== ХОВАННЯ КЛАВІАТУРИ ПРИ СКРОЛІ ==================== */
 const scrollAreaEl =
     document.querySelector(
@@ -10392,10 +10371,7 @@ function pullFinish() {
     pullActive = false;
     pullDy = 0;
     if (dy > 0) {
-        suppressNextClick = true;
-        setTimeout(() => {
-            suppressNextClick = false;
-        }, 400);
+        suppressPressClick();
     }
     if (ok) {
         const a = pullArea;
@@ -11219,7 +11195,7 @@ if (instantStart) instantStart.remove();
         '<td class="f1" data-lab="Норма, хв/100 шт"><input data-k="norm" inputmode="decimal" placeholder="Норма"></td>' +
         '<td class="f2" data-lab="Кількість, шт"><input data-k="qty" inputmode="numeric" pattern="[0-9]*" placeholder="Шт"></td>' +
         '<td class="del"><button class="x" type="button" aria-label="Видалити рядок">✕</button></td>' +
-        '<td class="calc"><span class="calc-line"><span data-c="ph"></span></span></td>';
+        '<td class="calc"><span class="calc-line" data-c="ph"></span></td>';
       ['name', 'art', 'norm', 'qty'].forEach(function (k) {
         var inp = tr.querySelector('[data-k="' + k + '"]');
         inp.value = r[k];
