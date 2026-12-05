@@ -2185,6 +2185,17 @@ html.theme-dark #norma #n-saved-list {
 #norma tr.item .sugg .chip {flex-shrink:0}
 #norma:focus-within {padding-bottom:calc(140px + var(--keyboard-gap,0px))}
 </style>
+<style>
+html.norma-home #instant-start {display:none}
+#norma-overlay .nrm-bar {display:flex;align-items:center;justify-content:space-between}
+#norma-overlay #norma-home {width:auto;flex:none;padding:3px 7px;line-height:1.05}
+#wl-history #wl-search-home[aria-pressed="true"], #norma-overlay #norma-home[aria-pressed="true"] {background:#deefe3;color:#165530;border-color:#68a87a}
+button.wl-restore-row {width:100%;text-align:left;background:transparent;color:inherit;font:inherit;border:0;cursor:pointer}
+.wl-restore-row .restore-action {margin-left:auto;color:#3978b8}
+</style>
+<script>
+try { document.documentElement.classList.toggle('norma-home', localStorage.getItem('homeScreen') === 'norma'); } catch (_) {}
+</script>
 </head>
 <body class="mode-public">
 <div id="instant-start" aria-label="Пошук">
@@ -2204,6 +2215,7 @@ html.theme-dark #norma #n-saved-list {
     <div class="page" id="page-waitlist">
         <div id="wl-history" class="wl-history hidden">
             <div class="wl-shared-actions">
+                <button id="wl-search-home" type="button" aria-pressed="false">Пошук на головний екран</button>
                 <button id="gs-favorites-sync" type="button" hidden>Увійти в Google</button>
                 <button id="gs-favorites-disconnect" type="button" hidden>Вийти з Google</button>
                 <button id="gs-favorites-refresh" type="button">Оновити</button>
@@ -3347,7 +3359,26 @@ if (normaOverlay) {
         normaOverlay.addEventListener(ev, e => e.stopPropagation(), { passive: true });
     });
     const nc = document.getElementById('norma-close');
-    if (nc) nc.addEventListener('click', closeNorma);
+    if (nc) nc.addEventListener('click', () => {
+        closeNorma();
+        goToPage(SEARCH_PAGE_INDEX);
+    });
+    const homeButton = document.getElementById('norma-home');
+    const searchHome = document.getElementById('wl-search-home');
+    const homeClass = document.documentElement.classList;
+    function showHomeChoice(norma) {
+        homeClass.toggle('norma-home', norma);
+        homeButton.setAttribute('aria-pressed', String(norma));
+        searchHome.setAttribute('aria-pressed', String(!norma));
+    }
+    function setHomeChoice(norma) {
+        localStorage.setItem('homeScreen', norma ? 'norma' : 'search');
+        showHomeChoice(norma);
+    }
+    showHomeChoice(homeClass.contains('norma-home'));
+    homeButton.addEventListener('click', () => setHomeChoice(!homeClass.contains('norma-home')));
+    searchHome.addEventListener('click', () => setHomeChoice(false));
+    if (homeClass.contains('norma-home')) openNorma();
     /* Курсор (блимаюча риска) — у кінці тексту при вході в поле: можна одразу стирати або дописувати.
        На iOS/Android браузер ставить курсор у місце дотику вже ПІСЛЯ focus (на touchend/click),
        тому в короткому вікні після входу в поле повертаємо його в кінець при кожній зміні виділення. */
@@ -4316,19 +4347,25 @@ function loadWaitlistLog() {
         return [];
     }
 }
-function pushWaitlistLog(texts) {
-    if (!texts.length) return;
-    try {
-        const log = loadWaitlistLog();
-        const t = Date.now();
-        texts.forEach(x => log.unshift({ t, text: x }));
-        localStorage.setItem(
-            CACHE_KEY_WL_LOG,
-            JSON.stringify(log.slice(0, 10))
-        );
-    } catch (e) {
-        /* Історія не має блокувати роботу */
-    }
+function pushWaitlistLog(changes, list) {
+    if (!changes.length) return;
+    const log = loadWaitlistLog();
+    const t = Date.now();
+    changes.forEach(change => log.unshift(typeof change === 'string' ? {t, text:change} : {t, ...change}));
+    const seen = new Set(list.map(item => item.key));
+    let deletions = 0;
+    const kept = log.filter((entry, index) => {
+        if (entry.removed) {
+            const key = entry.removed.key;
+            if (deletions++ < 10 && !seen.has(key)) {
+                seen.add(key);
+                return true;
+            }
+            delete entry.removed;
+        }
+        return index < 10;
+    });
+    localStorage.setItem(CACHE_KEY_WL_LOG, JSON.stringify(kept));
 }
 function wlLabel(item) {
     let l =
@@ -4385,47 +4422,21 @@ function wlDiffTexts(prev, next) {
             )
         );
     }
-    if (removed.length > 2) {
-        out.push('Видалено: ' + removed.length + ' позицій');
-    } else {
-        removed.forEach(o =>
-            out.push(
-                'Видалено: ' + wlLabel(o) +
-                (o.qty ? ' · ' + o.qty : '')
-            )
-        );
-    }
+    removed.forEach(item => out.push({
+        text:'Видалено: ' + wlLabel(item) + (item.qty ? ' · ' + item.qty : ''),
+        removed:item
+    }));
     return out;
-}
-/* Останнє видалення (все, що прибрано одним натисканням) — для кнопки «Відновити» */
-const WL_LAST_REMOVED_KEY = 'wlLastRemoved';
-function loadLastRemoved() {
-    try {
-        const v = JSON.parse(localStorage.getItem(WL_LAST_REMOVED_KEY) || 'null');
-        return v && Array.isArray(v.items) && v.items.length ? v : null;
-    } catch (e) {
-        return null;
-    }
 }
 function saveWaitlist(list) {
     const prev = loadWaitlist();
-    try {
-        const nextKeys = new Set(list.map(i => i.key));
-        const removedItems = prev.filter(i => !nextKeys.has(i.key));
-        if (removedItems.length) {
-            localStorage.setItem(
-                WL_LAST_REMOVED_KEY,
-                JSON.stringify({ t: Date.now(), items: removedItems })
-            );
-        }
-    } catch (e) {}
     localStorage.setItem(
         CACHE_KEY_WAITLIST,
         JSON.stringify(list)
     );
     if (adminMode) window.queuePublicFavorites?.(prev, list);
     try {
-        pushWaitlistLog(wlDiffTexts(prev, list));
+        pushWaitlistLog(wlDiffTexts(prev, list), list);
     } catch (e) {
         /* Історія не має блокувати збереження */
     }
@@ -4788,37 +4799,28 @@ function renderTapStatsHtml() {
 }
 function renderWaitlistLog() {
     const log = loadWaitlistLog();
-    wlHistoryContent.innerHTML =
-        '<div class="wl-history-title">Останні зміни</div>' +
-        (log.length
-            ? log.map(r => `
-                <div class="wl-history-row">
-                    <span class="wl-history-time">${fmtLogTime(r.t)}</span>
-                    <span class="wl-history-text">${escapeHtml(r.text)}</span>
-                </div>`).join('')
-            : '<div class="wl-history-empty">Змін ще немає</div>') +
-        renderTapStatsHtml();
-    const lr = loadLastRemoved();
-    const restoreHtml =
-        '<div class="wl-history-row"><button type="button" id="wl-restore-btn" ' +
-        (lr ? '' : 'disabled ') +
-        'style="width:100%;border:1px solid #c7d2fe;background:' + (lr ? '#eef2ff' : '#f3f4f6') +
-        ';color:' + (lr ? '#4338ca' : '#9ca3af') +
-        ';border-radius:10px;padding:9px 6px;font-size:14px;font-weight:800;">' +
-        (lr ? 'Відновити останні видалені (' + lr.items.length + ')' : 'Немає що відновлювати') +
-        '</button></div>';
-    wlHistoryContent.innerHTML = restoreHtml + wlHistoryContent.innerHTML;
-    const restoreBtn = document.getElementById('wl-restore-btn');
-    if (restoreBtn && lr) restoreBtn.onclick = ev => {
-        ev.stopPropagation();
-        const cur = loadWaitlist();
-        const have = new Set(cur.map(i => i.key));
-        const back = lr.items.filter(i => !have.has(i.key));
-        saveWaitlist([...cur, ...back]);
-        try { localStorage.removeItem(WL_LAST_REMOVED_KEY); } catch (_) {}
-        renderWaitlistPage();
-        renderWaitlistLog();
-    };
+    const present = new Set(loadWaitlist().map(item => item.key));
+    wlHistoryContent.innerHTML = '<div class="wl-history-title">Останні зміни</div>' +
+        (log.length ? log.map((entry, index) => {
+            const content = `<span class="wl-history-time">${fmtLogTime(entry.t)}</span>
+                <span class="wl-history-text">${escapeHtml(entry.text)}</span>`;
+            if (entry.removed && !present.has(entry.removed.key)) {
+                return `<button type="button" class="wl-history-row wl-restore-row" data-restore="${index}">
+                    ${content}<span class="restore-action">Відновити</span></button>`;
+            }
+            return `<div class="wl-history-row">${content}</div>`;
+        }).join('') : '<div class="wl-history-empty">Змін ще немає</div>') + renderTapStatsHtml();
+    wlHistoryContent.querySelectorAll('[data-restore]').forEach(button => {
+        button.onclick = event => {
+            event.stopPropagation();
+            const entry = log[Number(button.dataset.restore)];
+            const item = entry.removed;
+            const stillAvailable = loadWaitlistLog().some(row => row.t === entry.t && row.removed?.key === item.key);
+            if (stillAvailable && !isInWaitlist(item.key)) saveWaitlist([...loadWaitlist(), item]);
+            renderWaitlistPage();
+            renderWaitlistLog();
+        };
+    });
     const rb = document.getElementById('tap-stats-reset');
     if (rb) rb.onclick = ev => {
         ev.stopPropagation();
@@ -4836,16 +4838,21 @@ wlMenuBtn.addEventListener('click', e => {
     e.stopPropagation();
     setWaitlistLogOpen(wlHistoryEl.classList.contains('hidden'));
 });
-document.addEventListener('click', e => {
+function handleWaitlistOutsidePress(event) {
     if (wlHistoryEl.classList.contains('hidden')) return;
-    if (
-        e.target.closest('#wl-history') ||
-        e.target.closest('#wl-menu-btn')
-    ) {
-        return;
+    if (event.composedPath().some(node => node === wlHistoryEl || node === wlMenuBtn)) return;
+    event.stopImmediatePropagation();
+    // Keep the menu open through pointer/touch release so the same tap cannot activate a row.
+    if (event.type === 'mousedown') event.preventDefault();
+    if (event.type === 'click') {
+        event.preventDefault();
+        setWaitlistLogOpen(false);
     }
-    setWaitlistLogOpen(false);
-});
+}
+for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel',
+    'touchstart', 'touchmove', 'touchend', 'touchcancel', 'mousedown', 'mouseup', 'click']) {
+    window.addEventListener(type, handleWaitlistOutsidePress, {capture:true, passive:type.startsWith('touch')});
+}
 /* Ключ передмонтажу: "pm|артикул|назва" → повертає артикул (або null) */
 function pmArticleOfItem(item) {
     const k = String((item && item.key) || "");
@@ -11071,7 +11078,7 @@ if (instantStart) instantStart.remove();
 <div id="tests-footer"><div id="tests-status" hidden></div><div id="tests-stat"></div></div>
 </div>
 <div id="norma-overlay" aria-hidden="true">
-<div class="nrm-bar"><button id="norma-close" type="button">‹ Назад</button></div>
+<div class="nrm-bar"><button id="norma-close" type="button">‹ Пошук</button><button id="norma-home" type="button" aria-pressed="false">Головний<br>екран</button></div>
 <div id="norma">
 
   <details class="cfg" id="n-cfg">
