@@ -1497,9 +1497,9 @@ body.mode-public #result .art-r.art-r-fav {
   #norma tr.item td.f1{grid-column:3;grid-row:1}
   #norma tr.item td.f2{grid-column:4;grid-row:1}
   #norma tr.item td.del{grid-column:5;grid-row:1}
-  #norma tr.item td.sg{grid-column:1 / 6;grid-row:2}
+
   #norma tr.item td.calc{grid-column:1 / 6;grid-row:3;font-size:.75rem;color:var(--muted);font-variant-numeric:tabular-nums}
-  #norma tr.item td.calc:has(.calc-line:empty),#norma tr.item td.sg:has(.sugg:empty){display:none}
+  #norma tr.item td.calc:has(.calc-line:empty){display:none}
   #norma .calc-line{display:flex;gap:12px}
   /* непродуктивний час: поле + ✕ в один ряд */
   #norma tr.dn{grid-template-columns:minmax(0,1fr) 32px}
@@ -1548,7 +1548,7 @@ body.mode-public #result .art-r.art-r-fav {
 #norma tr.item td.f1 { grid-column:3; grid-row:1; }
 #norma tr.item td.f2 { grid-column:4; grid-row:1; }
 #norma tr.item td.del { grid-column:5; grid-row:1; }
-#norma tr.item td.sg, #norma tr.item td.calc { grid-column:1 / 6; }
+#norma tr.item td.calc { grid-column:1 / 6; }
 #norma button { min-height:44px; border:1px solid #222; border-radius:8px; background:#fff; color:#111; font-size:14px; font-weight:600; }
 #norma button:active { background:#f1f5f9; transform:scale(.97); }
 #norma button.x { width:32px; min-height:44px; padding:0; border-color:#e5e7eb; background:#f1f5f9; }
@@ -1588,7 +1588,7 @@ body.mode-public #result .art-r.art-r-fav {
 #norma tr.item td.art { grid-column:1; grid-row:2; }
 #norma tr.item td.f1 { grid-column:2; grid-row:2; }
 #norma tr.item td.f2 { grid-column:3; grid-row:2; }
-#norma tr.item td.sg { grid-column:1 / 4; grid-row:3; }
+
 #norma tr.item td.calc { grid-column:1 / 4; grid-row:4; }
 #norma tr.item td[data-lab]::before { content:attr(data-lab); display:block; margin-bottom:2px; font-size:11px; line-height:1.2; color:#6b7280; }
 #norma tr.item input { padding-left:6px; padding-right:6px; }
@@ -1606,7 +1606,7 @@ body.mode-public #result .art-r.art-r-fav {
 #norma tr.item td.f1 { grid-column:3; grid-row:1; }
 #norma tr.item td.f2 { grid-column:4; grid-row:1; }
 #norma tr.item td.del { grid-column:5; grid-row:1; justify-self:stretch; }
-#norma tr.item td.sg { grid-column:1 / 6; grid-row:2; }
+
 #norma tr.item td.calc { grid-column:1 / 6; grid-row:2; }
 #norma tr.item td[data-lab]::before { display:none; }
 #norma tr.item input { padding-left:3px; padding-right:3px; }
@@ -1668,13 +1668,12 @@ body.mode-public #result .art-r.art-r-fav {
 #norma .cfg[open] { background:#eef2ff; padding:6px 8px 8px; }
 #norma .cfg[open] summary { margin-bottom:6px; color:#1e3a8a; font-weight:600; }
 
-/* Рекомендації: рядки як у таблиці, заливка як у налаштуваннях зміни */
-#norma tr.item .sugg:not(:empty) { display:flex; flex-direction:column; flex-wrap:nowrap; gap:4px; max-height:220px; padding:6px; background:#eef2ff; border-radius:12px; }
-#norma tr.item .sugg .chip { display:grid; grid-template-columns:minmax(0,1fr) 86px 60px 30px; gap:4px; width:100%; min-height:38px; padding:4px 0; border:0; border-radius:8px; background:#eef2ff; color:#111; font-size:14px; }
-#norma tr.item .sugg .chip .t { min-width:0; padding-left:8px; overflow-wrap:anywhere; }
-#norma tr.item .sugg .chip .sa, #norma tr.item .sugg .chip .sn { text-align:center; font-variant-numeric:tabular-nums; }
-#norma tr.item .sugg .chip .d { text-align:center; padding:6px 0; }
-#norma tr.item .sugg .chip:active { background:#e0e7ff; }
+
+
+
+
+
+
 
 /* ==================== ПРОДУКТИВНІСТЬ (калькулятор норми) ==================== */
 /* ==================== ТЕСТУВАННЯ ==================== */
@@ -2181,8 +2180,8 @@ html.theme-dark #norma #n-saved-list {
 #norma tr.item td.art {grid-column:2}
 #norma tr.item td.f1 {grid-column:4}
 #norma tr.item td.f2 {grid-column:5}
-#norma tr.item .sugg:not(:empty) {max-height:min(150px,18dvh)}
-#norma tr.item .sugg .chip {flex-shrink:0}
+
+
 #norma:focus-within {padding-bottom:calc(140px + var(--keyboard-gap,0px))}
 </style>
 <style>
@@ -5460,37 +5459,6 @@ resultBox.addEventListener('click', (e) => {
 /* ==================== КІЛЬКІСТЬ → ОБРАНЕ ==================== */
 const qtyBar = document.getElementById('qty-bar');
 const qtyComment = document.getElementById('qty-comment');
-function enterQtyMode(key, cardEl) {
-    const data = searchResultLookup[key];
-    if (!data) return;
-    if (!qtyMode) {
-        qtySavedInput = input.value;
-    }
-    qtyMode = true;
-    qtyKey = key;
-    if (qtyCardEl) {
-        qtyCardEl.classList.remove('qty-target');
-    }
-    qtyCardEl = cardEl || null;
-    if (qtyCardEl) {
-        qtyCardEl.classList.add('qty-target');
-    }
-    setFilterPanelOpen(false);
-    const existing =
-        loadWaitlist().find(item => item.key === key);
-    qtyComment.value =
-        existing && existing.comment
-            ? existing.comment
-            : "";
-    qtyComment.classList.toggle(
-        'hidden',
-        !qtyComment.value
-    );
-    qtyBar.classList.remove('hidden');
-    input.classList.add('qty-mode');
-    input.value = "";
-    kbWrapper.classList.remove('hidden');
-}
 function exitQtyMode() {
     if (!qtyMode) return;
     qtyMode = false;
@@ -7500,11 +7468,6 @@ function premontageShortName(full) {
         f.replace(/\s*158\d+/g, "").trim();
     return short || f;
 }
-function premontage158(full) {
-    const m =
-        String(full || "").match(/158\d+/);
-    return m ? m[0] : "";
-}
 /* Станція для показу: у назвах передмонтажу прибираємо число на 158 */
 function displayStation(st) {
     const t = String(st || "");
@@ -9108,21 +9071,6 @@ function search() {
     resultBox.innerHTML =
         html;
 }
-/* ==================== ДАТА ==================== */
-function formatDate(ts) {
-    const d =
-        new Date(
-            parseInt(
-                ts,
-                10
-            )
-        );
-    const pad =
-        n =>
-            String(n)
-                .padStart(2, '0');
-    return `${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
 /* ==================== РІДНИЙ СВАЙП СТОРІНОК ==================== */
 function nativeScrollToPage(n, smooth) {
     if (!pagesViewport) return;
@@ -9306,17 +9254,7 @@ function nativePageSettled() {
     setWaitlistLogOpen(false);
     resetSearchArticleOnExit(target);
     currentPage = target;
-    if (target === SEARCH_PAGE_INDEX) {
-        kbWrapper.classList.remove('hidden');
-        if (input.value) search();
-    } else {
-        kbWrapper.classList.add('hidden');
-        if (target === 0) {
-            renderWaitlistPage();
-        } else if (target === ARTICLES_PAGE_INDEX) {
-            renderArticlesPage();
-        }
-    }
+    renderMainPage(target);
     syncNativeLock();
 }
 if (pagesViewport) {
@@ -9336,6 +9274,19 @@ if (pagesViewport) {
     });
 }
 /* ==================== ПЕРЕХІД МІЖ ГОЛОВНИМИ СТОРІНКАМИ ==================== */
+function renderMainPage(target) {
+    if (target === SEARCH_PAGE_INDEX) {
+        kbWrapper.classList.remove('hidden');
+        if (input.value) search();
+    } else {
+        kbWrapper.classList.add('hidden');
+        if (target === 0) {
+            renderWaitlistPage();
+        } else if (target === ARTICLES_PAGE_INDEX) {
+            renderArticlesPage();
+        }
+    }
+}
 function resetSearchArticleOnExit(target) {
     if (currentPage === ARTICLES_PAGE_INDEX && target !== ARTICLES_PAGE_INDEX &&
         articlesPageStack[0]?.openedFromSearch) {
@@ -9364,25 +9315,7 @@ function goToPage(n) {
         `translateX(-${n * pageWidthPercent}%)`;
     nativeScrollToPage(n, true);
     syncNativeLock();
-    if (
-        n === SEARCH_PAGE_INDEX
-    ) {
-        kbWrapper.classList.remove(
-            'hidden'
-        );
-        if (input.value) search();
-    } else {
-        kbWrapper.classList.add(
-            'hidden'
-        );
-        if (n === 0) {
-            renderWaitlistPage();
-        } else if (
-            n === ARTICLES_PAGE_INDEX
-        ) {
-            renderArticlesPage();
-        }
-    }
+    renderMainPage(n);
 }
 /* ==================== ГОРИЗОНТАЛЬНИЙ СВАЙП ==================== */
 let pageDragStartX = 0;
@@ -9546,25 +9479,7 @@ function finishPageDrag(dx) {
     currentPage = target;
     pagesEl.style.transform =
         `translateX(-${target * pageWidthPercent}%)`;
-    if (
-        target === SEARCH_PAGE_INDEX
-    ) {
-        kbWrapper.classList.remove(
-            'hidden'
-        );
-        if (input.value) search();
-    } else {
-        kbWrapper.classList.add(
-            'hidden'
-        );
-        if (target === 0) {
-            renderWaitlistPage();
-        } else if (
-            target === ARTICLES_PAGE_INDEX
-        ) {
-            renderArticlesPage();
-        }
-    }
+    renderMainPage(target);
 }
 /* ==================== TOUCH START ==================== */
 document.addEventListener(
@@ -10643,7 +10558,7 @@ function initializeSharedFavorites() {
     }
     function readRows(values) {
         const protectedRows = new Set();
-        const rows = new Map(), legacy = new Map(), positions = new Map();
+        const rows = new Map(), legacy = new Map();
         const seen = new Set();
         const hasHeader = headers.every((title, col) => values[0]?.[col] === title);
         let foreign = false, hasLegacy = false;
@@ -10660,13 +10575,11 @@ function initializeSharedFavorites() {
             } else if (hasHeader && row[2] && (!row[8] || decodeRecord(row[8]))) {
                 const key = rowKey(row);
                 rows.set(key, row.slice(0, 9));
-                if (!positions.has(key)) positions.set(key, []);
-                positions.get(key).push(index);
             } else {
                 foreign = true; protectedRows.add(index);
             }
         });
-        return {values, protectedRows, rows, legacy, positions, hasHeader, hasLegacy, foreign, length: values.length};
+        return {values, protectedRows, rows, legacy, hasHeader, hasLegacy, foreign, length: values.length};
     }
     function rowKey(row) {
         return JSON.stringify([row[0], row[1], row[2], row[3], row[4], decodeRecord(row[8])?.key || '']);
