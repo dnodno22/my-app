@@ -2137,7 +2137,19 @@ html.theme-dark .wl-shared-actions button { background:#24272e; color:#f5f6f7; b
 <style>
 #norma .dgrid {grid-template-columns:repeat(4,minmax(0,1fr)) auto}
 #norma #n-saved {grid-column:5;grid-row:1;padding:4px 8px}
-#norma #n-saved-list {max-height:min(220px,32dvh);overscroll-behavior:contain}
+#norma .down {position:relative}
+#norma #n-saved-list {
+  position:absolute; top:100%; left:0; right:0; z-index:35; margin:0;
+  max-height:min(279px,var(--saved-room,65dvh)); overflow-y:auto; overscroll-behavior:contain;
+  box-shadow:0 8px 20px #172d552c;
+}
+#norma .saved-entry {height:44px}
+#norma .saved-pick span {overflow:hidden}
+#norma .saved-head {height:21px}
+#norma #n-saved-list .saved-pick:disabled {opacity:1;cursor:default}
+#norma .saved-pick:disabled span {background:#dcf5e4;border-color:#81be95;color:#14552d}
+#norma .saved-pick:disabled span:last-child::before {content:"✓ ";color:#167b3e}
+#norma .saved-pick:disabled span:last-child {display:block;align-content:center}
 #norma #n-saved-list {
   --saved-bg:#eaf2ff; --saved-cell:#dceaff; --saved-border:#acc6e8; --saved-text:#183c65;
   --saved-cols:min(24vw,96px) minmax(0,1fr) min(20vw,84px);
@@ -5228,7 +5240,15 @@ waitlistBox.addEventListener('click', (e) => {
             else wlCollapsedArticles.add(article);
         } else {
             const promoted = layoutButton.dataset.wlPromote;
-            wlArticlePriority = [promoted, ...wlArticlePriority.filter(a => a !== promoted)];
+            const list = loadWaitlist();
+            const priority = [promoted, ...wlArticlePriority.filter(a => a !== promoted)];
+            const groups = new Map(priority.map(article => [article, []]));
+            const rest = [];
+            for (const item of list) (groups.get(pmArticleOfItem(item)) || rest).push(item);
+            const ordered = [...Array.from(groups.values()).flat(), ...rest];
+            wlArticlePriority = [];
+            saveWaitlist(ordered);
+            if (adminMode) window.queueFavoritesOrder?.(ordered.map(item => item.key));
         }
         saveWaitlistArticleLayout();
         renderWaitlistPage();
@@ -10606,7 +10626,8 @@ function initializeSharedFavorites() {
 
     function validEvent(event) {
         return event && typeof event.id === 'string' && typeof event.key === 'string' &&
-            (event.action === 'remove' || (['set', 'seed'].includes(event.action) &&
+            (event.action === 'remove' || (event.action === 'order' && Array.isArray(event.keys) &&
+            event.keys.every(key => typeof key === 'string')) || (['set', 'seed'].includes(event.action) &&
             event.item && typeof event.item.material === 'string'));
     }
     function remember() {
@@ -10630,7 +10651,15 @@ function initializeSharedFavorites() {
             return typeof record?.key === 'string' && typeof record.material === 'string' ? record : null;
         } catch (_) { return null; }
     }
+    function applyOrder(map, keys, keyOf) {
+        const rank = new Map(keys.map((key, index) => [key, index]));
+        const position = value => rank.get(keyOf(value)) ?? Infinity;
+        const entries = [...map].sort((a, b) => position(a[1]) - position(b[1]));
+        map.clear();
+        for (const [key, value] of entries) map.set(key, value);
+    }
     function readRows(values) {
+        const protectedRows = new Set();
         const rows = new Map(), legacy = new Map(), positions = new Map();
         const seen = new Set();
         const hasHeader = headers.every((title, col) => values[0]?.[col] === title);
@@ -10651,10 +10680,10 @@ function initializeSharedFavorites() {
                 if (!positions.has(key)) positions.set(key, []);
                 positions.get(key).push(index);
             } else {
-                foreign = true;
+                foreign = true; protectedRows.add(index);
             }
         });
-        return {rows, legacy, positions, hasHeader, hasLegacy, foreign, length: values.length};
+        return {values, protectedRows, rows, legacy, positions, hasHeader, hasLegacy, foreign, length: values.length};
     }
     function rowKey(row) {
         return JSON.stringify([row[0], row[1], row[2], row[3], row[4], decodeRecord(row[8])?.key || '']);
@@ -10760,7 +10789,8 @@ function initializeSharedFavorites() {
             }
         }
         for (const event of pending) {
-            if (event.action === 'remove') visible.delete(event.key);
+            if (event.action === 'order') applyOrder(visible, event.keys, item => item.key);
+            else if (event.action === 'remove') visible.delete(event.key);
             else if (event.action !== 'seed' || !visible.has(event.key)) visible.set(event.key, event.item);
         }
         const next = JSON.stringify([...visible.values()]);
@@ -10812,6 +10842,10 @@ function initializeSharedFavorites() {
             Array.from({length: 9}, (_, col) => String(row[col] ?? ''))));
     }
     function applyEvent(rows, source, event) {
+        if (event.action === 'order') {
+            applyOrder(rows, event.keys, row => rowItem(row).key);
+            return;
+        }
         const item = event.item;
         const current = [...rows.entries()].filter(([, row]) => {
             const record = decodeRecord(row[8]);
@@ -10830,37 +10864,50 @@ function initializeSharedFavorites() {
         const fields = current.length
             ? current.map(([, row]) => row.slice(0, 5))
             : sourceRows(item, source);
-        for (const [key] of current) rows.delete(key);
+        const retained = new Set();
         for (const cells of fields.length ? fields : legacyRows(item)) {
             const row = makeRow(cells, item, parts);
-            rows.set(rowKey(row), row);
+            const key = rowKey(row);
+            retained.add(key); rows.set(key, row);
         }
+        for (const [key] of current) if (!retained.has(key)) rows.delete(key);
     }
     function sheetCells(row) {
         return {values:row.map(value => ({userEnteredValue:{stringValue:String(value ?? '')}}))};
     }
-    async function patchRows(access, sheetId, data, before) {
-        const requests = [], additions = [];
+    async function patchRows(access, sheetId, data) {
+        const requests = [];
+        const rows = [...data.rows.values()];
+        let next = 0, index = 1;
+        let block = null;
+        while (index < data.length || next < rows.length) {
+            if (data.protectedRows.has(index)) { block = null; index++; continue; }
+            const row = rows[next++] || [];
+            const old = data.values[index] || [];
+            if (Array.from({length:9}, (_, col) => (old[col] || '') === (row[col] || '')).every(Boolean)) {
+                block = null;
+            } else {
+                if (!block) {
+                    block = {range:{sheetId, startRowIndex:index, endRowIndex:index,
+                        startColumnIndex:0, endColumnIndex:9}, rows:[], fields:'userEnteredValue'};
+                    requests.push({updateCells:block});
+                }
+                block.range.endRowIndex = index + 1;
+                block.rows.push(sheetCells(row));
+            }
+            index++;
+        }
+        if (index > data.length) {
+            const metadata = await access.api('?' + new URLSearchParams({
+                ranges:"'паблік'", fields:'sheets(properties(sheetId,gridProperties(rowCount)))'
+            }));
+            const count = metadata.sheets.find(s => s.properties.sheetId === sheetId).properties.gridProperties.rowCount;
+            if (index > count) requests.unshift({appendDimension:{sheetId, dimension:'ROWS', length:index - count}});
+        }
         if (!imported) requests.push({updateDimensionProperties:{
             range:{sheetId, dimension:'COLUMNS', startIndex:8, endIndex:9},
             properties:{hiddenByUser:true}, fields:'hiddenByUser'
         }});
-        for (const [key, oldRow] of before) {
-            const nextRow = data.rows.get(key);
-            const indexes = data.positions.get(key) || [];
-            if (nextRow && JSON.stringify(oldRow) === JSON.stringify(nextRow) && indexes.length === 1) continue;
-            indexes.forEach((index, offset) => {
-                requests.push({updateCells: {
-                    range:{sheetId, startRowIndex:index, endRowIndex:index + 1, startColumnIndex:0, endColumnIndex:9},
-                    rows:nextRow && offset === 0 ? [sheetCells(nextRow)] : [],
-                    fields:'userEnteredValue'
-                }});
-            });
-        }
-        for (const [key, row] of data.rows) {
-            if (!before.has(key)) additions.push(sheetCells(row));
-        }
-        if (additions.length) requests.push({appendCells:{sheetId, rows:additions, fields:'userEnteredValue'}});
         if (requests.length) await access.api(':batchUpdate', {method:'POST', body:JSON.stringify({requests})});
     }
     async function writeRows(access, sheetId, data) {
@@ -10925,15 +10972,14 @@ function initializeSharedFavorites() {
             do {
                 const batch = pending.slice();
                 const data = await readSigned(access);
-                if (data.foreign) throw new Error('У колонках A:I аркуша «паблік» є сторонні дані.');
-                const before = new Map(data.rows);
+                if (data.foreign && (!data.hasHeader || data.hasLegacy)) throw new Error('У колонках A:I аркуша «паблік» є сторонні дані.');
                 const source = batch.length || data.legacy.size ? catalogRows() : [];
                 mergeLegacy(data, source);
                 for (const event of batch) applyEvent(data.rows, source, event);
                 if (!data.hasHeader || data.hasLegacy) {
                     await writeRows(access, sheetId, data);
                 } else {
-                    await patchRows(access, sheetId, data, before);
+                    await patchRows(access, sheetId, data);
                 }
                 if (!imported) {
                     localStorage.setItem(importKey, '1');
@@ -10953,6 +10999,10 @@ function initializeSharedFavorites() {
             disconnect.disabled = false;
         }
     }
+    window.queueFavoritesOrder = keys => {
+        pending.push({id:crypto.randomUUID(), action:'order', key:'', keys});
+        remember(); updateControls(); sendPending();
+    };
     window.flushPublicFavorites = () => sendPending();
     window.queuePublicFavorites = (previous, next) => {
         const before = new Map(previous.map(item => [item.key, item]));
@@ -11297,7 +11347,14 @@ if (instantStart) instantStart.remove();
         chip.appendChild(cell);
       });
       chip.setAttribute('type', 'button');
+      function markAdded() {
+        chip.disabled = true;
+        chip.setAttribute('aria-label', [k, it.name, 'Вже додано'].join(' '));
+      }
+      if (state.rows.some(function (row) { return row.art === k; })) markAdded();
       chip.addEventListener('click', function () {
+        if (chip.disabled) return;
+        markAdded();
         var row = state.rows[state.rows.length - 1];
         row.art = k; row.name = it.name || ''; row.norm = it.norm || '';
         lib[k].t = Date.now(); saveLib();
@@ -11325,7 +11382,14 @@ if (instantStart) instantStart.remove();
     $('n-saved').setAttribute('aria-expanded', String(show));
     if (show) {
       renderSaved();
-      $('n-saved').scrollIntoView({block:'center'});
+      var overlay = $('norma-overlay');
+      var anchor = savedBox.parentElement;
+      var top = overlay.querySelector('.nrm-bar').getBoundingClientRect().bottom;
+      var bottom = Math.min(window.visualViewport ? window.visualViewport.height + window.visualViewport.offsetTop : innerHeight,
+          overlay.querySelector('.sticky').getBoundingClientRect().top);
+      var missing = 279 - (bottom - anchor.getBoundingClientRect().bottom);
+      if (missing > 0) overlay.scrollTop += Math.max(0, Math.min(missing, $('n-saved').getBoundingClientRect().top - top));
+      savedBox.style.setProperty('--saved-room', Math.max(44, bottom - anchor.getBoundingClientRect().bottom - 4) + 'px');
     }
   });
   $('n-clear-qty').addEventListener('click', function () {
