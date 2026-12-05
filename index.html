@@ -2134,6 +2134,45 @@ html.theme-dark .wl-article-controls button {
 html.theme-dark .wl-shared-actions button { background:#24272e; color:#f5f6f7; border-color:#515a68; }
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+#norma .dgrid {grid-template-columns:repeat(4,minmax(0,1fr)) auto}
+#norma #n-saved {grid-column:5;grid-row:1;padding:4px 8px}
+#norma #n-saved-list {max-height:min(220px,32dvh);overscroll-behavior:contain}
+#norma #n-saved-list {
+  --saved-bg:#eaf2ff; --saved-cell:#dceaff; --saved-border:#acc6e8; --saved-text:#183c65;
+  --saved-cols:min(24vw,96px) minmax(0,1fr) min(20vw,84px);
+  padding:6px; border:1px solid var(--saved-border); border-radius:12px;
+  background:var(--saved-bg); color:var(--saved-text); gap:5px;
+}
+html.theme-dark #norma #n-saved-list {
+  --saved-bg:#19283c; --saved-cell:#223954; --saved-border:#456788; --saved-text:#e2efff;
+}
+#norma .saved-head, #norma .saved-entry {display:grid; gap:4px; flex:none}
+#norma .saved-head {
+  grid-template-columns:32px var(--saved-cols); position:sticky; top:-6px; z-index:1;
+  background:var(--saved-bg); padding:3px 0; text-align:center; font-size:12px;
+}
+#norma .saved-entry {grid-template-columns:32px minmax(0,1fr)}
+#norma #n-saved-list .saved-pick {
+  display:grid; grid-template-columns:var(--saved-cols); gap:4px; min-width:0;
+  background:transparent; border:0; padding:0; color:var(--saved-text);
+}
+#norma .saved-pick span {
+  display:grid; align-content:center; min-width:0; padding:4px; overflow-wrap:anywhere;
+  border:1px solid var(--saved-border); border-radius:7px; background:var(--saved-cell);
+}
+#norma .saved-pick span:nth-child(2) {text-align:left}
+#norma .saved-entry button:first-child {padding:0; color:var(--saved-text); background:var(--saved-bg); border-color:var(--saved-border)}
+#norma tr.item, #norma .rowhead {grid-template-columns:30px min(20vw,86px) minmax(0,1fr) var(--norm-width,90px) var(--qty-width,72px)}
+#norma tr.item td.del {grid-column:1}
+#norma tr.item td.name {grid-column:3}
+#norma tr.item td.art {grid-column:2}
+#norma tr.item td.f1 {grid-column:4}
+#norma tr.item td.f2 {grid-column:5}
+#norma tr.item .sugg:not(:empty) {max-height:min(150px,18dvh)}
+#norma tr.item .sugg .chip {flex-shrink:0}
+#norma:focus-within {padding-bottom:calc(140px + var(--keyboard-gap,0px))}
+</style>
 </head>
 <body class="mode-public">
 <div id="instant-start" aria-label="Пошук">
@@ -10997,14 +11036,14 @@ if (instantStart) instantStart.remove();
 
   <div class="down">
     <label>Простої (непродуктивний час), хв</label>
-    <div class="dgrid"><span id="n-down"></span></div>
+    <div class="dgrid"><span id="n-down"></span><button id="n-saved" aria-expanded="false" aria-controls="n-saved-list" type="button">Збережені ▾</button></div>
+    <div class="sugg" id="n-saved-list" hidden></div>
   </div>
 
   <div class="card">
-    <div class="rowhead"><span>Назва</span><span>Артикул</span><span>Норма</span><span>Шт</span><span></span></div>
+    <div class="rowhead"><span></span><span>Артикул</span><span>Назва</span><span>Норма</span><span>Кількість</span></div>
     <table><tbody id="n-rows"></tbody></table>
-    <div class="row-actions"><button id="n-add" type="button">+ Додати рядок</button><button id="n-saved" type="button">Збережені ▾</button></div>
-    <div class="sugg" id="n-saved-list" hidden style="max-height:220px;margin-top:8px"></div>
+
   </div>
 
   <div class="sticky">
@@ -11038,18 +11077,18 @@ if (instantStart) instantStart.remove();
 
   function load() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }
   if (!state.lunchAt) state.lunchAt = '11:00';
-  state.rows.forEach(function (r) { if (r.art === undefined) r.art = ''; r.qty = String(r.qty || '').replace(/\D/g, '').slice(0, 4); });
+  state.rows.forEach(function (r) { if (r.art === undefined) r.art = ''; r.qty = String(r.qty || '').replace(/\D/g, ''); });
   var LIBKEY = 'norma-lib-v1';
   function loadLib() { try { return JSON.parse(localStorage.getItem(LIBKEY)) || {}; } catch (e) { return {}; } }
   var LIBMAX = 50;
   // підпис збереженого артикула: назва · артикул · норма
-  function libLabel(k, it) { return [it.name, k, it.norm].filter(Boolean).join(' · '); }
   var lib = loadLib();
   function saveLib() { try { localStorage.setItem(LIBKEY, JSON.stringify(lib)); } catch (e) {} }
   function upsertLib(r) {
     if (!/^\d{7}$/.test(r.art)) return;
     if (!r.name && !r.norm) return;           // не затирати збережене порожніми полями
-    lib[r.art] = { name: r.name, norm: r.norm, t: Date.now() };
+    var previous = lib[r.art] || {};
+    lib[r.art] = { name: r.name || previous.name || '', norm: r.norm || previous.norm || '', t: Date.now() };
     Object.keys(lib).sort(function (a, b) { return (lib[b].t || 0) - (lib[a].t || 0); })
       .slice(LIBMAX).forEach(function (k) { delete lib[k]; });   // лишаємо останні LIBMAX
     saveLib();
@@ -11074,51 +11113,52 @@ if (instantStart) instantStart.remove();
     return Math.max(0, Math.min(worked, shift));
   }
 
+  function blankRow() { return { name: '', art: '', norm: '', qty: '' }; }
+  function isBlank(r) { return !r.name && !r.art && !r.norm && !r.qty; }
   function renderRows() {
-    var tb = $('n-rows'); tb.innerHTML = '';
-    state.rows.forEach(function (r, i) {
+    state.rows = state.rows.filter(function (r) { return !isBlank(r); });
+    state.rows.push(blankRow());
+    $('n-rows').replaceChildren();
+    state.rows.forEach(appendRow);
+  }
+  function maintainTail(r, tr) {
+    var last = state.rows.length - 1;
+    if (state.rows[last] === r && !isBlank(r)) {
+      var next = blankRow();
+      state.rows.push(next);
+      appendRow(next);
+    } else if (state.rows[last - 1] === r && isBlank(r)) {
+      state.rows.pop();
+      tr.nextElementSibling.remove();
+    }
+    requestAnimationFrame(revealRows);
+  }
+  function revealRows() {
+    var input = document.activeElement;
+    var tr = input.closest('#n-rows tr');
+    if (!tr) return;
+    var overlay = $('norma-overlay'), vv = window.visualViewport;
+    var bottom = vv ? vv.offsetTop + vv.height : innerHeight;
+    $('norma').style.setProperty('--keyboard-gap', Math.max(0, innerHeight - bottom) + 'px');
+    var top = Math.max(vv ? vv.offsetTop : 0, overlay.querySelector('.nrm-bar').getBoundingClientRect().bottom) + 4;
+    bottom = Math.min(bottom, overlay.querySelector('.sticky').getBoundingClientRect().top) - 6;
+    var next = tr.nextElementSibling;
+    var edge = next ? next.querySelector('input').getBoundingClientRect().bottom : input.getBoundingClientRect().bottom;
+    var room = input.getBoundingClientRect().top - top;
+    if (room < 0) overlay.scrollTop += room;
+    else if (edge > bottom) overlay.scrollTop += Math.min(room, edge - bottom);
+  }
+  $('n-rows').addEventListener('focusin', function () { requestAnimationFrame(revealRows); });
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', revealRows);
+  function appendRow(r) {
       var tr = document.createElement('tr'); tr.className = 'item';
       tr.innerHTML =
-        '<td class="name"><input data-k="name" placeholder="Назва" autocomplete="off"></td>' +
         '<td class="art" data-lab="Артикул"><input data-k="art" inputmode="numeric" maxlength="7" pattern="[0-9]*" placeholder="Артикул" autocomplete="off"></td>' +
+        '<td class="name"><input data-k="name" placeholder="Назва" autocomplete="off"></td>' +
         '<td class="f1" data-lab="Норма, хв/100 шт"><input data-k="norm" inputmode="decimal" placeholder="Норма"></td>' +
-        '<td class="f2" data-lab="Кількість, шт"><input data-k="qty" inputmode="numeric" maxlength="4" pattern="[0-9]*" placeholder="Шт"></td>' +
+        '<td class="f2" data-lab="Кількість, шт"><input data-k="qty" inputmode="numeric" pattern="[0-9]*" placeholder="Шт"></td>' +
         '<td class="del"><button class="x" type="button" aria-label="Видалити рядок">✕</button></td>' +
-        '<td class="sg"><div class="sugg"></div></td>' +
         '<td class="calc"><span class="calc-line"><span data-c="ph"></span></span></td>';
-      var sugg = tr.querySelector('.sugg');
-      function showSugg(src) {
-        sugg.innerHTML = '';
-        var keys = Object.keys(lib).filter(function (k) {
-          if (src === 'name') { var q = String(r.name || '').toLowerCase().trim(); return !q || String(lib[k].name || '').trim().toLowerCase().startsWith(q); }
-          return k.indexOf(r.art) === 0;
-        }).sort(function (a, b) { return (lib[b].t || 0) - (lib[a].t || 0); }).slice(0, LIBMAX);
-        if (!keys.length) return;
-        var cap = document.createElement('div'); cap.className = 'cap'; cap.textContent = 'Додати зі збереженого:';
-        sugg.appendChild(cap);
-        keys.forEach(function (k) {
-          var it = lib[k], chip = document.createElement('div'); chip.className = 'chip';
-          var t = document.createElement('span'); t.className = 't';
-          t.textContent = it.name || '';
-          var a = document.createElement('span'); a.className = 'sa'; a.textContent = k;
-          var n = document.createElement('span'); n.className = 'sn'; n.textContent = it.norm || '';
-          var d = document.createElement('span'); d.className = 'd'; d.textContent = '✕'; d.title = 'Видалити зі збереженого';
-          chip.appendChild(t); chip.appendChild(a); chip.appendChild(n); chip.appendChild(d); sugg.appendChild(chip);
-          chip.addEventListener('pointerdown', function (e) {
-            e.preventDefault();
-            if (e.target === d) {
-              if (confirm('Видалити ' + k + ' зі збереженого?')) { delete lib[k]; saveLib(); showSugg(src); }
-              return;
-            }
-            r.art = k; r.name = it.name || ''; r.norm = it.norm || '';
-            tr.querySelector('[data-k="art"]').value = r.art;
-            tr.querySelector('[data-k="name"]').value = r.name;
-            tr.querySelector('[data-k="norm"]').value = r.norm;
-            sugg.innerHTML = ''; update();
-            tr.querySelector('[data-k="qty"]').focus();   // далі вводимо кількість
-          });
-        });
-      }
       ['name', 'art', 'norm', 'qty'].forEach(function (k) {
         var inp = tr.querySelector('[data-k="' + k + '"]');
         inp.value = r[k];
@@ -11126,35 +11166,23 @@ if (instantStart) instantStart.remove();
         mark();
         inp.addEventListener('input', function () {
           if (k === 'art') inp.value = inp.value.replace(/\D/g, '').slice(0, 7);   // артикул — рівно 7 цифр
-          if (k === 'qty') inp.value = inp.value.replace(/\D/g, '').slice(0, 4);   // кількість — не більше 4 цифр
+          if (k === 'qty') inp.value = inp.value.replace(/\D/g, '');
           mark();
           r[k] = inp.value;
-          if (k === 'art' && inp.value.length === 7 && lib[inp.value]) {   // повний артикул з архіву — заповнити порожні поля рядка
-            var it = lib[inp.value];
-            if (!r.name) { r.name = it.name || ''; tr.querySelector('[data-k="name"]').value = r.name; }
-            if (!r.norm) { r.norm = it.norm || ''; tr.querySelector('[data-k="norm"]').value = r.norm; }
-          }
-          upsertLib(r); update();
-          if (k === 'art' || k === 'name') showSugg(k);
+          maintainTail(r, tr); upsertLib(r); update();
         });
       });
-      var hideT = null;
-      ['art', 'name'].forEach(function (k) {
-        var el = tr.querySelector('[data-k="' + k + '"]');
-        el.addEventListener('focus', function () { clearTimeout(hideT); showSugg(k); });
-        el.addEventListener('blur', function () { hideT = setTimeout(function () { sugg.innerHTML = ''; }, 150); });
-      });
       tr.querySelector('.x').addEventListener('click', function () {
-        state.rows.splice(i, 1); if (!state.rows.length) state.rows.push({ name: '', art: '', norm: '', qty: '' });
+        state.rows.splice(state.rows.indexOf(r), 1);
         renderRows(); update();
       });
-      tb.appendChild(tr);
-    });
+      tr.prepend(tr.querySelector('.del'));
+      $('n-rows').appendChild(tr);
   }
 
   function renderDown() {
-    while (state.down.length < 5) state.down.push({ name: '', min: '' });
-    state.down.length = 5;
+    while (state.down.length < 4) state.down.push({ name: '', min: '' });
+    state.down = state.down.filter(function (d, i) { return i < 4 || d.min; });
     var box = $('n-down'); box.innerHTML = '';
     state.down.forEach(function (d) {
       var inp = document.createElement('input');
@@ -11168,14 +11196,19 @@ if (instantStart) instantStart.remove();
     var shift = num(state.shift), downtime = 0, normMin = 0;
     state.down.forEach(function (d) { downtime += num(d.min); });
 
+    var normChars = 1, qtyChars = 1;
     var trs = $('n-rows').children;
     state.rows.forEach(function (r, i) {
+      normChars = Math.max(normChars, String(r.norm).length);
+      qtyChars = Math.max(qtyChars, String(r.qty).length);
       var norm = num(r.norm), qty = num(r.qty);
       var nm = norm * qty / 100;                 // нормо-хвилини рядка
       normMin += nm;
       trs[i].querySelector('[data-c="ph"]').textContent = norm > 0 ? 'шт/год: ' + fmt(6000 / norm) + ' · 1 шт: ' + fmt(norm / 100, 3) + ' хв' : '';
     });
 
+    $('norma').style.setProperty('--norm-width', (90 + 3 * (Math.min(6, normChars) - 1)) + 'px');
+    $('norma').style.setProperty('--qty-width', (72 + 3 * (Math.min(6, qtyChars) - 1)) + 'px');
     var prod = Math.max(0, shift - downtime);
     var pct = prod > 0 ? normMin / prod * 100 : 0;
     var liveBase = Math.max(0, elapsedMinutes() - downtime);
@@ -11251,29 +11284,50 @@ if (instantStart) instantStart.remove();
     savedBox.innerHTML = '';
     var keys = Object.keys(lib).sort(function (a, b) { return (lib[b].t || 0) - (lib[a].t || 0); });
     if (!keys.length) { var e = document.createElement('div'); e.className = 'cap'; e.textContent = 'Збережених артикулів поки немає'; savedBox.appendChild(e); return; }
+    var head = document.createElement('div');
+    head.className = 'saved-head';
+    head.innerHTML = '<span></span><span>Артикул</span><span>Назва</span><span>Норма</span>';
+    savedBox.appendChild(head);
     keys.forEach(function (k) {
-      var it = lib[k], chip = document.createElement('div'); chip.className = 'chip';
-      chip.innerHTML = '<span class="t"></span>';
-      chip.firstChild.textContent = libLabel(k, it);
-      chip.addEventListener('pointerdown', function (e) {
-        e.preventDefault();
-        var row = null;
-        state.rows.some(function (r) { if (!r.art && !r.name && !r.norm) { row = r; return true; } });
-        if (!row) { row = { name: '', art: '', norm: '', qty: '' }; state.rows.push(row); }
+      var it = lib[k], chip = document.createElement('button');
+      chip.className = 'saved-pick';
+      [k, it.name, it.norm].forEach(function (value) {
+        var cell = document.createElement('span');
+        cell.textContent = value || '—';
+        chip.appendChild(cell);
+      });
+      chip.setAttribute('type', 'button');
+      chip.addEventListener('click', function () {
+        var row = state.rows[state.rows.length - 1];
         row.art = k; row.name = it.name || ''; row.norm = it.norm || '';
         lib[k].t = Date.now(); saveLib();
         renderRows(); update();
       });
-      savedBox.appendChild(chip);
+      var entry = document.createElement('div');
+      entry.className = 'saved-entry';
+      var remove = document.createElement('button');
+      remove.type = 'button';
+      remove.textContent = '×';
+      remove.setAttribute('aria-label', 'Видалити ' + k + ' зі збережених');
+      remove.addEventListener('click', function () {
+        if (confirm('Видалити ' + k + ' зі збережених?')) {
+          delete lib[k]; saveLib(); renderSaved();
+        }
+      });
+      entry.append(remove, chip);
+      savedBox.appendChild(entry);
     });
   }
   $('n-saved').addEventListener('click', function () {
     var show = savedBox.hidden;
     savedBox.hidden = !show;
     $('n-saved').textContent = show ? 'Збережені ▴' : 'Збережені ▾';
-    if (show) renderSaved();
+    $('n-saved').setAttribute('aria-expanded', String(show));
+    if (show) {
+      renderSaved();
+      $('n-saved').scrollIntoView({block:'center'});
+    }
   });
-  $('n-add').addEventListener('click', function () { state.rows.push({ name: '', art: '', norm: '', qty: '' }); renderRows(); update(); });
   $('n-clear-qty').addEventListener('click', function () {
     state.rows.forEach(function (r) { r.qty = ''; });
     state.down.forEach(function (d) { d.min = ''; });
@@ -11299,7 +11353,7 @@ if (instantStart) instantStart.remove();
     var cfg = $('n-cfg');
     if (cfg.open && !cfg.contains(e.target)) cfg.open = false;
     if (!savedBox.hidden && !savedBox.contains(e.target) && e.target !== $('n-saved')) {
-      savedBox.hidden = true; $('n-saved').textContent = 'Збережені ▾';
+      savedBox.hidden = true; $('n-saved').setAttribute('aria-expanded', 'false'); $('n-saved').textContent = 'Збережені ▾';
     }
   });
   setInterval(update, 60000);
