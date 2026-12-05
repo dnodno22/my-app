@@ -2189,7 +2189,7 @@ html.theme-dark #norma #n-saved-list {
 html.norma-home #instant-start {display:none}
 #norma-overlay .nrm-bar {display:flex;align-items:center;justify-content:space-between}
 #norma-overlay #norma-home {width:auto;flex:none;padding:3px 7px;line-height:1.05}
-#wl-history #wl-search-home[aria-pressed="true"], #norma-overlay #norma-home[aria-pressed="true"] {background:#deefe3;color:#165530;border-color:#68a87a}
+html:not(.norma-home) #wl-search-home, html.norma-home #norma-home {display:none}
 button.wl-restore-row {width:100%;text-align:left;background:transparent;color:inherit;font:inherit;border:0;cursor:pointer}
 .wl-restore-row .restore-action {margin-left:auto;color:#3978b8}
 </style>
@@ -3376,7 +3376,7 @@ if (normaOverlay) {
         showHomeChoice(norma);
     }
     showHomeChoice(homeClass.contains('norma-home'));
-    homeButton.addEventListener('click', () => setHomeChoice(!homeClass.contains('norma-home')));
+    homeButton.addEventListener('click', () => setHomeChoice(true));
     searchHome.addEventListener('click', () => setHomeChoice(false));
     if (homeClass.contains('norma-home')) openNorma();
     /* Курсор (блимаюча риска) — у кінці тексту при вході в поле: можна одразу стирати або дописувати.
