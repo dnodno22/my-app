@@ -11160,8 +11160,12 @@ if (instantStart) instantStart.remove();
   function elapsedMinutes() {
     var startMin = toMin(state.start, '06:30');
     var now = new Date(), raw = now.getHours() * 60 + now.getMinutes() - startMin;
-    if (raw < 0) raw += 1440;              // зміна через північ
     var shift = num(state.shift), total = shift + LUNCH + 2 * BREAK;
+    if (raw < 0) {
+      var sinceYesterday = raw + 1440;
+      if (sinceYesterday > total) return 0;
+      raw = sinceYesterday;
+    }
     var lo = toMin(state.lunchAt, '11:00') - startMin; if (lo < 0) lo += 1440;
     var worked = raw;
     [[120, BREAK], [total - 120, BREAK], [lo, LUNCH]].forEach(function (x) {
