@@ -2994,16 +2994,24 @@ function parseTests(text) {
     const rows = parseCsvRows(text).map(r => [
         String(r[0] || '').trim(), String(r[1] || '').trim(), String(r[2] || '').trim()
     ]);
+    // Аркуш із трьома відповідями: тема, питання, три варіанти.
+    const filled = rows.filter(row => row.some(Boolean));
+    const single = row => row[0] && !row[1] && !row[2];
+    const triples = filled.length > 0 && filled.length % 5 === 0 &&
+        filled.every((row, index) => index % 5 > 1 ? !!row[0] : single(row));
+    if (triples) rows.splice(0, rows.length, ...filled);
+    const isHeading = index => triples ? index % 5 === 0 :
+        single(rows[index]) && /^(?:тест|назва тесту|тема\s*[:—–-])/iu.test(rows[index][0]);
     const out = [];
     let i = 0;
     while (i < rows.length) {
         const [a, b, c] = rows[i];
-        if (a && !b && !c && /^(тест|назва тесту)/i.test(a) && i + 1 < rows.length) {
-            const sec = a;
+        if (isHeading(i) && i + 1 < rows.length) {
+            const sec = testsThemeName(a);
             const q = rows[i + 1][0];
             let j = i + 2;
             const answers = [];
-            while (j < rows.length && !(rows[j][0] && !rows[j][1] && !rows[j][2] && /^(тест|назва тесту)/i.test(rows[j][0]))) {
+            while (j < rows.length && !isHeading(j)) {
                 const [t, ok, how] = rows[j];
                 if (t) {
                     const h = how.toLowerCase();
@@ -3036,7 +3044,7 @@ function testsQHtml(i) {
     const chosen = testsAnswered[t.q];
     const done = chosen !== undefined;
     const oks = t.answers.filter(a => a.ok);
-    let h = `<div class="tq" data-q="${i}">${/^назва тесту/i.test(t.sec) ? '' : `<div class="tq-sec">${escapeHtml(t.sec)}</div>`}<div class="tq-q">${escapeHtml(t.q)}</div>`;
+    let h = `<div class="tq" data-q="${i}">${!t.sec ? '' : `<div class="tq-sec">${escapeHtml(t.sec)}</div>`}<div class="tq-q">${escapeHtml(t.q)}</div>`;
     (testsOptionOrders.get(i) || t.answers.map((_, k) => k)).forEach(k => {
         const a = t.answers[k];
         let cls = '';
@@ -3065,7 +3073,7 @@ function testsKeyOrder() {
 function testsKeyHtml(i) {
     const t = testsData[i];
     const oks = t.answers.filter(a => a.ok);
-    let h = `<div class="tq" data-q="${i}">${/^назва тесту/i.test(t.sec) ? '' : `<div class="tq-sec">${escapeHtml(t.sec)}</div>`}<div class="tq-q">${escapeHtml(t.q)}</div>`;
+    let h = `<div class="tq" data-q="${i}">${!t.sec ? '' : `<div class="tq-sec">${escapeHtml(t.sec)}</div>`}<div class="tq-q">${escapeHtml(t.q)}</div>`;
     if (!oks.length) {
         t.answers.forEach(a => { h += `<div class="tq-a">${escapeHtml(a.t)}</div>`; });
         h += `<div class="tq-fb none">У системі відповіді немає</div>`;
@@ -3087,21 +3095,26 @@ function testsState(t) {
     return t.answers[c] && t.answers[c].ok ? 'good' : 'bad';
 }
 let testsCurPos = 0, testsCurN = 0;
-function testsTheme(t) {
-    return /^назва тесту/i.test(t.sec) ? '__none' : t.sec;
+function testsThemeName(title) {
+    const text = title.trim().replace(/\s+/g, ' ');
+    if (/^назва тесту (?:не видима|невідома|відсутня)/iu.test(text)) return '';
+    const label = text.replace(/^(?:назва тесту|тема|тест)(?:\s*[:—–-]\s*|\s+(?=[«"]))/iu, '');
+    const quoted = label.match(/^(?:«(.*)»|"(.*)")$/u);
+    return (quoted ? quoted[1] ?? quoted[2] : label).trim();
 }
-function testsThemeLabel(k) {
-    if (k === '__none') return 'Без назви';
-    const m = k.match(/«(.+)»/);
-    return m ? m[1] : k;
+function testsTopicKey(t) {
+    return 'topic:' + t.sec.toLocaleLowerCase('uk');
 }
-function testsIsStandard(t) {
-    return /[A-Za-z]/.test(t.q) || t.answers.some(a => /[A-Za-z]/.test(a.t));
+const standardsTopic = 'topic:стандарти';
+function testsIsStandard(test) {
+    const latinWord = /[A-Za-z]{2}/;
+    return testsTopicKey(test) === standardsTopic || latinWord.test(test.q) ||
+        test.answers.some(answer => latinWord.test(answer.t));
 }
 function testsIdx() {
     const out = [];
     testsData.forEach((t, i) => {
-        if (testsFilter === "__standards" ? !testsIsStandard(t) : testsFilter && testsTheme(t) !== testsFilter) return;
+        if (testsFilter === standardsTopic ? !testsIsStandard(t) : testsFilter && testsTopicKey(t) !== testsFilter) return;
         if (testsStatus && testsMode !== 'key' && testsState(t) !== testsStatus) return;
         out.push(i);
     });
@@ -3110,14 +3123,18 @@ function testsIdx() {
     return testsRandomOrder.filter(i => allowed.has(i));
 }
 function testsFiltersHtml() {
-    const cnt = new Map();
-    testsData.forEach(t => cnt.set(testsTheme(t), (cnt.get(testsTheme(t)) || 0) + 1));
-    const keys = [...cnt.keys()].sort((x, y) => (x === '__none') - (y === '__none'));
+    const topics = new Map([[standardsTopic, {label:'Стандарти', count:testsData.filter(testsIsStandard).length}]]);
+    for (const test of testsData) {
+        const key = testsTopicKey(test);
+        if (key === standardsTopic) continue;
+        if (!topics.has(key)) topics.set(key, {label:test.sec || 'Без назви', count:0});
+        topics.get(key).count++;
+    }
     let h = `<button type="button" class="ts-chip${testsFilter ? '' : ' on'}" data-tfilter="">Усі · ${testsData.length}</button>`;
-    h += `<button type="button" class="ts-chip${testsFilter === '__standards' ? ' on' : ''}" data-tfilter="__standards">Стандарти · ${testsData.filter(testsIsStandard).length}</button>`;
-    keys.forEach(k => {
-        h += `<button type="button" class="ts-chip${testsFilter === k ? ' on' : ''}" data-tfilter="${escapeHtml(k)}">${escapeHtml(testsThemeLabel(k))} · ${cnt.get(k)}</button>`;
-    });
+    for (const [key, topic] of topics) {
+        const attr = escapeHtml(key).replace(/"/g, '&quot;');
+        h += `<button type="button" class="ts-chip${testsFilter === key ? ' on' : ''}" data-tfilter="${attr}">${escapeHtml(topic.label)} · ${topic.count}</button>`;
+    }
     if (testsMode === 'key') {
         const n = testsData.filter(t => !t.answers.some(a => a.ok)).length;
         h += `<button type="button" class="ts-chip${testsNoAns ? ' on' : ''}" data-tnoans="1">Без відповіді · ${n}</button>`;
@@ -3196,6 +3213,7 @@ function fetchTests() {
             if (old === t && testsData.length) return;
             try { localStorage.setItem(TESTS_CACHE_KEY, t); } catch (_) {}
             testsData = parseTests(t);
+            if (testsFilter && testsFilter !== standardsTopic && !testsData.some(test => testsTopicKey(test) === testsFilter)) testsFilter = '';
             testsRandomize();
             if (testsOverlay.classList.contains('open')) renderTests();
         })
