@@ -2065,7 +2065,11 @@ html.theme-dark #gs-color-panel { background:#17191e; color:#f5f6f7; }
 #gs-edit-modal .gs-fields input, #gs-edit-modal .gs-fields select { padding-inline:0; letter-spacing:-.65px; }
 #gs-color-preview { display:grid; gap:3px; margin-top:4px; width:100%; max-width:180px; }
 #gs-color-preview span { height:5px; border:1px solid #c6cdd6; border-radius:2px; }
-#gs-edit-modal .gs-savebar { display:flex; gap:8px; margin-top:12px; }
+#gs-edit-modal .gs-savebar { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:10px; }
+#gs-edit-modal .gs-head > div > span, #gs-edit-modal .gs-note-label { display:block; font-size:12px; }
+#gs-edit-modal .gs-note-label input { display:block; }
+#gs-edit-modal .gs-entry .gs-fields { grid-column:1 / -1; }
+#gs-edit-modal .gs-notes { min-width:0; }
 #gs-edit-modal .gs-savebar button { flex:1; }
 #gs-address-panel, #gs-name-panel {
     position:fixed; inset:auto 0 0; margin:0 auto; width:100%; max-width:none; max-height:100dvh; box-sizing:border-box;
@@ -11328,24 +11332,23 @@ if (instantStart) instantStart.remove();
 
 <dialog id="gs-edit-modal" aria-label="Редактор матеріалу">
  <div class="gs-panel">
-  <header class="gs-head">
-   <div>
-    <button type="button" class="gs-address-badge" id="gs-edit-title" aria-haspopup="dialog"></button>
-    <div id="gs-color-preview" aria-hidden="true"></div>
-   </div>
-   <div class="gs-address-line">
-    <button type="button" class="gs-address-badge" id="gs-edit-address" aria-haspopup="dialog">Додати адресу</button>
-    <button type="button" id="gs-edit-close" aria-label="Закрити">×</button>
-   </div>
-  </header>
-  <div class="gs-status" id="gs-edit-status" role="status"></div>
-  <button type="button" id="gs-edit-connect">Увійти через Google</button>
-  <button type="button" id="gs-edit-disconnect" hidden>Вийти з Google в додатку</button>
-  <div id="gs-edit-rows"></div>
   <div class="gs-savebar">
+   <button type="button" id="gs-edit-connect">Увійти через Google</button>
+   <button type="button" id="gs-edit-disconnect" hidden>Вийти з Google в додатку</button>
    <button type="button" id="gs-edit-cancel">Закрити</button>
    <button type="button" class="gs-primary" id="gs-edit-save">Зберегти зміни</button>
   </div>
+  <div class="gs-status" id="gs-edit-status" role="status"></div>
+  <header class="gs-head">
+   <div><span>Назва матеріалу</span>
+    <button type="button" class="gs-address-badge" id="gs-edit-title" aria-haspopup="dialog"></button>
+    <div id="gs-color-preview" aria-hidden="true"></div>
+   </div>
+   <div><span>Адреса складу</span>
+    <button type="button" class="gs-address-badge" id="gs-edit-address" aria-haspopup="dialog">Додати адресу</button>
+   </div>
+  </header>
+  <div id="gs-edit-rows"></div>
  </div>
 </dialog>
 <dialog id="gs-name-panel" aria-labelledby="gs-name-title">
@@ -11704,6 +11707,14 @@ if (instantStart) instantStart.remove();
     }
     function commitColors() {
         const value = [...chosenColors].join('/');
+        const row = colorTarget.closest('.gs-entry');
+        if (value !== colorTarget.dataset.value) {
+            const side = /([12])$/.exec(colorTarget.dataset.color)?.[1];
+            const notes = row.querySelectorAll('.gs-wire-note');
+            notes.forEach((note, index) => {
+                if (!note.dataset.edited && (notes.length === 1 || !side || Number(side) === index + 1)) note.value = '';
+            });
+        }
         colorTarget.dataset.value = value;
         colorTarget.textContent = value || '—';
         colorTarget.setAttribute('aria-label', colorTarget.dataset.label + ': ' + (value || 'вибрати колір'));
@@ -11801,7 +11812,18 @@ if (instantStart) instantStart.remove();
                 esc(entry.station || '') + '"' + (canEditStation ? '' : ' data-locked="true" disabled') + '></label>';
             const useColors = wire && entry.sourceGid !== addressGid;
             if (useColors) {
-                selectedFields(row, parseNote(entry.colD));
+                const split = twist && entry.sourceRefs.length === 2;
+                const originals = split ? entry.sourceRefs.map(ref => ref.noteOriginal) : [entry.colD];
+                const parsed = parseNote(entry.colD);
+                if (split) parsed.wires = originals.map(note => parseNote(note).wires[0] || []);
+                row.innerHTML += '<div class="gs-notes">' + originals.map((original, i) => {
+                    const text = parseNote(original).tails.join('; ');
+                    return '<label class="gs-note-label">Примітка' + (split ? ' · провід ' + (i + 1) : '') +
+                        '<input type="text" class="gs-note-value gs-wire-note" value="' + esc(text) + '"></label>';
+                }).join('') + '</div>';
+                selectedFields(row, parsed);
+                row.querySelectorAll('.gs-wire-note').forEach(note =>
+                    note.addEventListener('input', () => { note.dataset.edited = '1'; }));
                 row.dataset.original = JSON.stringify(fieldValues(row));
             } else {
                 row.innerHTML += '<input class="gs-note-value" aria-label="Примітка" value="' + esc(entry.colD) + '">';
@@ -11875,7 +11897,7 @@ if (instantStart) instantStart.remove();
         if (!name || !letters) throw new Error('Не вдалося визначити клітинку таблиці.');
         return "'" + name.replace(/'/g, "''") + "'!" + letters + ref.row;
     }
-    function applyColors(entry, values) {
+    function applyColors(entry, values, notes) {
         const parsed = parseNote(entry.colD);
         if (parsed.wires.length > (twist ? 2 : 1) || parsed.wires.some(parts => parts.length > 2)) {
             throw new Error('Цей запис має більше кольорів, ніж уміщує редактор. Відредагуй примітку в таблиці.');
@@ -11901,9 +11923,9 @@ if (instantStart) instantStart.remove();
                 refs.some(ref => parseNote(ref.noteOriginal).wires.length > 1)) {
                 throw new Error('Рядки цієї скрутки мають спільні або складені примітки. Зміни їх у таблиці.');
             }
-            return refs.map((ref, i) => [segments[i], ...parseNote(ref.noteOriginal).tails].filter(Boolean).join('; '));
+            return refs.map((ref, i) => [segments[i], notes[i]].filter(Boolean).join('; '));
         }
-        return [[...segments, ...parsed.tails].filter(Boolean).join('; ')];
+        return [[...segments, notes[0]].filter(Boolean).join('; ')];
     }
     async function saveAll() {
         if (busy) return;
@@ -11948,10 +11970,31 @@ if (instantStart) instantStart.remove();
                     if (!location) throw new Error('Введи номер станції або назву передмонтажу.');
                     for (const ref of entry.sourceRefs) queue(ref, ref.stationCol, ref.stationOriginal, location);
                 }
-                const note = row.querySelector('.gs-note-value');
+                const notes = [...row.querySelectorAll('.gs-wire-note')];
                 const fields = fieldValues(row);
-                if (note ? note.value === entry.colD : JSON.stringify(fields) === row.dataset.original) continue;
-                const values = note ? [note.value] : applyColors(entry, fields);
+                let values;
+                if (notes.length) {
+                    const colorsChanged = JSON.stringify(fields) !== row.dataset.original;
+                    if (!colorsChanged && notes.every(note => note.value === note.defaultValue)) continue;
+                    if (colorsChanged) {
+                        values = applyColors(entry, fields, notes.map(note => note.value.trim()));
+                    } else {
+                        const originals = notes.length > 1 ? entry.sourceRefs.map(ref => ref.noteOriginal) : [entry.colD];
+                        values = notes.map((note, i) => {
+                            if (note.value === note.defaultValue) return originals[i];
+                            const codes = originals[i].split(';').map(part => {
+                                const text = part.trim();
+                                const tail = parseNote(text).tails[0];
+                                return tail ? text.slice(0, text.length - tail.length).trim() : text;
+                            });
+                            return [...codes, note.value.trim()].filter(Boolean).join('; ');
+                        });
+                    }
+                } else {
+                    const note = row.querySelector('.gs-note-value');
+                    if (note.value === entry.colD) continue;
+                    values = [note.value];
+                }
                 entry.sourceRefs.forEach((ref, i) => queue(ref, ref.noteCol, ref.noteOriginal, values[i] ?? values[0]));
                 changedNotes.push({entry, row, values, fields});
             }
@@ -11999,7 +12042,6 @@ if (instantStart) instantStart.remove();
             dialog.addEventListener(name, event => event.stopPropagation());
         }
     }
-    byId('gs-edit-close').addEventListener('click', close);
     byId('gs-edit-cancel').addEventListener('click', close);
     window.openSheetMaterialEditor = (name, found, all, preferredAddress) => {
         if (busy) return;
