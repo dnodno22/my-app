@@ -46,8 +46,7 @@ body.native-swipe #pages-viewport {
     touch-action: pan-x pan-y;
 }
 body.native-swipe #pages-viewport::-webkit-scrollbar { display: none; }
-body.native-swipe #pages-viewport.native-lock,
-body.native-swipe.mode-public #pages-viewport {
+body.native-swipe #pages-viewport.native-lock {
     overflow-x: hidden;
     touch-action: pan-y;
 }
@@ -1385,26 +1384,9 @@ tr:nth-child(even) td {
 @keyframes instantFade { from { opacity:.98; } to { opacity:1; } }
 
 /* ==================== РЕЖИМИ: ПУБЛІЧНИЙ / АДМІНІСТРАТОР ==================== */
-/* Публічний режим: лише пошук матеріалів. Усе інше приховано. */
-body.mode-public #page-waitlist,
-body.mode-public #page-articles {
-    visibility: hidden;
-}
-body.mode-public #result .select-btn,
-body.mode-public #result .pm-qty-badge,
-body.mode-public #filter-menu [data-interface-expand],
-body.mode-public #filter-menu .interface-choice,
-body.mode-public #qty-bar,
-body.mode-public #pm-qty-panel {
-    display: none !important;
-}
-body.mode-public .mat-pick {
-    pointer-events: none;
-}
-body.mode-public #result .art-r.art-r-fav {
-    border-left: 1px solid #e5e7eb;
-    padding-left: 14px;
-}
+#wl-switch-list {font-size:13px}
+body.mode-public #wl-switch-list,
+body:not(.wl-shared-mode) :is(#gs-favorites-sync,#gs-favorites-disconnect,#gs-favorites-refresh,#gs-favorites-progress) {display:none !important}
 .pw-dialog {
     position: fixed;
     inset: 0;
@@ -1853,7 +1835,6 @@ html.theme-dark #instant-start .instant-input{border:1px solid #2f333b;backgroun
 html.theme-dark #instant-start .instant-key{background:#24272d;color:#e8eaed}
 html.theme-dark #instant-start .instant-key.dim{color:#9aa3b2}
 html.theme-dark #instant-start .instant-note{color:#7d8594}
-html.theme-dark body.mode-public #result .art-r.art-r-fav{border-left:1px solid #2f333b}
 html.theme-dark .pw-box{background:#1a1c21}
 html.theme-dark .pw-title{color:#e8eaed}
 html.theme-dark .pw-input{border:1px solid #2f333b;background:#1c1e23;color:#e8eaed}
@@ -2230,6 +2211,7 @@ try { document.documentElement.classList.toggle('norma-home', localStorage.getIt
             <div id="wl-personal-view">
                 <div class="waitlist-title" id="wl-home-toolbar">
                     <div class="wl-toolbar" id="wl-toolbar">
+                        <button type="button" id="wl-switch-list" class="wl-menu-btn"></button>
                         <button type="button" id="wl-menu-btn" class="wl-menu-btn" aria-label="Меню обраних" aria-expanded="false">≡</button>
                     </div>
                 </div>
@@ -2699,7 +2681,7 @@ function loadInterfaceMode() {
 let interfaceMode = loadInterfaceMode();
 /* ==================== РЕЖИМ ДОСТУПУ ==================== */
 /*
-    Публічний (за замовчуванням): лише пошук матеріалів.
+    Публічний: особисті обрані й перегляд каталогу.
     Адміністратор: усі функції. Режим зберігається в localStorage
     (так само, як "Обрані матеріали"). УВАГА: пароль зберігається в самому
     файлі, тож це обмеження інтерфейсу, а не справжній захист даних.
@@ -2714,6 +2696,10 @@ function loadAccessMode() {
     }
 }
 let adminMode = loadAccessMode();
+let sharedList = adminMode;
+function usingSharedList() { return adminMode && sharedList; }
+function listKey(sharedKey) { return usingSharedList() ? sharedKey : 'personal:' + sharedKey; }
+window.materialAdminActive = () => adminMode;
 function loadSearchFilters() {
     try {
         const saved =
@@ -3723,16 +3709,6 @@ document
         }
         const expandInterfaceButton =
             e.target.closest('[data-interface-expand]');
-        /* Перемикач інтерфейсу — лише для адміністратора */
-        if (
-            !adminMode &&
-            (expandInterfaceButton ||
-                e.target.closest('[data-clean-toggle]') ||
-                e.target.closest('[data-theme-toggle]') ||
-                e.target.closest('[data-interface-mode]'))
-        ) {
-            return;
-        }
         if (e.target.closest('[data-tests-open]')) {
             e.preventDefault();
             e.stopPropagation();
@@ -4350,7 +4326,7 @@ function loadWaitlist() {
     try {
         return JSON.parse(
             localStorage.getItem(
-                CACHE_KEY_WAITLIST
+                listKey(CACHE_KEY_WAITLIST)
             ) || "[]"
         );
     } catch (e) {
@@ -4361,7 +4337,7 @@ const CACHE_KEY_WL_LOG = "waitlistHistory";
 function loadWaitlistLog() {
     try {
         const v = JSON.parse(
-            localStorage.getItem(CACHE_KEY_WL_LOG) || "[]"
+            localStorage.getItem(listKey(CACHE_KEY_WL_LOG)) || "[]"
         );
         return Array.isArray(v) ? v : [];
     } catch (e) {
@@ -4386,7 +4362,7 @@ function pushWaitlistLog(changes, list) {
         }
         return index < 10;
     });
-    localStorage.setItem(CACHE_KEY_WL_LOG, JSON.stringify(kept));
+    localStorage.setItem(listKey(CACHE_KEY_WL_LOG), JSON.stringify(kept));
 }
 function wlLabel(item) {
     let l =
@@ -4452,10 +4428,10 @@ function wlDiffTexts(prev, next) {
 function saveWaitlist(list) {
     const prev = loadWaitlist();
     localStorage.setItem(
-        CACHE_KEY_WAITLIST,
+        listKey(CACHE_KEY_WAITLIST),
         JSON.stringify(list)
     );
-    if (adminMode) window.queuePublicFavorites?.(prev, list);
+    if (usingSharedList()) window.queuePublicFavorites?.(prev, list);
     try {
         pushWaitlistLog(wlDiffTexts(prev, list), list);
     } catch (e) {
@@ -4631,14 +4607,19 @@ function placeWaitlistToolbar() {
 const WL_ARTICLE_LAYOUT_KEY = 'wlArticleLayout';
 let wlCollapsedArticles = new Set();
 let wlArticlePriority = [];
-try {
-    const layout = JSON.parse(localStorage.getItem(WL_ARTICLE_LAYOUT_KEY) || '{}');
-    if (Array.isArray(layout?.collapsed)) wlCollapsedArticles = new Set(layout.collapsed);
-    if (Array.isArray(layout?.priority)) wlArticlePriority = layout.priority;
-} catch (_) {}
+function loadListLayout() {
+    wlCollapsedArticles = new Set();
+    wlArticlePriority = [];
+    try {
+        const layout = JSON.parse(localStorage.getItem(listKey(WL_ARTICLE_LAYOUT_KEY)) || '{}');
+        if (Array.isArray(layout?.collapsed)) wlCollapsedArticles = new Set(layout.collapsed);
+        if (Array.isArray(layout?.priority)) wlArticlePriority = layout.priority;
+    } catch (_) {}
+}
+loadListLayout();
 function saveWaitlistArticleLayout() {
     try {
-        localStorage.setItem(WL_ARTICLE_LAYOUT_KEY, JSON.stringify({
+        localStorage.setItem(listKey(WL_ARTICLE_LAYOUT_KEY), JSON.stringify({
             collapsed: [...wlCollapsedArticles],
             priority: wlArticlePriority
         }));
@@ -5276,7 +5257,7 @@ waitlistBox.addEventListener('click', (e) => {
             const ordered = [...Array.from(groups.values()).flat(), ...rest];
             wlArticlePriority = [];
             saveWaitlist(ordered);
-            if (adminMode) window.queueFavoritesOrder?.(ordered.map(item => item.key));
+            if (usingSharedList()) window.queueFavoritesOrder?.(ordered.map(item => item.key));
         }
         saveWaitlistArticleLayout();
         renderWaitlistPage();
@@ -5426,7 +5407,6 @@ window.refreshSearchAfterSheetEdit = (oldName, newName) => {
 let searchCardKeys = [];
 let searchResultLookup = {};
 resultBox.addEventListener('click', (e) => {
-    if (!adminMode) return;
     const pick =
         e.target.closest('.mat-pick');
     if (pick) {
@@ -8284,6 +8264,7 @@ function pmCancelPress() {
 let pmSkipWaitClick = false;
 const MATERIAL_EDIT_HOLD_MS = 2000;
 function openMaterialEditor(name, preferredAddress = '') {
+    if (!adminMode) { openPasswordDialog(() => openMaterialEditor(name, preferredAddress)); return; }
     let material = String(name || '').trim();
     if (!material || typeof window.openSheetMaterialEditor !== 'function') return;
     let found = searchData.filter(row => String(row.material || '').trim() === material);
@@ -9267,10 +9248,6 @@ function nativePageSettled() {
     let target = Math.round(pagesViewport.scrollLeft / w);
     target = Math.max(0, Math.min(TOTAL_PAGES - 1, target));
     if (target === currentPage) return;
-    if (!adminMode && target !== SEARCH_PAGE_INDEX) {
-        nativeScrollToPage(SEARCH_PAGE_INDEX, false);
-        return;
-    }
     if (target !== SEARCH_PAGE_INDEX) exitQtyMode();
     exitPmQtyMode(false);
     setWaitlistLogOpen(false);
@@ -9316,8 +9293,6 @@ function resetSearchArticleOnExit(target) {
     }
 }
 function goToPage(n) {
-    /* У публічному режимі доступна лише сторінка пошуку */
-    if (!adminMode) n = SEARCH_PAGE_INDEX;
     exitPmQtyMode(false);
     setWaitlistLogOpen(false);
     n =
@@ -9579,12 +9554,6 @@ document.addEventListener(
                     absY
                 ) < PAGE_SWIPE_START_PX
             ) {
-                return;
-            }
-            /* Публічний режим: свайпи між сторінками вимкнено */
-            if (!adminMode) {
-                pageDragging = false;
-                pageSwipeCandidate = false;
                 return;
             }
             if (
@@ -9858,7 +9827,6 @@ document.addEventListener(
         ) {
             return;
         }
-        if (!adminMode) return;
         if (
             e.altKey ||
             e.ctrlKey ||
@@ -9901,7 +9869,7 @@ document.addEventListener(
         ) {
             return;
         }
-        mouseSwipeActive = adminMode;
+        mouseSwipeActive = true;
         mousePullActive = false;
         mousePullArea = null;
         mousePullDy = 0;
@@ -10372,20 +10340,32 @@ function showAccessToast(text) {
 function applyAccessMode() {
     document.body.classList.toggle('mode-public', !adminMode);
     document.body.classList.toggle('mode-admin', adminMode);
-    if (!adminMode) {
-        /* Закриваємо все, що доступне лише адміністратору */
-        exitPmQtyMode(false);
-        exitQtyMode();
-        setFilterPanelOpen(false);
-        setWaitlistLogOpen(false);
-        articlesPageStack = [{ level: 'articles' }];
-        if (currentPage !== SEARCH_PAGE_INDEX) {
-            goToPage(SEARCH_PAGE_INDEX);
-        }
-    }
+    document.body.classList.toggle('wl-shared-mode', usingSharedList());
+    const switcher = document.getElementById('wl-switch-list');
+    switcher.textContent = usingSharedList() ? 'До особистих' : 'До спільних';
 }
+function refreshListView() {
+    exitPmQtyMode(false);
+    exitQtyMode();
+    setWaitlistLogOpen(false);
+    wlHistoryContent.replaceChildren();
+    loadListLayout();
+    for (const state of articlesPageStack) delete state.cachedHtml;
+    applyAccessMode();
+    renderWaitlistPage();
+    if (currentPage === ARTICLES_PAGE_INDEX) renderArticlesPage(true);
+    if (input.value) search();
+    window.refreshSharedWaitlist?.();
+}
+document.getElementById('wl-switch-list').addEventListener('click', event => {
+    event.stopPropagation();
+    if (!adminMode) return;
+    sharedList = !sharedList;
+    refreshListView();
+});
 function setAccessMode(admin) {
     adminMode = !!admin;
+    sharedList = adminMode;
     try {
         if (adminMode) {
             localStorage.setItem(ACCESS_MODE_KEY, 'admin');
@@ -10395,16 +10375,21 @@ function setAccessMode(admin) {
     } catch (e) {
         /* Режим діє в цій сесії, навіть якщо сховище недоступне */
     }
-    applyAccessMode();
-    if (adminMode) window.refreshSharedWaitlist?.();
+    if (!adminMode) {
+        for (const dialog of document.querySelectorAll('#gs-color-panel[open],#gs-address-panel[open],#gs-name-panel[open],#gs-edit-modal[open]')) dialog.close();
+    }
+    refreshListView();
 }
-function openPasswordDialog() {
+let afterPassword = null;
+function openPasswordDialog(onUnlock = null) {
+    afterPassword = onUnlock;
     pwInput.value = '';
     pwError.textContent = '';
     pwDialog.classList.remove('hidden');
     setTimeout(() => pwInput.focus(), 60);
 }
 function closePasswordDialog() {
+    afterPassword = null;
     pwDialog.classList.add('hidden');
     pwInput.blur();
     pwInput.value = '';
@@ -10412,9 +10397,11 @@ function closePasswordDialog() {
 }
 function submitPassword() {
     if (pwInput.value === ADMIN_PASSWORD) {
+        const onUnlock = afterPassword;
         closePasswordDialog();
         setAccessMode(true);
         showAccessToast('Режим адміністратора');
+        onUnlock?.();
     } else {
         pwError.textContent = 'Невірний пароль';
         pwInput.value = '';
@@ -10520,7 +10507,7 @@ if ('serviceWorker' in navigator) {
     });
     if (navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage('hello');
 }
-/* Звичайні обрані використовують локальну копію спільного списку. */
+/* Синхронізація спільних обраних з аркушем «паблік». */
 function initializeSharedFavorites() {
     const progress = document.getElementById('gs-favorites-progress');
     const sync = document.getElementById('gs-favorites-sync');
@@ -10700,6 +10687,7 @@ function initializeSharedFavorites() {
         return items;
     }
     function renderCache(items) {
+        if (!usingSharedList()) return;
         const visible = new Map(items);
         if (!imported) {
             for (const item of loadWaitlist()) {
@@ -10720,12 +10708,12 @@ function initializeSharedFavorites() {
         if (currentPage === SEARCH_PAGE_INDEX && input.value && !qtyMode && !pmQtyMode) search();
     }
     async function refreshList() {
-        if (loading || saving || !adminMode || pmQtyMode || qtyMode) return;
+        if (loading || saving || !usingSharedList() || pmQtyMode || qtyMode) return;
         loading = true;
         try {
             const access = window.sheetFavoritesAccess;
             const data = access?.ready() ? await readSigned(access) : await publicRows();
-            if (saving || pmQtyMode || qtyMode || !adminMode) return;
+            if (saving || pmQtyMode || qtyMode || !usingSharedList()) return;
             if (data.foreign && !data.hasHeader && !data.legacy.size) {
                 throw new Error('Не вдалося розпізнати список на аркуші «паблік».');
             }
@@ -10868,7 +10856,7 @@ function initializeSharedFavorites() {
         await access.api(':batchUpdate', {method:'POST', body:JSON.stringify({requests})});
     }
     function stageLocalImport() {
-        if (imported || staged) return;
+        if (!usingSharedList() || imported || staged) return;
         const queued = new Set(pending.map(event => event.key));
         for (const item of loadWaitlist()) {
             if (!queued.has(item.key)) pending.push(newEvent('seed', item.key, item));
@@ -10879,7 +10867,7 @@ function initializeSharedFavorites() {
     }
     async function sendPending(force = false) {
         const access = window.sheetFavoritesAccess;
-        if (saving || loading || !adminMode || !access?.ready()) return;
+        if (saving || loading || !usingSharedList() || !access?.ready()) return;
         stageLocalImport();
         if (!pending.length && imported && !force) return;
         saving = true;
@@ -10890,6 +10878,7 @@ function initializeSharedFavorites() {
             do {
                 const batch = pending.slice();
                 const data = await readSigned(access);
+                if (!usingSharedList()) return;
                 if (data.foreign && (!data.hasHeader || data.hasLegacy)) throw new Error('У колонках A:I аркуша «паблік» є сторонні дані.');
                 const source = batch.length || data.legacy.size ? catalogRows() : [];
                 mergeLegacy(data, source);
@@ -10907,7 +10896,7 @@ function initializeSharedFavorites() {
                 pending = pending.filter(event => !handled.has(event.id));
                 remember();
                 if (!pmQtyMode && !qtyMode) renderCache(itemsFromRows(data.rows));
-            } while (pending.length && adminMode);
+            } while (pending.length && usingSharedList());
             progress.textContent = 'Обрані синхронізовано.';
         } catch (error) {
             progress.textContent = error.message;
@@ -10918,11 +10907,13 @@ function initializeSharedFavorites() {
         }
     }
     window.queueFavoritesOrder = keys => {
+        if (!usingSharedList()) return;
         pending.push({id:crypto.randomUUID(), action:'order', key:'', keys});
         remember(); updateControls(); sendPending();
     };
     window.flushPublicFavorites = () => sendPending();
     window.queuePublicFavorites = (previous, next) => {
+        if (!usingSharedList()) return;
         const before = new Map(previous.map(item => [item.key, item]));
         const after = new Map(next.map(item => [item.key, item]));
         for (const [key, item] of after) {
@@ -10937,6 +10928,7 @@ function initializeSharedFavorites() {
     };
     function resumeSync() {
         updateControls();
+        if (!usingSharedList()) return;
         if (pending.length || !imported) sendPending();
         refreshList();
     }
@@ -11853,6 +11845,9 @@ if (instantStart) instantStart.remove();
     }
 
     async function api(path = '', options = {}) {
+        if (!window.materialAdminActive?.() && path !== '?fields=sheets.properties(sheetId,title)') {
+            throw new Error('Потрібен режим адміністратора.');
+        }
         if (!tokenValid()) {
             clearSession();
             throw new Error('Увійди через Google, щоб зберегти зміни.');
@@ -11946,7 +11941,7 @@ if (instantStart) instantStart.remove();
         return [[...segments, notes[0]].filter(Boolean).join('; ')];
     }
     async function saveAll() {
-        if (busy) return;
+        if (busy || !window.materialAdminActive?.()) return;
         if (!sessionReady()) {
             updateSessionControls();
             if (preparingSession) {
@@ -12062,7 +12057,7 @@ if (instantStart) instantStart.remove();
     }
     byId('gs-edit-cancel').addEventListener('click', close);
     window.openSheetMaterialEditor = (name, found, all, preferredAddress) => {
-        if (busy) return;
+        if (busy || !window.materialAdminActive?.()) return;
         editorDraft++;
         material = clean(name);
         wire = /^15[237]\d{5}$/.test(material);
