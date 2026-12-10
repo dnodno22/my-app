@@ -1914,15 +1914,15 @@ html.theme-dark #norma .cfg[open] summary { color:#a5b4fc; }
 .wire-color-field { display:inline-block; position:relative; padding:3px 6px 11px; border:1px solid #d1d5db; border-radius:9px; white-space:nowrap; }
 /* Поза пошуком: ширина смужки дорівнює ширині номера, без адреси, кількості та станції. */
 .wire-color-field.wire-inline-color { display:inline-block; position:relative; width:max-content; max-width:none; padding:0 0 8px; border:0; border-radius:0; white-space:nowrap; flex:none; vertical-align:middle; }
-.wire-inline-color > .wire-color-band { height:7px; border-radius:0; }
-.wire-color-band { position:absolute; left:0; right:0; bottom:0; height:7px; border-top:1px solid #9ca3af; border-bottom-left-radius:inherit; border-bottom-right-radius:inherit; background:var(--wire-colors); pointer-events:none; display:block; }
+.wire-inline-color > .wire-color-band { height:7.5px; border-radius:0; }
+.wire-color-band { position:absolute; left:0; right:0; bottom:0; height:7.5px; border-top:1px solid #9ca3af; border-bottom-left-radius:inherit; border-bottom-right-radius:inherit; background:var(--wire-colors); pointer-events:none; display:block; }
 /* 157: кожен провід скрутки має окрему смужку під спільним номером. */
 .wire-color-stack { display:block; position:static; width:auto; margin-top:1px; pointer-events:none; }
-.wire-color-strip { display:block; width:100%; height:7px; border-top:1px solid #9ca3af; background:var(--wire-colors); }
+.wire-color-strip { display:block; width:100%; height:7.5px; border-top:1px solid #9ca3af; background:var(--wire-colors); }
 .wire-color-field.wire-inline-color:has(> .wire-color-stack) { padding-bottom:0; }
 #result .mat-pick.wire-color-field:has(> .wire-color-stack) { padding-bottom:0; }
 #result .mat-pick.wire-color-field > .wire-color-stack { margin:4px -7px 0; }
-#result .mat-pick.wire-color-field > .wire-color-stack > .wire-color-strip { height:5px; }
+#result .mat-pick.wire-color-field > .wire-color-stack > .wire-color-strip { height:5.5px; }
 html.theme-dark .wire-color-field { border-color:#535965; }
 /* Пошук: кольори лише на нижньому краї номера матеріалу.
    Кнопка залишається самостійним елементом, щоб зірочка та кількість не зміщувались. */
@@ -1942,7 +1942,7 @@ html.theme-dark .wire-color-field { border-color:#535965; }
     vertical-align:middle;
 }
 #result .mat-pick.wire-color-field > .wire-color-band {
-    height:5px;
+    height:5.5px;
     bottom:0;
     left:0;
     right:0;
@@ -2045,7 +2045,7 @@ html.theme-dark #gs-color-panel { background:#17191e; color:#f5f6f7; }
 #gs-edit-modal input.gs-note-value { text-align:left; padding-inline:7px; }
 #gs-edit-modal .gs-fields input, #gs-edit-modal .gs-fields select { padding-inline:0; letter-spacing:-.65px; }
 #gs-color-preview { display:grid; gap:3px; margin-top:4px; width:100%; max-width:180px; }
-#gs-color-preview span { height:5px; border:1px solid #c6cdd6; border-radius:2px; }
+#gs-color-preview span { height:5.5px; border:1px solid #c6cdd6; border-radius:2px; }
 #gs-edit-modal .gs-savebar { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:10px; }
 #gs-edit-modal .gs-head > div > span, #gs-edit-modal .gs-note-label { display:block; font-size:12px; }
 #gs-edit-modal .gs-note-label input { display:block; }
@@ -2180,6 +2180,26 @@ button.wl-restore-row {width:100%;text-align:left;background:transparent;color:i
 <script>
 try { document.documentElement.classList.toggle('norma-home', localStorage.getItem('homeScreen') === 'norma'); } catch (_) {}
 </script>
+<style>
+:root { --critical-bg:#ffe5e6; --critical-text:#ae001c; --low-bg:#ffe6a6; --low-text:#814300; }
+html.theme-dark { --critical-bg:#48232a; --critical-text:#ff98a3; --low-bg:#493816; --low-text:#ffd36d; }
+#pm-presets [data-pmp="Критичною"], #pm-qty-display[data-tone="critical"],
+:is([data-pm-edit], [data-spts-key], .result-top, .premontage-item-btn, .list-group-head):has([data-tone="critical"]) {
+    background-color:var(--critical-bg) !important;
+}
+#pm-presets [data-pmp="Критичною"], [data-tone="critical"]:is(.pm-qty-badge,.waitlist-qty,#pm-qty-display) {
+    color:var(--critical-text) !important; font-weight:800;
+}
+#pm-presets [data-pmp="Критичною"].active { box-shadow:inset 0 0 0 2px var(--critical-text); }
+#pm-presets [data-pmp="Мало"], #pm-qty-display[data-tone="low"],
+:is([data-pm-edit], [data-spts-key], .result-top, .premontage-item-btn, .list-group-head):has([data-tone="low"]) {
+    background-color:var(--low-bg) !important;
+}
+#pm-presets [data-pmp="Мало"], [data-tone="low"]:is(.pm-qty-badge,.waitlist-qty,#pm-qty-display) {
+    color:var(--low-text) !important; font-weight:800;
+}
+#pm-presets [data-pmp="Мало"].active { box-shadow:inset 0 0 0 2px var(--low-text); }
+</style>
 </head>
 <body class="mode-public">
 <div id="instant-start" aria-label="Пошук">
@@ -2317,7 +2337,8 @@ try { document.documentElement.classList.toggle('norma-home', localStorage.getIt
         <button type="button" class="btn pm-preset" data-pmp="Відсутній" data-short="Відсут.">Відсутній</button>
         <button type="button" class="btn pm-preset" data-pmp="Замовлено" data-short="Замовл.">Замовлено</button>
         <button type="button" class="btn pm-preset" data-pmp="9999">9999</button>
-        <button type="button" class="btn pm-preset" data-pmp="Доставляється" data-short="Доставл.">Доставляється</button>
+        <button type="button" class="btn pm-preset" data-pmp="Критичною">Критичною</button>
+        <button type="button" class="btn pm-preset" data-pmp="Фізично є">Фізично є</button>
         <button type="button" class="btn pm-preset" data-pmp="Склад">Склад</button>
     </div>
     <textarea id="pm-qty-comment" class="comment-textarea hidden" placeholder="Коментар..."></textarea>
@@ -2370,9 +2391,9 @@ let searchData = [];
 
 /* Візуальні кольори з приміток (colD). Не змінюємо вихідні дані. */
 const WIRE_COLORS = Object.freeze({
-    'БІЛ':'#ffffff','ЧОР':'#171717','ЧЕР':'#dc2626','ЗЕЛ':'#258b43',
-    'СИН':'#2563eb','КОР':'#79502f','ЖОВ':'#facc15','СІР':'#92979f',
-    'ФІОЛ':'#8245c4','ПОМ':'#f08a24','РОЖ':'#e678b5','БЛАК':'#57b8ff'
+    'БІЛ':'#ffffff','ЧОР':'#171717','ЧЕР':'#e40021','ЗЕЛ':'#008638',
+    'СИН':'#064edb','КОР':'#79502f','ЖОВ':'#ffca00','СІР':'#92979f',
+    'ФІОЛ':'#8021cb','ПОМ':'#f36a00','РОЖ':'#ef3896','БЛАК':'#009edb'
 });
 const WIRE_COLOR_WORDS = Object.keys(WIRE_COLORS).sort((a,b)=>b.length-a.length).join('|');
 const WIRE_COLOR_RUN = '(?:'+WIRE_COLOR_WORDS+')(?:\\s*/\\s*(?:'+WIRE_COLOR_WORDS+'))*';
@@ -2536,12 +2557,21 @@ function wireBandGradient(combos) {
                     color=values[Math.min(values.length-1,Math.floor((mid-start)/5*values.length))];
                 }
             }
-            const pos=p=>((i+p/100)*100/n).toFixed(5)+'%';
+            const pos = p => {
+                const percent = ((i + p / 100) * 100 / n).toFixed(5) + '%';
+                for (const {start, values} of markers) {
+                    if (values.length && p > start && p <= start + 5) {
+                        return 'calc(' + percent + ' + ' + ((p - start) / 5 * 0.5) + 'px)';
+                    }
+                }
+                return percent;
+            };
             stops.push(color+' '+pos(a),color+' '+pos(b));
         }
     });
     return 'linear-gradient(to right,'+stops.join(',')+')';
 }
+window.previewWireBand = wireBandGradient;
 function wireBandHtml(material, article='', station='', address='', exactRows=null) {
     if (!isColorWireNumber(material)) return '';
     const rows = exactRows || wireRows(material,article,station,address);
@@ -4482,10 +4512,19 @@ function sptsAttrs(key, kind, station, stations, material, addr) {
         `data-spts-material="${escAttr(material)}" ` +
         `data-spts-addr="${escAttr(addr)}"`;
 }
+function qtyTone(value) {
+    const word = pmSplitQty(value).word;
+    return word === 'Критичною' ? 'critical' : word === 'Мало' ? 'low' : '';
+}
+function showQtyBadge(badge, value) {
+    badge.dataset.tone = qtyTone(value);
+    badge.dataset.full = value;
+    badge.textContent = value;
+}
 function sptsBadge(key) {
     const it = loadWaitlist().find(i => i.key === key);
     return it && it.qty
-        ? `<span class="pm-qty-badge">${escapeHtml(it.qty)}</span>`
+        ? `<span class="pm-qty-badge" data-tone="${qtyTone(it.qty)}">${escapeHtml(it.qty)}</span>`
         : '';
 }
 function sptsCardKey(state, matName, matAddr) {
@@ -4684,7 +4723,7 @@ function renderWaitlistPage() {
                     </span>
                     <div style="display:flex; align-items:center; gap:8px;">
                         ${item.qty
-                            ? `<span class="waitlist-qty waitlist-qty-right">${escapeHtml(item.qty)}</span>`
+                            ? `<span class="waitlist-qty waitlist-qty-right" data-tone="${qtyTone(item.qty)}">${escapeHtml(item.qty)}</span>`
                             : `<span class="result-address-new">${escapeHtml(item.address)}</span>`}
                     </div>
                 </div>
@@ -4943,7 +4982,7 @@ function buildPmGroupHtml(article, items) {
                     <span class="pm-group-right">
                         ${addrHtml}
                         ${item.qty
-                            ? `<span class="waitlist-qty">${escapeHtml(item.qty)}</span>`
+                            ? `<span class="waitlist-qty" data-tone="${qtyTone(item.qty)}">${escapeHtml(item.qty)}</span>`
                             : ''}
                     </span>
                 </div>
@@ -5071,7 +5110,7 @@ function buildPmGroupHtml(article, items) {
                     ${hasStn(li.station) ? escapeHtml(li.station) : ''}
                 </span>
                 <span class="qty-slot wr-slot" style="font-size:16px; font-weight:800; color:#111;">
-                    <span class="wr-name">${wireFieldForItem(escapeHtml(li.material),x.it)}${(!li.kind || li.kind === 'Проводи') ? '' : `<span class="level-head-tail"> ${escapeHtml(li.kind)}</span>`}</span>${x.it.qty ? `<span class="pm-qty-badge">${escapeHtml(x.it.qty)}</span>` : ''}
+                    <span class="wr-name">${wireFieldForItem(escapeHtml(li.material),x.it)}${(!li.kind || li.kind === 'Проводи') ? '' : `<span class="level-head-tail"> ${escapeHtml(li.kind)}</span>`}</span>${x.it.qty ? `<span class="pm-qty-badge" data-tone="${qtyTone(x.it.qty)}">${escapeHtml(x.it.qty)}</span>` : ''}
                 </span>
                 <span class="wire-location">
                     ${escapeHtml(li.address)}
@@ -6778,7 +6817,7 @@ function buildArticlesLevelHtml(
                             <span class="wire-code qty-slot" style="font-size:16px; font-weight:800; color:#111; text-align:left;">
                                 ${escapeHtml(item.shown)}${
                                     sptsSaved && sptsSaved.qty
-                                        ? `<span class="pm-qty-badge">${escapeHtml(sptsSaved.qty)}</span>`
+                                        ? `<span class="pm-qty-badge" data-tone="${qtyTone(sptsSaved.qty)}">${escapeHtml(sptsSaved.qty)}</span>`
                                         : ''
                                 }
                             </span>
@@ -7005,7 +7044,7 @@ function buildArticlesLevelHtml(
                                 : ''
                         }${escapeHtml(label)}${
                             wl && wl.qty
-                                ? `<span class="pm-qty-badge">${escapeHtml(wl.qty)}</span>`
+                                ? `<span class="pm-qty-badge" data-tone="${qtyTone(wl.qty)}">${escapeHtml(wl.qty)}</span>`
                                 : ''
                         }</button>
                 `;
@@ -7268,7 +7307,7 @@ function buildArticlesLevelHtml(
                 );
                 const gBadge =
                     gWl && gWl.qty
-                        ? `<span class="pm-qty-badge">${escapeHtml(gWl.qty)}</span>`
+                        ? `<span class="pm-qty-badge" data-tone="${qtyTone(gWl.qty)}">${escapeHtml(gWl.qty)}</span>`
                         : '';
                 let h = `
                     <div class="list-group-head lg-group">
@@ -7587,6 +7626,8 @@ const PM_PRESETS_GROUP =
     '<button type="button" class="btn pm-preset" data-pmn="100">100</button>' +
     '<button type="button" class="btn pm-preset" data-pmn="200">200</button>' +
     '<button type="button" class="btn pm-preset" data-pmp="Передмонтаж">Передмонтаж</button>' +
+    '<button type="button" class="btn pm-preset" data-pmp="Критичною">Критичною</button>' +
+    '<button type="button" class="btn pm-preset" data-pmp="Фізично є">Фізично є</button>' +
     '<button type="button" class="btn pm-preset" data-pmp="Мало">Мало</button>' +
     '<button type="button" class="btn pm-preset" data-pmp="Відсутній">Відсутній</button>';
 function pmSetPresets(group) {
@@ -7658,7 +7699,7 @@ function pmApplyWaitlistTarget(scroll) {
                 row
             ).appendChild(q);
         }
-        q.textContent = shown;
+        showQtyBadge(q, shown);
     } else if (q) {
         q.remove();
     }
@@ -7720,6 +7761,7 @@ function pmFinalQty() {
 }
 function pmRefreshPanel() {
     pmTitleEl.textContent = pmQtyLabel;
+    pmDisplayEl.dataset.tone = qtyTone(pmQtyValue);
     pmDisplayEl.textContent = pmQtyValue;
     pmPanelEl.querySelectorAll('[data-pmp]').forEach(b => {
         const pt = pmSplitQty(pmQtyValue);
@@ -7760,7 +7802,7 @@ function pmApplySearchTarget(scroll) {
             badge.className = 'pm-qty-badge';
             pick.insertAdjacentElement('afterend', badge);
         }
-        badge.textContent = pmQtyValue;
+        showQtyBadge(badge, pmQtyValue);
     } else if (badge) {
         badge.remove();
     }
@@ -7798,7 +7840,7 @@ function pmRefreshSearchCard(key) {
     if (wl && wl.qty) {
         const badge = document.createElement('span');
         badge.className = 'pm-qty-badge';
-        badge.textContent = wl.qty;
+        showQtyBadge(badge, wl.qty);
         pick.insertAdjacentElement('afterend', badge);
     }
 }
@@ -7871,7 +7913,7 @@ function pmApplySptsTarget(scroll) {
             badge.className = 'pm-qty-badge';
             code.appendChild(badge);
         }
-        if (badge) badge.textContent = pmQtyValue;
+        if (badge) showQtyBadge(badge, pmQtyValue);
     } else if (badge) {
         badge.remove();
     }
@@ -7945,7 +7987,7 @@ function pmApplyGroupTarget(scroll) {
             badge.className = 'pm-qty-badge';
             el.insertAdjacentElement('afterend', badge);
         }
-        badge.textContent = pmQtyValue;
+        showQtyBadge(badge, pmQtyValue);
     } else if (badge) {
         badge.remove();
     }
@@ -8019,7 +8061,7 @@ function pmApplyTarget(scroll) {
             badge.className = 'pm-qty-badge';
             btn.appendChild(badge);
         }
-        badge.textContent = pmQtyValue;
+        showQtyBadge(badge, pmQtyValue);
     } else if (badge) {
         badge.remove();
     }
@@ -8963,7 +9005,7 @@ function search() {
                                     i => i.key === matKey
                                 ) || {}).qty;
                             return wlQ
-                                ? `<span class="pm-qty-badge">${escapeHtml(wlQ)}</span>`
+                                ? `<span class="pm-qty-badge" data-tone="${qtyTone(wlQ)}">${escapeHtml(wlQ)}</span>`
                                 : '';
                         })()
                     }
@@ -11426,9 +11468,9 @@ if (instantStart) instantStart.remove();
     const scope = 'https://www.googleapis.com/auth/spreadsheets';
     const addressGid = '994923423';
     const colors = {
-        БІЛ:'#fff', ЧОР:'#171717', ЧЕР:'#dc2626', ЗЕЛ:'#258b43',
-        СИН:'#2563eb', КОР:'#79502f', ЖОВ:'#facc15', СІР:'#92979f',
-        ФІОЛ:'#8245c4', ПОМ:'#f08a24', РОЖ:'#e678b5', БЛАК:'#57b8ff'
+        БІЛ:'#fff', ЧОР:'#171717', ЧЕР:'#e40021', ЗЕЛ:'#008638',
+        СИН:'#064edb', КОР:'#79502f', ЖОВ:'#ffca00', СІР:'#92979f',
+        ФІОЛ:'#8021cb', ПОМ:'#f36a00', РОЖ:'#ef3896', БЛАК:'#009edb'
     };
     const byId = id => document.getElementById(id);
     const modal = byId('gs-edit-modal'), materialInput = byId('gs-edit-material');
@@ -11791,12 +11833,9 @@ if (instantStart) instantStart.remove();
             const main = colors[values['main' + i]], extra = colors[values['extra' + i]];
             if (!main) continue;
             const strip = document.createElement('span');
-            const ends = [];
-            if (colors[values.a]) ends.push(colors[values.a] + ' 0 10%');
-            ends.push(main + ' ' + (colors[values.a] ? '10%' : '0') + ' ' + (extra ? '70%' : colors[values.b] ? '90%' : '100%'));
-            if (extra) ends.push(extra + ' 70% ' + (colors[values.b] ? '90%' : '100%'));
-            if (colors[values.b]) ends.push(colors[values.b] + ' 90% 100%');
-            strip.style.background = ends.length > 1 ? 'linear-gradient(to right,' + ends.join(',') + ')' : main;
+            const marks = side => values[side].split('/').map(code => colors[code]).filter(Boolean);
+            strip.style.background = window.previewWireBand([{colors:[main, extra].filter(Boolean),
+                marksA:marks('a'), marksB:marks('b')}]);
             preview.append(strip);
         }
     }
