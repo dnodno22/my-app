@@ -2125,6 +2125,16 @@ body.interface-native #filter-menu .filter-empty {display:none}
 html.theme-dark body.interface-native #filter-menu {background:#1a1c21;border-color:#3b414c}
 html.theme-dark body.interface-native #filter-menu .filter-option {background:#24272e;color:#f5f6f7;border-color:#515a68}
 html.theme-dark body.interface-native #filter-menu .filter-menu-heading {background:#2b3038}
+body.interface-native #filter-menu .filter-option.active {
+    border-color:#4338ca;
+    background:#4338ca;
+    color:#fff;
+}
+html.theme-dark body.interface-native #filter-menu .filter-option.active {
+    border-color:#6257e8;
+    background:#5145d4;
+    color:#fff;
+}
 body.interface-native #wl-home-toolbar{position:sticky;top:0;z-index:50;background:#fff;padding:calc(6px + env(safe-area-inset-top)) 0 8px;border-bottom:1px solid #e5e7eb}
 body.interface-native #wl-toolbar{width:100%;display:grid;grid-template-columns:1fr auto auto;gap:6px}
 body.interface-native #wl-toolbar #kb-version{min-height:38px;padding:6px 12px}
@@ -2326,7 +2336,7 @@ const WIRE_COLORS = Object.freeze({
     <div class="page" id="page0">
         <div class="search-header">
             <div class="search-main-line">
-                <input id="input" type="text" inputmode="numeric">
+                <input id="input" type="text" inputmode="numeric" autofocus>
             </div>
         </div>
         <div class="scroll-area">
@@ -2344,7 +2354,6 @@ const WIRE_COLORS = Object.freeze({
                     <button type="button" class="qty-btn qty-ok" data-qty="ok">✓ Додати</button>
                 </div>
             </div>
-            <div id="search-favorite-articles" class="premontage-btn-grid search-favorite-articles" aria-label="Перші два обрані артикули" hidden></div>
             <div id="kb1" class="kb-grid">
                 <button class="btn" data-v="1">1</button>
                 <button class="btn" data-v="2">2</button>
@@ -3032,6 +3041,7 @@ function setInterfaceMode(mode) {
     }
 }
 setInterfaceMode(interfaceMode);
+if (interfaceMode === 'native') input.focus({ preventScroll: true });
 input.addEventListener('input', () => {
     if (!qtyMode) search();
 });
@@ -3830,17 +3840,6 @@ function renderSearchFavoriteArticles() {
     `).join('');
     box.hidden = !firstTwo.length;
 }
-document.getElementById('search-favorite-articles')?.addEventListener('click', event => {
-    const button = event.target.closest('[data-search-favorite-article]');
-    if (!button) return;
-    event.preventDefault();
-    event.stopPropagation();
-    articlesPageStack = [
-        { level: 'actions', article: button.dataset.searchFavoriteArticle, openedFromSearch: true }
-    ];
-    renderArticlesPage(true);
-    goToPage(ARTICLES_PAGE_INDEX);
-});
 function refreshArticleGroups() {
     articleGroups =
         computeArticleGroups();
@@ -9682,9 +9681,14 @@ function goToPage(n) {
     currentPage = n;
     pagesEl.style.transform =
         `translateX(-${n * pageWidthPercent}%)`;
-    nativeScrollToPage(n, true);
+    nativeScrollToPage(n, false);
     syncNativeLock();
     renderMainPage(n);
+    if (n === SEARCH_PAGE_INDEX && interfaceMode === 'native') {
+        input.focus({ preventScroll: true });
+    } else if (n !== SEARCH_PAGE_INDEX && document.activeElement === input) {
+        input.blur();
+    }
 }
 /* ==================== ГОРИЗОНТАЛЬНИЙ СВАЙП ==================== */
 let pageDragStartX = 0;
