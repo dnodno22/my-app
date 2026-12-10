@@ -562,6 +562,12 @@ body.interface-readable .art-readable {
 .comment-save-btn:active {
     background: #372ea8;
 }
+#waitlist-result :is(.result-top,.pm-group-line,.wr-slot) {position:relative}
+#waitlist-result .wl-inline-comment {
+    position:absolute; top:50%; transform:translateY(-50%); width:max-content;
+    white-space:nowrap; font-size:14px; font-weight:400; color:inherit; pointer-events:none;
+}
+#waitlist-result .wl-comment-moved {display:none}
 .waitlist-comment-text {
     margin-top: 12px;
     padding: 10px 12px;
@@ -2181,25 +2187,35 @@ button.wl-restore-row {width:100%;text-align:left;background:transparent;color:i
 try { document.documentElement.classList.toggle('norma-home', localStorage.getItem('homeScreen') === 'norma'); } catch (_) {}
 </script>
 <style>
-:root { --critical-bg:#ffe5e6; --critical-text:#ae001c; --low-bg:#ffe6a6; --low-text:#814300; }
-html.theme-dark { --critical-bg:#48232a; --critical-text:#ff98a3; --low-bg:#493816; --low-text:#ffd36d; }
-#pm-presets [data-pmp="Критичною"], #pm-qty-display[data-tone="critical"],
-:is([data-pm-edit], [data-spts-key], .result-top, .premontage-item-btn, .list-group-head):has([data-tone="critical"]) {
+:root { --critical-bg:#fff2f3; --critical-text:#ae001c; --low-bg:#fff7e6; --low-text:#814300; }
+html.theme-dark { --critical-bg:#312328; --critical-text:#ff98a3; --low-bg:#302b22; --low-text:#ffd36d; }
+#pm-qty-display[data-tone="critical"],
+.result-card:has(> .result-top [data-tone="critical"]),
+:is(.wire-row, .article-row[data-spts-key], .pm-group-item, .premontage-item-btn):has([data-tone="critical"]),
+.list-group-head > .lg-name:has(+ [data-tone="critical"]) {
     background-color:var(--critical-bg) !important;
 }
-#pm-presets [data-pmp="Критичною"], [data-tone="critical"]:is(.pm-qty-badge,.waitlist-qty,#pm-qty-display) {
+[data-tone="critical"]:is(.pm-qty-badge,.waitlist-qty,#pm-qty-display) {
     color:var(--critical-text) !important; font-weight:800;
 }
-#pm-presets [data-pmp="Критичною"].active { box-shadow:inset 0 0 0 2px var(--critical-text); }
-#pm-presets [data-pmp="Мало"], #pm-qty-display[data-tone="low"],
-:is([data-pm-edit], [data-spts-key], .result-top, .premontage-item-btn, .list-group-head):has([data-tone="low"]) {
+#pm-qty-display[data-tone="low"],
+.result-card:has(> .result-top [data-tone="low"]),
+:is(.wire-row, .article-row[data-spts-key], .pm-group-item, .premontage-item-btn):has([data-tone="low"]),
+.list-group-head > .lg-name:has(+ [data-tone="low"]) {
     background-color:var(--low-bg) !important;
 }
-#pm-presets [data-pmp="Мало"], [data-tone="low"]:is(.pm-qty-badge,.waitlist-qty,#pm-qty-display) {
+[data-tone="low"]:is(.pm-qty-badge,.waitlist-qty,#pm-qty-display) {
     color:var(--low-text) !important; font-weight:800;
 }
-#pm-presets [data-pmp="Мало"].active { box-shadow:inset 0 0 0 2px var(--low-text); }
+.article-row[data-spts-key]:has(:is([data-tone="critical"],[data-tone="low"])) {border-radius:12px}
 </style>
+<script>
+const WIRE_COLORS = Object.freeze({
+    'БІЛ':'#ffffff', 'ЧОР':'#000000', 'ЧЕР':'#f00012', 'ЗЕЛ':'#009b09',
+    'СИН':'#0039ef', 'КОР':'#864000', 'ЖОВ':'#ffcf00', 'СІР':'#777777',
+    'ФІОЛ':'#8800e8', 'ПОМ':'#ff6800', 'РОЖ':'#ff0088', 'БЛАК':'#00b5f5'
+});
+</script>
 </head>
 <body class="mode-public">
 <div id="instant-start" aria-label="Пошук">
@@ -2337,7 +2353,7 @@ html.theme-dark { --critical-bg:#48232a; --critical-text:#ff98a3; --low-bg:#4938
         <button type="button" class="btn pm-preset" data-pmp="Відсутній" data-short="Відсут.">Відсутній</button>
         <button type="button" class="btn pm-preset" data-pmp="Замовлено" data-short="Замовл.">Замовлено</button>
         <button type="button" class="btn pm-preset" data-pmp="9999">9999</button>
-        <button type="button" class="btn pm-preset" data-pmp="Критичною">Критичною</button>
+        <button type="button" class="btn pm-preset" data-pmp="Критично">Критично</button>
         <button type="button" class="btn pm-preset" data-pmp="Фізично є">Фізично є</button>
         <button type="button" class="btn pm-preset" data-pmp="Склад">Склад</button>
     </div>
@@ -2390,11 +2406,6 @@ let currentPage = SEARCH_PAGE_INDEX;
 let searchData = [];
 
 /* Візуальні кольори з приміток (colD). Не змінюємо вихідні дані. */
-const WIRE_COLORS = Object.freeze({
-    'БІЛ':'#ffffff','ЧОР':'#171717','ЧЕР':'#e40021','ЗЕЛ':'#008638',
-    'СИН':'#064edb','КОР':'#79502f','ЖОВ':'#ffca00','СІР':'#92979f',
-    'ФІОЛ':'#8021cb','ПОМ':'#f36a00','РОЖ':'#ef3896','БЛАК':'#009edb'
-});
 const WIRE_COLOR_WORDS = Object.keys(WIRE_COLORS).sort((a,b)=>b.length-a.length).join('|');
 const WIRE_COLOR_RUN = '(?:'+WIRE_COLOR_WORDS+')(?:\\s*/\\s*(?:'+WIRE_COLOR_WORDS+'))*';
 const WIRE_NOTE_RE = new RegExp('^('+WIRE_COLOR_RUN+')(?=\\s|$)', 'iu');
@@ -4354,11 +4365,15 @@ const CACHE_KEY_WAITLIST =
     "materialWaitlist";
 function loadWaitlist() {
     try {
-        return JSON.parse(
+        const items = JSON.parse(
             localStorage.getItem(
                 listKey(CACHE_KEY_WAITLIST)
             ) || "[]"
         );
+        for (const item of items) {
+            if (typeof item.qty === 'string') item.qty = item.qty.replace(/^(\d*\s*)Критичною$/u, '$1Критично');
+        }
+        return items;
     } catch (e) {
         return [];
     }
@@ -4514,7 +4529,7 @@ function sptsAttrs(key, kind, station, stations, material, addr) {
 }
 function qtyTone(value) {
     const word = pmSplitQty(value).word;
-    return word === 'Критичною' ? 'critical' : word === 'Мало' ? 'low' : '';
+    return word === 'Критично' ? 'critical' : word === 'Мало' ? 'low' : '';
 }
 function showQtyBadge(badge, value) {
     badge.dataset.tone = qtyTone(value);
@@ -4583,7 +4598,40 @@ function fitRowQty(root) {
         );
     });
 }
+function resetInlineComments() {
+    waitlistBox.querySelectorAll('.wl-inline-comment').forEach(el => el.remove());
+    waitlistBox.querySelectorAll('.wl-comment-moved').forEach(el => el.classList.remove('wl-comment-moved'));
+}
+function placeInlineComments() {
+    for (const comment of waitlistBox.querySelectorAll('.waitlist-comment-text')) {
+        const text = (comment.dataset.full ?? comment.textContent).trim();
+        if (!text || /[\r\n]/.test(text)) continue;
+        const previous = comment.previousElementSibling;
+        const wire = previous?.matches('.wire-row') ? previous.querySelector('.wr-slot') : null;
+        const host = wire || (previous?.matches('.pm-group-line') ? previous :
+            comment.closest('.result-card')?.querySelector(':scope > .result-top'));
+        if (!host || !host.clientWidth) continue;
+        const left = wire ? host.lastElementChild : host.firstElementChild;
+        if (!left) continue;
+        const bounds = host.getBoundingClientRect();
+        const start = left.getBoundingClientRect().right + 6;
+        const end = wire ? bounds.right : host.lastElementChild.getBoundingClientRect().left - 6;
+        if (start >= end) continue;
+        const label = document.createElement('span');
+        label.className = 'wl-inline-comment';
+        label.textContent = text;
+        label.style.left = (start - bounds.left - host.clientLeft) + 'px';
+        host.append(label);
+        if (label.getBoundingClientRect().width > end - start) {
+            label.remove();
+            continue;
+        }
+        comment.classList.add('wl-comment-moved');
+        if (previous?.matches('.waitlist-divider')) previous.classList.add('wl-comment-moved');
+    }
+}
 function fitWaitlistQty() {
+    resetInlineComments();
     fitRowQty(waitlistBox);
     const shortMap = {
         'Відсутній': 'Відсут.',
@@ -4633,6 +4681,17 @@ function fitWaitlistQty() {
         };
         fitQtyText(q, q.dataset.full, over);
     });
+    placeInlineComments();
+}
+let waitlistLayoutWidth = 0;
+if (window.ResizeObserver) {
+    new ResizeObserver(entries => {
+        const width = entries[0].contentRect.width;
+        if (width !== waitlistLayoutWidth) {
+            waitlistLayoutWidth = width;
+            if (width) fitWaitlistQty();
+        }
+    }).observe(waitlistBox);
 }
 function placeWaitlistToolbar() {
     const firstHeader = waitlistBox.querySelector('.pm-group-article');
@@ -7626,7 +7685,7 @@ const PM_PRESETS_GROUP =
     '<button type="button" class="btn pm-preset" data-pmn="100">100</button>' +
     '<button type="button" class="btn pm-preset" data-pmn="200">200</button>' +
     '<button type="button" class="btn pm-preset" data-pmp="Передмонтаж">Передмонтаж</button>' +
-    '<button type="button" class="btn pm-preset" data-pmp="Критичною">Критичною</button>' +
+    '<button type="button" class="btn pm-preset" data-pmp="Критично">Критично</button>' +
     '<button type="button" class="btn pm-preset" data-pmp="Фізично є">Фізично є</button>' +
     '<button type="button" class="btn pm-preset" data-pmp="Мало">Мало</button>' +
     '<button type="button" class="btn pm-preset" data-pmp="Відсутній">Відсутній</button>';
@@ -7703,6 +7762,8 @@ function pmApplyWaitlistTarget(scroll) {
     } else if (q) {
         q.remove();
     }
+    resetInlineComments();
+    placeInlineComments();
     if (scroll) {
         const area = pmWaitlistArea();
         const r = row.getBoundingClientRect();
@@ -7750,6 +7811,7 @@ function pmFitDisplay() {
     );
 }
 function pmJoinQty(num, word) {
+    if (word === 'Критичною') word = 'Критично';
     return num + (num && word ? ' ' : '') + word;
 }
 function pmFinalQty() {
@@ -11467,11 +11529,7 @@ if (instantStart) instantStart.remove();
     const base = 'https://sheets.googleapis.com/v4/spreadsheets/' + spreadsheetId;
     const scope = 'https://www.googleapis.com/auth/spreadsheets';
     const addressGid = '994923423';
-    const colors = {
-        БІЛ:'#fff', ЧОР:'#171717', ЧЕР:'#e40021', ЗЕЛ:'#008638',
-        СИН:'#064edb', КОР:'#79502f', ЖОВ:'#ffca00', СІР:'#92979f',
-        ФІОЛ:'#8021cb', ПОМ:'#f36a00', РОЖ:'#ef3896', БЛАК:'#009edb'
-    };
+    const colors = WIRE_COLORS;
     const byId = id => document.getElementById(id);
     const modal = byId('gs-edit-modal'), materialInput = byId('gs-edit-material');
     const nameButton = byId('gs-edit-title'), namePanel = byId('gs-name-panel');
