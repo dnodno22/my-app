@@ -2086,6 +2086,15 @@ html.theme-dark #gs-address-panel input, html.theme-dark #gs-address-panel selec
 html.theme-dark #gs-name-panel input,
 html.theme-dark #gs-edit-modal button.gs-address-badge { background:#24272e; color:#f5f6f7; border-color:#515a68; }
 
+#search-clear {display:none;border:1px solid #cbd5e1;border-radius:10px;background:#f9fafb;font:700 24px system-ui;min-width:42px}
+body.interface-native #search-clear:not(.hidden){display:block}
+body.interface-native #kb1{display:none}
+body.interface-native #wl-home-toolbar{position:sticky;top:0;z-index:50;background:#fff;padding:calc(6px + env(safe-area-inset-top)) 0 8px;border-bottom:1px solid #e5e7eb}
+body.interface-native #wl-toolbar{width:100%;display:grid;grid-template-columns:1fr auto auto;gap:6px}
+body.interface-native #wl-toolbar #kb-version{min-height:38px;padding:6px 12px}
+body.interface-native .scroll-area{scroll-padding-top:60px}
+html.theme-dark body.interface-native #wl-home-toolbar{background:#121316;border-color:#2f333b}
+html.theme-dark #search-clear{background:#24272e;color:#f5f6f7;border-color:#515a68}
 .search-main-line { display:flex; align-items:stretch; gap:6px; }
 .search-main-line input#input { flex:1; min-width:0; width:auto; }
 .wl-shared-actions button {
@@ -2211,12 +2220,12 @@ html.theme-dark { --critical-bg:#312328; --critical-text:#ff98a3; --low-bg:#302b
 .article-row[data-spts-key]:has(:is([data-tone="critical"],[data-tone="low"])) {border-radius:12px}
 .list-station-box > :is(.wire-row,.pm-group-item):has([data-tone="critical"]) {
     background-color:transparent !important;
-    background-image:linear-gradient(90deg,transparent 0%,var(--critical-bg) 18%,var(--critical-bg) 82%,transparent 100%) !important;
+    background-image:linear-gradient(180deg,transparent 0%,var(--critical-bg) 18%,var(--critical-bg) 82%,transparent 100%) !important;
     border-radius:10px;
 }
 .list-station-box > :is(.wire-row,.pm-group-item):has([data-tone="low"]) {
     background-color:transparent !important;
-    background-image:linear-gradient(90deg,transparent 0%,var(--low-bg) 18%,var(--low-bg) 82%,transparent 100%) !important;
+    background-image:linear-gradient(180deg,transparent 0%,var(--low-bg) 18%,var(--low-bg) 82%,transparent 100%) !important;
     border-radius:10px;
 }
 #pm-presets [data-pmp]{-webkit-touch-callout:none;user-select:none;touch-action:manipulation}
@@ -2282,7 +2291,8 @@ const WIRE_COLORS = Object.freeze({
     <div class="page" id="page0">
         <div class="search-header">
             <div class="search-main-line">
-                <input id="input" readonly>
+                <input id="input" type="text" inputmode="numeric" readonly>
+                <button type="button" id="search-clear" aria-label="Очистити пошук">×</button>
             </div>
         </div>
         <div class="scroll-area">
@@ -2334,6 +2344,7 @@ const WIRE_COLORS = Object.freeze({
                 <button type="button" class="filter-option filter-choice" data-search-filter="materials">Матеріал</button>
                 <button type="button" class="filter-option interface-choice" data-interface-mode="classic">Класичний · v66</button>
                 <button type="button" class="filter-option interface-choice" data-interface-mode="readable">Читабельний · v73</button>
+                <button type="button" class="filter-option interface-choice" data-interface-mode="native">Рідний</button>
                 <button type="button" class="filter-option interface-choice" data-clean-toggle aria-pressed="false">Чистий</button>
                 <button type="button" class="filter-option interface-choice" data-theme-toggle aria-pressed="false">Темна тема</button>
                 <div class="filter-empty" aria-hidden="true"></div>
@@ -2727,7 +2738,8 @@ const CACHE_KEY_INTERFACE_MODE =
     "searchInterfaceMode";
 const INTERFACE_MODE_KEYS = [
     'classic',
-    'readable'
+    'readable',
+    'native'
 ];
 function loadInterfaceMode() {
     try {
@@ -2970,6 +2982,15 @@ function setInterfaceMode(mode) {
         'interface-readable',
         mode === 'readable'
     );
+    document.body.classList.toggle('interface-native', mode === 'native');
+    input.readOnly = mode !== 'native';
+    const versionButton = document.getElementById('kb-version');
+    const toolbar = document.getElementById('wl-toolbar');
+    if (versionButton && toolbar) {
+        if (mode === 'native') toolbar.insertBefore(versionButton, toolbar.firstChild);
+        else document.getElementById('kb1').insertBefore(versionButton, document.querySelector('#kb1 [data-v="0"]'));
+    }
+    document.getElementById('search-clear')?.classList.toggle('hidden', mode !== 'native');
     try {
         localStorage.setItem(
             CACHE_KEY_INTERFACE_MODE,
@@ -2996,6 +3017,20 @@ function setInterfaceMode(mode) {
     }
 }
 setInterfaceMode(interfaceMode);
+input.addEventListener('input', () => {
+    if (interfaceMode === 'native' && !qtyMode) search();
+});
+document.getElementById('search-clear').addEventListener('click', () => {
+    input.value = '';
+    input.focus();
+    if (!qtyMode) search();
+});
+kbVersionEl.addEventListener('click', event => {
+    if (interfaceMode !== 'native') return;
+    event.stopPropagation();
+    goToPage(SEARCH_PAGE_INDEX);
+    setFilterPanelOpen(filterMenu.classList.contains('hidden'));
+});
 /* ---------- Режим «Чистий» ---------- */
 const CLEAN_MODE_KEY = 'cleanMode';
 let cleanMode = false;
@@ -4735,6 +4770,10 @@ if (window.ResizeObserver) {
     }).observe(waitlistBox);
 }
 function placeWaitlistToolbar() {
+    if (interfaceMode === 'native') {
+        waitlistHomeToolbar.append(waitlistToolbar);
+        return;
+    }
     const firstHeader = waitlistBox.querySelector('.pm-group-article');
     if (firstHeader) {
         firstHeader.classList.add('wl-first-article');
@@ -7749,7 +7788,7 @@ function refreshStatusStyles() {
         if (!pref) return '';
         const sel = '[data-tone="' + qtyTone(key) + '"]';
         const fill = /^#[0-9a-f]{6}$/i.test(pref.fill) ?
-            '#pm-qty-display'+sel+',.result-card:has(> .result-top '+sel+'),:is(.article-row[data-spts-key],.premontage-item-btn):has('+sel+'),.list-group-head > .lg-name:has(+ '+sel+') {background-color:'+pref.fill+' !important}.list-station-box > :is(.wire-row,.pm-group-item):has('+sel+') {background-color:transparent !important;background-image:linear-gradient(90deg,transparent 0%,'+pref.fill+' 18%,'+pref.fill+' 82%,transparent 100%) !important;border-radius:10px}.article-row[data-spts-key]:has('+sel+'){border-radius:12px}' : '';
+            '#pm-qty-display'+sel+',.result-card:has(> .result-top '+sel+'),:is(.article-row[data-spts-key],.premontage-item-btn):has('+sel+'),.list-group-head > .lg-name:has(+ '+sel+') {background-color:'+pref.fill+' !important}.list-station-box > :is(.wire-row,.pm-group-item):has('+sel+') {background-color:transparent !important;background-image:linear-gradient(180deg,transparent 0%,'+pref.fill+' 18%,'+pref.fill+' 82%,transparent 100%) !important;border-radius:10px}.article-row[data-spts-key]:has('+sel+'){border-radius:12px}' : '';
         return fill + (/^#[0-9a-f]{6}$/i.test(pref.ink) ? sel+':is(.pm-qty-badge,.waitlist-qty,#pm-qty-display){color:'+pref.ink+' !important}' : '');
     }).join('');
 }
