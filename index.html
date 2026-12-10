@@ -2085,8 +2085,6 @@ html.theme-dark #gs-address-panel input, html.theme-dark #gs-address-panel selec
 html.theme-dark #gs-name-panel input,
 html.theme-dark #gs-edit-modal button.gs-address-badge { background:#24272e; color:#f5f6f7; border-color:#515a68; }
 
-body.interface-native #kb1{display:none}
-body.interface-native #page0 .search-header {position:relative}
 body.interface-native #page0 .search-header {position:relative}
 body.interface-native #filter-menu,
 body.interface-native #version-menu {
@@ -2381,6 +2379,7 @@ const WIRE_COLORS = Object.freeze({
                 <button class="btn" data-v="7">7</button>
                 <button class="btn" data-v="8">8</button>
                 <button class="btn" data-v="9">9</button>
+                <div aria-hidden="true"></div>
                 <button
                     type="button"
                     class="btn btn-version"
@@ -2470,7 +2469,7 @@ requestAnimationFrame(() => setTimeout(() => {
    після будь-якої зміни коду, стилів або розмітки збільш CODE_VERSION на 1.
    Номер показується на кнопці версії. Не залишай його незмінним після редагування.
 */
-const CODE_VERSION = 293;
+const CODE_VERSION = 294;
 const SPREADSHEET_ID = "1ii4oiQvbayKKN1tffS4X7WxH0NPZ0oiooaHPP6Ku6W8";
 // Тільки нові аркуші та окремий довідник складу.
 const SHARED_GID = "2115582321"; // новийBMW
@@ -3000,6 +2999,8 @@ function setInterfaceMode(mode) {
     interfaceMode = mode;
     document.body.classList.add('interface-native');
     document.body.classList.add('interface-readable');
+    input.readOnly = true;
+    input.inputMode = 'none';
     const versionButton = document.getElementById('kb-version');
     const toolbar = document.getElementById('wl-toolbar');
     const homeHeader = document.getElementById('wl-home-toolbar');
@@ -3035,31 +3036,6 @@ setInterfaceMode(interfaceMode);
 input.addEventListener('input', () => {
     if (!qtyMode) search();
 });
-let skipSearchAutofocusClick = false;
-document.addEventListener('pointerdown', event => {
-    if (interfaceMode !== 'native' || currentPage !== SEARCH_PAGE_INDEX) return;
-    if (document.activeElement !== input) {
-        skipSearchAutofocusClick = false;
-        return;
-    }
-    if (event.target === input) {
-        input.blur();
-        skipSearchAutofocusClick = true;
-        event.preventDefault();
-        return;
-    }
-    input.blur();
-    skipSearchAutofocusClick = true;
-}, true);
-document.addEventListener('click', event => {
-    if (interfaceMode !== 'native' || currentPage !== SEARCH_PAGE_INDEX) return;
-    if (skipSearchAutofocusClick) {
-        skipSearchAutofocusClick = false;
-        return;
-    }
-    if (event.target.closest('button,a,input,textarea,select,[data-anav],.mat-pick,.select-btn,#filter-menu')) return;
-    input.focus({ preventScroll: true });
-}, true);
 searchFilterButton.addEventListener('click', event => {
     event.stopPropagation();
     setFilterPanelOpen(filterMenu.classList.contains('hidden'));
@@ -9676,11 +9652,6 @@ function goToPage(n) {
     nativeScrollToPage(n, false);
     syncNativeLock();
     renderMainPage(n);
-    if (n === SEARCH_PAGE_INDEX && interfaceMode === 'native') {
-        input.focus({ preventScroll: true });
-    } else if (n !== SEARCH_PAGE_INDEX && document.activeElement === input) {
-        input.blur();
-    }
 }
 /* ==================== ГОРИЗОНТАЛЬНИЙ СВАЙП ==================== */
 let pageDragStartX = 0;
