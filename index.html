@@ -2246,6 +2246,13 @@ html.theme-dark #waitlist-result .wl-inline-comment,
 html.theme-dark #waitlist-result .waitlist-comment-text { color:#e8eaed !important; }
 html.theme-dark #waitlist-result .comment-toggle-btn,
 html.theme-dark #waitlist-result .qty-btn.qty-comment { color:#f5f6f7 !important; }
+#waitlist-result .wl-favorite-wire-row .wl-wire-station { display:inline-flex; align-items:center; gap:4px; }
+#waitlist-result .wl-favorite-wire-row .wl-item-star-btn { min-width:18px; border:0; padding:0; background:transparent; color:#d19a00; font:700 16px/1 system-ui; cursor:pointer; }
+#waitlist-result .wl-favorite-wire-row .wl-wire-comment { min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:#000 !important; font-size:14px; font-weight:600; }
+#waitlist-result .wl-favorite-wire-row .wr-name { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+#waitlist-result .wl-favorite-wire-row .wire-location { max-width:110px; overflow:hidden; text-overflow:ellipsis; }
+html.theme-dark #waitlist-result .wl-favorite-wire-row .wl-wire-comment { color:#e8eaed !important; }
+html.theme-dark #waitlist-result .wl-favorite-wire-row .wl-item-star-btn { color:#facc15; }
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
@@ -2529,7 +2536,7 @@ requestAnimationFrame(() => setTimeout(() => {
    після будь-якої зміни коду, стилів або розмітки збільш CODE_VERSION на 1.
    Номер показується на кнопці версії. Не залишай його незмінним після редагування.
 */
-const CODE_VERSION = 307;
+const CODE_VERSION = 308;
 const SPREADSHEET_ID = "1ii4oiQvbayKKN1tffS4X7WxH0NPZ0oiooaHPP6Ku6W8";
 // Тільки нові аркуші та окремий довідник складу.
 const SHARED_GID = "2115582321"; // новийBMW
@@ -5391,24 +5398,27 @@ function buildPmGroupHtml(article, items) {
         const li = x.li;
         const hasComment =
             !!(x.it.comment && x.it.comment.trim());
+        const stationText = hasStn(li.station) ? escapeHtml(li.station) : '';
+        const commentText = hasComment ? String(x.it.comment).trim() : '';
+        const addressText = (x.it.addresses || []).length
+            ? x.it.addresses.join(' / ')
+            : String(li.address || '');
         return `
             <div
-                class="wire-row"
+                class="wire-row wl-favorite-wire-row"
                 data-pm-edit="${idx}"
-                style="cursor:pointer; display:grid; grid-template-columns:28px minmax(0,1fr) auto; gap:6px; align-items:center;">
-                <span class="wire-name">
-                    ${hasStn(li.station) ? escapeHtml(li.station) : ''}
+                style="cursor:pointer; display:grid; grid-template-columns:max-content minmax(0,1fr) minmax(0,1fr) max-content; gap:6px; align-items:center;">
+                <span class="wire-name wl-wire-station">
+                    <button type="button" class="wl-item-star-btn" data-wl-item-star="${escapeHtml(x.it.key)}" aria-label="Прибрати з обраних" title="Прибрати з обраних">★</button>${stationText ? `<span>${stationText}</span>` : ''}
                 </span>
                 <span class="qty-slot wr-slot" style="font-size:16px; font-weight:800; color:#111;">
                     <span class="wr-name">${wireFieldForItem(escapeHtml(li.material),x.it)}${(!li.kind || li.kind === 'Проводи') ? '' : `<span class="level-head-tail"> ${escapeHtml(li.kind)}</span>`}</span>${x.it.qty ? `<span class="pm-qty-badge" data-tone="${qtyTone(x.it.qty)}">${escapeHtml(displayQty(x.it.qty))}</span>` : ''}
                 </span>
-                <span class="wire-location">
-                    ${escapeHtml(li.address)}
+                <span class="wl-wire-comment" title="${escapeHtml(commentText)}">${escapeHtml(commentText)}</span>
+                <span class="wire-location" title="${escapeHtml(addressText)}">
+                    ${escapeHtml(addressText)}
                 </span>
             </div>
-            ${hasComment
-                ? `<div class="waitlist-comment-text" style="margin-top:0;">${escapeHtml(x.it.comment)}</div>`
-                : ''}
         `;
     };
     const groupHeader = g => `
@@ -5604,6 +5614,17 @@ waitlistBox.addEventListener('click', (e) => {
         const top = sc ? sc.scrollTop : 0;
         renderWaitlistPage();
         if (sc) sc.scrollTop = top;
+        return;
+    }
+    const itemStar = e.target.closest('.wl-item-star-btn');
+    if (itemStar) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (pmQtyMode) return;
+        const key = itemStar.dataset.wlItemStar;
+        if (!key) return;
+        saveWaitlist(loadWaitlist().filter(item => item.key !== key));
+        renderWaitlistPage();
         return;
     }
     const starBtn = e.target.closest('.wl-star-btn');
@@ -8919,7 +8940,7 @@ articlesPageContent.addEventListener('mouseleave', pmCancelPress);
 waitlistBox.addEventListener('touchstart', e => {
     pmSkipWaitClick = false;
     if (!e.touches || e.touches.length !== 1) { pmCancelPress(); return; }
-    if (e.target.closest('.wl-star-btn')) return;
+    if (e.target.closest('.wl-star-btn, .wl-item-star-btn')) return;
     const material = e.target.closest('[data-edit-material]');
     if (material) {
         pmStartPress(material, e.touches[0].clientX, e.touches[0].clientY, 'material');
@@ -8941,7 +8962,7 @@ waitlistBox.addEventListener('contextmenu', e => {
 waitlistBox.addEventListener('mousedown', e => {
     if (e.button !== 0) return;
     pmSkipWaitClick = false;
-    if (e.target.closest('.wl-star-btn')) return;
+    if (e.target.closest('.wl-star-btn, .wl-item-star-btn')) return;
     const material = e.target.closest('[data-edit-material]');
     if (material) {
         pmStartPress(material, e.clientX, e.clientY, 'material');
@@ -9382,8 +9403,22 @@ function search() {
         favoriteArticleRank.get(article) ?? Infinity,
         ...expandArticleValue(article).map(base => favoriteArticleRank.get(base) ?? Infinity)
     );
+    const favoredFirst = withArt
+        .map((key, index) => ({
+            key,
+            index,
+            rank:Math.min(...Object.keys(grouped[key]).map(searchArticleRank))
+        }))
+        .filter(item => materialStartsWithOne(item.key.split('|')[0]) && Number.isFinite(item.rank))
+        .sort((a, b) => (a.rank - b.rank) || (a.index - b.index));
+    const favoredKeys = new Set(favoredFirst.map(item => item.key));
+    const searchKeys = [
+        ...favoredFirst.map(item => item.key),
+        ...withArt.filter(key => !favoredKeys.has(key)),
+        ...withoutArt
+    ];
     for (
-        const matKey of [...withArt, ...withoutArt]
+        const matKey of searchKeys
     ) {
         const [
             matName,
