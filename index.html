@@ -2125,25 +2125,25 @@ body.interface-native #filter-menu {
 body.interface-native #version-menu {
     left:12px;
     right:12px;
-    top:12px;
-    bottom:auto;
+    top:auto;
+    bottom:calc(12px + env(safe-area-inset-bottom));
     grid-template-columns:repeat(2,minmax(0,1fr));
     grid-auto-rows:minmax(44px,auto);
-    align-content:start;
+    align-content:end;
     border-radius:14px;
 }
 /* Меню версії містить лише чотири дії, тому не розтягуємо його на всю клавіатуру */
 #version-menu {
-    top:12px;
+    top:auto;
     right:12px;
-    bottom:auto;
+    bottom:calc(12px + env(safe-area-inset-bottom));
     left:12px;
     height:auto;
     max-height:calc(100dvh - 24px);
     grid-template-columns:repeat(2,minmax(0,1fr));
     grid-template-rows:none;
     grid-auto-rows:minmax(44px,auto);
-    align-content:start;
+    align-content:end;
     overflow-y:auto;
     padding:10px;
     border:1px solid #d1d5db;
@@ -2244,6 +2244,8 @@ html.theme-dark #waitlist-result .wl-inline-comment,
 html.theme-dark #waitlist-result .waitlist-comment-text { color:#000 !important; }
 html.theme-dark #waitlist-result .wl-inline-comment,
 html.theme-dark #waitlist-result .waitlist-comment-text { color:#e8eaed !important; }
+#waitlist-result .wr-slot > .wl-inline-comment,
+html.theme-dark #waitlist-result .wr-slot > .wl-inline-comment { color:#000 !important; }
 html.theme-dark #waitlist-result .comment-toggle-btn,
 html.theme-dark #waitlist-result .qty-btn.qty-comment { color:#f5f6f7 !important; }
 </style>
@@ -2529,7 +2531,7 @@ requestAnimationFrame(() => setTimeout(() => {
    після будь-якої зміни коду, стилів або розмітки збільш CODE_VERSION на 1.
    Номер показується на кнопці версії. Не залишай його незмінним після редагування.
 */
-const CODE_VERSION = 305;
+const CODE_VERSION = 306;
 const SPREADSHEET_ID = "1ii4oiQvbayKKN1tffS4X7WxH0NPZ0oiooaHPP6Ku6W8";
 // Тільки нові аркуші та окремий довідник складу.
 const SHARED_GID = "2115582321"; // новийBMW
@@ -4700,8 +4702,11 @@ function placeInlineComments() {
         }
         label.textContent = text;
         label.style.left = (start - bounds.left - host.clientLeft) + 'px';
+        label.style.maxWidth = Math.max(0, end - start) + 'px';
+        label.style.overflow = 'hidden';
+        label.style.textOverflow = 'ellipsis';
         host.append(label);
-        if (label.getBoundingClientRect().width > end - start) {
+        if (end - start < 12) {
             label.remove();
             continue;
         }
