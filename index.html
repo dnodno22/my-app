@@ -2086,15 +2086,13 @@ html.theme-dark #gs-address-panel input, html.theme-dark #gs-address-panel selec
 html.theme-dark #gs-name-panel input,
 html.theme-dark #gs-edit-modal button.gs-address-badge { background:#24272e; color:#f5f6f7; border-color:#515a68; }
 
-#search-clear {display:none;border:1px solid #cbd5e1;border-radius:10px;background:#f9fafb;font:700 24px system-ui;min-width:42px}
-body.interface-native #search-clear:not(.hidden){display:block}
 body.interface-native #kb1{display:none}
+body.interface-native #filter-menu{position:absolute;left:0;right:0;top:100%;z-index:80;box-shadow:0 4px 18px #0002}
 body.interface-native #wl-home-toolbar{position:sticky;top:0;z-index:50;background:#fff;padding:calc(6px + env(safe-area-inset-top)) 0 8px;border-bottom:1px solid #e5e7eb}
 body.interface-native #wl-toolbar{width:100%;display:grid;grid-template-columns:1fr auto auto;gap:6px}
 body.interface-native #wl-toolbar #kb-version{min-height:38px;padding:6px 12px}
 body.interface-native .scroll-area{scroll-padding-top:60px}
 html.theme-dark body.interface-native #wl-home-toolbar{background:#121316;border-color:#2f333b}
-html.theme-dark #search-clear{background:#24272e;color:#f5f6f7;border-color:#515a68}
 .search-main-line { display:flex; align-items:stretch; gap:6px; }
 .search-main-line input#input { flex:1; min-width:0; width:auto; }
 .wl-shared-actions button {
@@ -2291,8 +2289,7 @@ const WIRE_COLORS = Object.freeze({
     <div class="page" id="page0">
         <div class="search-header">
             <div class="search-main-line">
-                <input id="input" type="text" inputmode="numeric" readonly>
-                <button type="button" id="search-clear" aria-label="Очистити пошук">×</button>
+                <input id="input" type="text" inputmode="numeric">
             </div>
         </div>
         <div class="scroll-area">
@@ -2342,10 +2339,7 @@ const WIRE_COLORS = Object.freeze({
                 <button type="button" class="filter-option filter-choice" data-search-filter="premontage">Передмонтажі</button>
                 <button type="button" class="filter-option filter-choice" data-search-filter="wires">Проводи</button>
                 <button type="button" class="filter-option filter-choice" data-search-filter="materials">Матеріал</button>
-                <button type="button" class="filter-option interface-choice" data-interface-mode="classic">Класичний · v66</button>
-                <button type="button" class="filter-option interface-choice" data-interface-mode="readable">Читабельний · v73</button>
-                <button type="button" class="filter-option interface-choice" data-interface-mode="native">Рідний</button>
-                <button type="button" class="filter-option interface-choice" data-clean-toggle aria-pressed="false">Чистий</button>
+                <button type="button" class="filter-option interface-choice" data-interface-mode="native" aria-pressed="true">Рідний</button>
                 <button type="button" class="filter-option interface-choice" data-theme-toggle aria-pressed="false">Темна тема</button>
                 <div class="filter-empty" aria-hidden="true"></div>
                 <div class="filter-empty" aria-hidden="true"></div>
@@ -2736,22 +2730,16 @@ const SEARCH_FILTER_KEYS = [
 const SEARCH_SOURCE_FILTERS = ['audi', 'bmw'];
 const CACHE_KEY_INTERFACE_MODE =
     "searchInterfaceMode";
-const INTERFACE_MODE_KEYS = [
-    'classic',
-    'readable',
-    'native'
-];
+const INTERFACE_MODE_KEYS = ['native'];
 function loadInterfaceMode() {
     try {
         const saved =
             localStorage.getItem(
                 CACHE_KEY_INTERFACE_MODE
             );
-        return INTERFACE_MODE_KEYS.includes(saved)
-            ? saved
-            : 'readable';
+        return 'native';
     } catch (e) {
-        return 'readable';
+        return 'native';
     }
 }
 let interfaceMode = loadInterfaceMode();
@@ -2974,23 +2962,13 @@ function setInterfaceMode(mode) {
         return;
     }
     interfaceMode = mode;
-    document.body.classList.toggle(
-        'interface-classic',
-        mode === 'classic'
-    );
-    document.body.classList.toggle(
-        'interface-readable',
-        mode === 'readable'
-    );
-    document.body.classList.toggle('interface-native', mode === 'native');
-    input.readOnly = mode !== 'native';
+    document.body.classList.add('interface-native');
+    document.body.classList.add('interface-readable');
     const versionButton = document.getElementById('kb-version');
     const toolbar = document.getElementById('wl-toolbar');
-    if (versionButton && toolbar) {
-        if (mode === 'native') toolbar.insertBefore(versionButton, toolbar.firstChild);
-        else document.getElementById('kb1').insertBefore(versionButton, document.querySelector('#kb1 [data-v="0"]'));
-    }
-    document.getElementById('search-clear')?.classList.toggle('hidden', mode !== 'native');
+    const homeHeader = document.getElementById('wl-home-toolbar');
+    if (versionButton && toolbar) toolbar.insertBefore(versionButton, toolbar.firstChild);
+    if (filterMenu && homeHeader) homeHeader.append(filterMenu);
     try {
         localStorage.setItem(
             CACHE_KEY_INTERFACE_MODE,
@@ -3018,17 +2996,20 @@ function setInterfaceMode(mode) {
 }
 setInterfaceMode(interfaceMode);
 input.addEventListener('input', () => {
-    if (interfaceMode === 'native' && !qtyMode) search();
-});
-document.getElementById('search-clear').addEventListener('click', () => {
-    input.value = '';
-    input.focus();
     if (!qtyMode) search();
 });
+document.addEventListener('pointerdown', event => {
+    if (interfaceMode !== 'native' || document.activeElement !== input) return;
+    if (event.target === input) {
+        input.blur();
+        event.preventDefault();
+        return;
+    }
+    input.blur();
+}, true);
 kbVersionEl.addEventListener('click', event => {
     if (interfaceMode !== 'native') return;
     event.stopPropagation();
-    goToPage(SEARCH_PAGE_INDEX);
     setFilterPanelOpen(filterMenu.classList.contains('hidden'));
 });
 /* ---------- Режим «Чистий» ---------- */
@@ -3048,6 +3029,7 @@ function setCleanMode(on) {
     applyCleanMode();
 }
 applyCleanMode();
+setCleanMode(true);
 
 /* ==================== ТЕСТУВАННЯ ==================== */
 const TESTS_GID = "1209507632";
@@ -4772,6 +4754,7 @@ if (window.ResizeObserver) {
 function placeWaitlistToolbar() {
     if (interfaceMode === 'native') {
         waitlistHomeToolbar.append(waitlistToolbar);
+        if (filterMenu.parentElement !== waitlistHomeToolbar) waitlistHomeToolbar.append(filterMenu);
         return;
     }
     const firstHeader = waitlistBox.querySelector('.pm-group-article');
