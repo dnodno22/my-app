@@ -274,6 +274,7 @@ body.interface-readable #waitlist-result .result-address-new {
     border-left: 4px solid #003366;
     padding-left: 11px;
 }
+#result .art-r.art-r-fav {border-left:0;padding-left:0}
 .article-number {
     font-size: 15px;
     font-weight: 700;
@@ -2090,6 +2091,7 @@ html.theme-dark #gs-name-panel input,
 html.theme-dark #gs-edit-modal button.gs-address-badge { background:#24272e; color:#f5f6f7; border-color:#515a68; }
 
 body.interface-native #kb1{display:none}
+body.interface-native #page0 .search-header {position:relative}
 body.interface-native #filter-menu {
     position:absolute;
     left:0;
@@ -2142,6 +2144,9 @@ body.interface-native .scroll-area{scroll-padding-top:60px}
 html.theme-dark body.interface-native #wl-home-toolbar{background:#121316;border-color:#2f333b}
 .search-main-line { display:flex; align-items:stretch; gap:6px; }
 .search-main-line input#input { flex:1; min-width:0; width:auto; }
+#search-filter-button {flex:0 0 48px;border:1px solid #cbd5e1;border-radius:12px;background:#f9fafb;color:#222;font-size:25px;line-height:1;touch-action:manipulation}
+#search-filter-button:active {background:#e5e7eb}
+html.theme-dark #search-filter-button {background:#24272e;color:#f5f6f7;border-color:#515a68}
 .wl-shared-actions button {
     border:1px solid #cbd5e1; border-radius:10px; background:#f9fafb; color:#17243a;
     padding:6px 8px; min-height:38px; font:600 13px system-ui;
@@ -2337,6 +2342,7 @@ const WIRE_COLORS = Object.freeze({
         <div class="search-header">
             <div class="search-main-line">
                 <input id="input" type="text" inputmode="numeric" autofocus>
+                <button type="button" id="search-filter-button" aria-label="Фільтри пошуку" aria-expanded="false">⋯</button>
             </div>
         </div>
         <div class="scroll-area">
@@ -2379,12 +2385,12 @@ const WIRE_COLORS = Object.freeze({
                 <button type="button" class="filter-option filter-menu-heading" data-interface-expand aria-expanded="false">Інтерфейс</button>
                 <button type="button" class="filter-option filter-menu-heading" data-productivity-open>Продуктивність</button>
                 <button type="button" class="filter-option filter-menu-heading" data-tests-open>Тестування</button>
-                <button type="button" class="filter-option filter-choice" data-search-filter="all">Усі дані</button>
-                <button type="button" class="filter-option filter-choice" data-search-filter="audi">Audi</button>
+                <button type="button" class="filter-option filter-choice" data-search-filter="all">Усі</button>
                 <button type="button" class="filter-option filter-choice" data-search-filter="bmw">BMW</button>
-                <button type="button" class="filter-option filter-choice" data-search-filter="premontage">Передмонтажі</button>
+                <button type="button" class="filter-option filter-choice" data-search-filter="audi">Audi</button>
+                <button type="button" class="filter-option filter-choice" data-search-filter="premontage">Передмонтаж</button>
                 <button type="button" class="filter-option filter-choice" data-search-filter="wires">Проводи</button>
-                <button type="button" class="filter-option filter-choice" data-search-filter="materials">Матеріал</button>
+                <button type="button" class="filter-option filter-choice" data-search-filter="materials">Матеріали</button>
                 <button type="button" class="filter-option interface-choice" data-interface-mode="native" aria-pressed="true">Рідний</button>
                 <button type="button" class="filter-option interface-choice" data-theme-toggle aria-pressed="false">Темна тема</button>
                 <div class="filter-empty" aria-hidden="true"></div>
@@ -2459,7 +2465,12 @@ setTimeout(() => document.getElementById("instant-start")?.remove(), 2200);
 requestAnimationFrame(() => setTimeout(() => {
 /* ==================== ДЖЕРЕЛО ДАНИХ ==================== */
 /* ==================== ВЕРСІЯ КОДУ ==================== */
-const CODE_VERSION = 274;
+/*
+   ІНСТРУКЦІЯ ДЛЯ КОЖНОГО ПОМІЧНИКА, ЯКИЙ РЕДАГУЄ ЦЕЙ ФАЙЛ:
+   після будь-якої зміни коду, стилів або розмітки збільш CODE_VERSION на 1.
+   Номер показується на кнопці версії. Не залишай його незмінним після редагування.
+*/
+const CODE_VERSION = 287;
 const SPREADSHEET_ID = "1ii4oiQvbayKKN1tffS4X7WxH0NPZ0oiooaHPP6Ku6W8";
 // Тільки нові аркуші та окремий довідник складу.
 const SHARED_GID = "2115582321"; // новийBMW
@@ -2863,6 +2874,7 @@ selectedSearchFilters = loadSearchFilters();
 /* ==================== РОЗМІР СТОРІНОК ==================== */
 const kbVersionEl = document.getElementById('kb-version');
 const filterMenu = document.getElementById('filter-menu');
+const searchFilterButton = document.getElementById('search-filter-button');
 const SEARCH_FILTER_LABELS = {
     all: 'Усі дані',
     wires: 'Проводи',
@@ -2873,24 +2885,9 @@ const SEARCH_FILTER_LABELS = {
 };
 function updateSearchFilterButton() {
     if (kbVersionEl) {
-        const selectedLabels =
-            selectedSearchFilters
-                .map(filter =>
-                    SEARCH_FILTER_LABELS[filter]
-                )
-                .filter(Boolean);
-        kbVersionEl.textContent =
-            'v' + CODE_VERSION + (selectedLabels.length ? ' · ' + selectedLabels.length : '');
-        kbVersionEl.title =
-            `Фільтр: ${
-                selectedLabels.length
-                    ? selectedLabels.join(', ')
-                    : SEARCH_FILTER_LABELS.all
-            }`;
-        kbVersionEl.setAttribute(
-            'aria-label',
-            `Фільтр пошуку, версія ${CODE_VERSION}`
-        );
+        kbVersionEl.textContent = 'v' + CODE_VERSION;
+        kbVersionEl.title = 'Версія застосунку ' + CODE_VERSION;
+        kbVersionEl.setAttribute('aria-label', 'Версія застосунку ' + CODE_VERSION);
     }
     if (filterMenu) {
         filterMenu
@@ -2930,12 +2927,7 @@ function setFilterPanelOpen(open) {
         'filter-panel-open',
         open
     );
-    if (kbVersionEl) {
-        kbVersionEl.setAttribute(
-            'aria-expanded',
-            String(open)
-        );
-    }
+    if (searchFilterButton) searchFilterButton.setAttribute('aria-expanded', String(open));
 }
 function setFilterOptionsOpen(open) {
     if (!filterMenu) return;
@@ -3014,7 +3006,7 @@ function setInterfaceMode(mode) {
     const toolbar = document.getElementById('wl-toolbar');
     const homeHeader = document.getElementById('wl-home-toolbar');
     if (versionButton && toolbar) toolbar.insertBefore(versionButton, toolbar.firstChild);
-    if (filterMenu && homeHeader) homeHeader.append(filterMenu);
+    if (filterMenu) document.querySelector('#page0 .search-header')?.append(filterMenu);
     try {
         localStorage.setItem(
             CACHE_KEY_INTERFACE_MODE,
@@ -3054,8 +3046,7 @@ document.addEventListener('pointerdown', event => {
     }
     input.blur();
 }, true);
-kbVersionEl.addEventListener('click', event => {
-    if (interfaceMode !== 'native') return;
+searchFilterButton.addEventListener('click', event => {
     event.stopPropagation();
     setFilterPanelOpen(filterMenu.classList.contains('hidden'));
 });
@@ -3954,15 +3945,6 @@ document
             e.target.closest('.btn');
         if (!btn) return;
         e.stopPropagation();
-        if (btn.id === 'kb-version') {
-            /* Після довгого натискання (перемикання режиму) клік ігноруємо */
-            if (Date.now() - versionLongPressAt < 1000) return;
-            if (qtyMode) return;
-            const isOpening =
-                filterMenu.classList.contains('hidden');
-            setFilterPanelOpen(isOpening);
-            return;
-        }
         if (btn.dataset.del) {
             input.value = "";
         } else if (
@@ -3975,7 +3957,7 @@ document
     });
 document.addEventListener('click', event => {
     if (!filterMenu || filterMenu.classList.contains('hidden')) return;
-    if (filterMenu.contains(event.target) || kbVersionEl.contains(event.target)) return;
+    if (filterMenu.contains(event.target) || searchFilterButton.contains(event.target)) return;
     event.preventDefault();
     event.stopPropagation();
     event.stopImmediatePropagation();
