@@ -39,11 +39,12 @@ html, body {
 body.native-swipe #pages-viewport {
     overflow-x: auto;
     overflow-y: hidden;
-    scroll-snap-type: x mandatory;
+    scroll-snap-type: none;
     scrollbar-width: none;
     overscroll-behavior-x: contain;
-    -webkit-overflow-scrolling: touch;
-    touch-action: pan-x pan-y;
+    -webkit-overflow-scrolling: auto;
+    scroll-behavior:auto;
+    touch-action: pan-y;
 }
 body.native-swipe #pages-viewport::-webkit-scrollbar { display: none; }
 body.native-swipe #pages-viewport.native-lock {
@@ -55,8 +56,8 @@ body.native-swipe #pages {
     transition: none !important;
 }
 body.native-swipe .page {
-    scroll-snap-align: start;
-    scroll-snap-stop: always;
+    scroll-snap-align: none;
+    scroll-snap-stop: normal;
 }
 /* Режим «Чистий»: без кнопки «Очистити», видалення свайпом по назві */
 body.mode-clean .pm-group-clear-btn {
@@ -71,7 +72,7 @@ body.native-swipe #pages-viewport:not(.native-lock) #page-articles td,
 body.native-swipe #pages-viewport:not(.native-lock) #page-articles th,
 body.native-swipe #pages-viewport:not(.native-lock) #page-articles .result-card,
 body.native-swipe #pages-viewport:not(.native-lock) #page-articles .premontage-title {
-    touch-action: pan-x pan-y;
+    touch-action: pan-y;
 }
 #pages {
     display: flex;
@@ -109,15 +110,17 @@ body.native-swipe #pages-viewport:not(.native-lock) #page-articles .premontage-t
 #articles-pager::-webkit-scrollbar { display: none; }
 #articles-pager.has-prev {
     overflow-x: auto;
-    scroll-snap-type: x mandatory;
+    scroll-snap-type: none;
+    -webkit-overflow-scrolling: auto;
+    scroll-behavior: auto;
+    touch-action: pan-y;
 }
 #articles-pager > .scroll-area {
     flex: 0 0 100%;
     width: 100%;
     min-width: 0;
-    scroll-snap-align: start;
-    /* always — один свайп = рівно один рівень, без проскакування */
-    scroll-snap-stop: always;
+    scroll-snap-align: none;
+    scroll-snap-stop: normal;
 }
 /* Попередні рівні — не pointer-events:none: дотик по них має потрапляти на кнопку, а не на сам пейджер */
 #articles-pager > .articles-prev-pane {
@@ -2087,7 +2090,41 @@ html.theme-dark #gs-name-panel input,
 html.theme-dark #gs-edit-modal button.gs-address-badge { background:#24272e; color:#f5f6f7; border-color:#515a68; }
 
 body.interface-native #kb1{display:none}
-body.interface-native #filter-menu{position:absolute;left:0;right:0;top:100%;z-index:80;box-shadow:0 4px 18px #0002}
+body.interface-native #filter-menu {
+    position:absolute;
+    left:0;
+    right:0;
+    top:100%;
+    bottom:auto;
+    z-index:80;
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-auto-rows:minmax(44px,auto);
+    grid-template-rows:none;
+    gap:8px;
+    max-height:calc(100dvh - 150px);
+    overflow-y:auto;
+    padding:10px;
+    border:1px solid #d1d5db;
+    border-top:0;
+    border-radius:0 0 14px 14px;
+    background:#fff;
+    box-shadow:0 8px 20px #0002;
+}
+body.interface-native #filter-menu .filter-option {
+    min-height:44px;
+    height:auto;
+    padding:8px;
+    border:1px solid #cbd5e1;
+    border-radius:10px;
+    background:#fff;
+    color:#222;
+}
+body.interface-native #filter-menu .filter-menu-heading {background:#f8fafc}
+body.interface-native #filter-menu .filter-empty {display:none}
+html.theme-dark body.interface-native #filter-menu {background:#1a1c21;border-color:#3b414c}
+html.theme-dark body.interface-native #filter-menu .filter-option {background:#24272e;color:#f5f6f7;border-color:#515a68}
+html.theme-dark body.interface-native #filter-menu .filter-menu-heading {background:#2b3038}
 body.interface-native #wl-home-toolbar{position:sticky;top:0;z-index:50;background:#fff;padding:calc(6px + env(safe-area-inset-top)) 0 8px;border-bottom:1px solid #e5e7eb}
 body.interface-native #wl-toolbar{width:100%;display:grid;grid-template-columns:1fr auto auto;gap:6px}
 body.interface-native #wl-toolbar #kb-version{min-height:38px;padding:6px 12px}
@@ -9381,7 +9418,7 @@ function nativeScrollToPage(n, smooth) {
     if (!pagesViewport) return;
     pagesViewport.scrollTo({
         left: n * pagesViewport.clientWidth,
-        behavior: smooth ? 'smooth' : 'auto'
+        behavior: 'instant'
     });
 }
 function syncNativeLock() {
@@ -9434,8 +9471,8 @@ function articlesPagerCommit() {
     if (depth <= 1) return;
     const w = articlesPager.clientWidth || 1;
     const x = articlesPager.scrollLeft;
-    const idx = Math.round(x / w);
-    if (Math.abs(x - idx * w) > 2) return;
+    const idx = Math.max(0, Math.min(depth - 1, Math.round(x / w)));
+    articlesPager.scrollTo({ left: idx * w, behavior: 'instant' });
     if (idx >= depth - 1) return;
     const sc = articlesPager.querySelector('.scroll-area:not(.articles-prev-pane)');
     if (sc) sc.scrollTop = 0;
@@ -9486,14 +9523,7 @@ if (articlesPager) {
                 if (sc) {
                     sc.scrollTop = 0;
                 }
-                if (sc && Math.abs(off) > 2) {
-                    sc.style.transition = 'none';
-                    sc.style.transform = 'translateX(' + (-off) + 'px)';
-                    void sc.offsetWidth;
-                    sc.style.transition = 'transform 110ms ease-out';
-                    sc.style.transform = 'translateX(0)';
-                    setTimeout(() => { sc.style.transition = ''; sc.style.transform = ''; }, 140);
-                }
+
             }
         }
         articlesPagerTouching = true;
@@ -9549,6 +9579,7 @@ function nativePageSettled() {
     const w = pagesViewport.clientWidth || 1;
     let target = Math.round(pagesViewport.scrollLeft / w);
     target = Math.max(0, Math.min(TOTAL_PAGES - 1, target));
+    nativeScrollToPage(target, false);
     if (target === currentPage) return;
     if (target !== SEARCH_PAGE_INDEX) exitQtyMode();
     exitPmQtyMode(false);
@@ -9645,140 +9676,14 @@ let innerDragX = 0;
 */
 const PAGE_SWIPE_START_PX = 24;
 function finishPageDrag(dx) {
-    if (innerDragRaf) {
-        cancelAnimationFrame(innerDragRaf);
-        innerDragRaf = 0;
-    }
-    const SWIPE_THRESHOLD =
-        Math.max(
-            55,
-            pageDragPxWidth * 0.20
-        );
-    const moveDur = 0.35;
-    const moveEase = 'cubic-bezier(0.4, 0, 0.2, 1)';
-    const pageArticlesEl =
-        document.getElementById(
-            'page-articles'
-        );
-    /*
-        ВНУТРІШНЯ НАВІГАЦІЯ АРТИКУЛІВ
-    */
-    if (
-        pageDragBasePage === ARTICLES_PAGE_INDEX &&
-        articlesPageStack.length > 1
-    ) {
-        const wrapper =
-            document.getElementById(
-                'articles-drag-wrapper'
-            );
-        if (!wrapper) {
-            if (pageArticlesEl) {
-                pageArticlesEl.classList.remove(
-                    'articles-swiping'
-                );
-            }
-            renderArticlesPage();
-            return;
-        }
-        let settled = false;
-        const settle = (goBack) => {
-            if (settled) return;
-            settled = true;
-            if (pageArticlesEl) {
-                pageArticlesEl.classList.remove(
-                    'articles-swiping'
-                );
-            }
-            if (goBack) {
-                popArticlesPageLevel();
-            } else {
-                renderArticlesPage();
-            }
-        };
-        wrapper.style.transition =
-            `transform ${moveDur}s ${moveEase}`;
-        const willGoBack =
-            dx >= SWIPE_THRESHOLD;
-        if (
-            willGoBack
-        ) {
-            wrapper.style.transform =
-                'translateX(0px)';
-            const onDone = (ev) => {
-                if (
-                    ev &&
-                    ev.target !== wrapper
-                ) {
-                    return;
-                }
-                wrapper.removeEventListener(
-                    'transitionend',
-                    onDone
-                );
-                settle(true);
-            };
-            wrapper.addEventListener(
-                'transitionend',
-                onDone
-            );
-            setTimeout(
-                () => settle(true),
-                400
-            );
-        } else {
-            wrapper.style.transform =
-                `translateX(-${pageDragPxWidth}px)`;
-            const onCancel = (ev) => {
-                if (
-                    ev &&
-                    ev.target !== wrapper
-                ) {
-                    return;
-                }
-                wrapper.removeEventListener(
-                    'transitionend',
-                    onCancel
-                );
-                settle(false);
-            };
-            wrapper.addEventListener(
-                'transitionend',
-                onCancel
-            );
-            setTimeout(
-                () => settle(false),
-                400
-            );
-        }
+    const threshold = Math.max(55, pageDragPxWidth * 0.20);
+    if (Math.abs(dx) < threshold) return;
+    if (pageDragBasePage === ARTICLES_PAGE_INDEX && articlesPageStack.length > 1) {
+        if (dx > 0) popArticlesPageLevel();
         return;
     }
-    let target =
-        pageDragBasePage;
-    if (
-        Math.abs(dx) >=
-        SWIPE_THRESHOLD
-    ) {
-        const dir =
-            dx > 0 ? -1 : 1;
-        target =
-            Math.max(
-                0,
-                Math.min(
-                    TOTAL_PAGES - 1,
-                    pageDragBasePage + dir
-                )
-            );
-    }
-    pagesEl.style.transition =
-        `transform ${moveDur}s ${moveEase}`;
-    if (target !== SEARCH_PAGE_INDEX) {
-        exitQtyMode();
-    }
-    resetSearchArticleOnExit(target);
-    currentPage = target;
-    pagesEl.style.transform =
-        `translateX(-${target * pageWidthPercent}%)`;
-    renderMainPage(target);
+    const direction = dx > 0 ? -1 : 1;
+    goToPage(pageDragBasePage + direction);
 }
 /* ==================== TOUCH START ==================== */
 document.addEventListener(
@@ -9828,201 +9733,19 @@ document.addEventListener(
         ) {
             return;
         }
-        /* Рідний режим: якщо браузер уже забрав жест — не втручаємось і не вважаємо тапом */
-        if (
-            !pageMoved && !e.cancelable &&
-            true
-        ) {
-            pageDragging = false;
-            pageSwipeCandidate = false;
-            return;
-        }
-        const touch =
-            e.touches[0];
-        let dx =
-            touch.clientX -
-            pageDragStartX;
-        const dy =
-            touch.clientY -
-            pageDragStartY;
+        const touch = e.touches[0];
+        const dx = touch.clientX - pageDragStartX;
+        const dy = touch.clientY - pageDragStartY;
         if (!pageMoved) {
-            const absX =
-                Math.abs(dx);
-            const absY =
-                Math.abs(dy);
-            if (
-                Math.max(
-                    absX,
-                    absY
-                ) < PAGE_SWIPE_START_PX
-            ) {
-                return;
-            }
-            if (
-                absY > absX
-            ) {
-                pageDragging = false;
-                pageSwipeCandidate =
-                    false;
-                return;
-            }
-            if (
-                true
-            ) {
+            if (Math.max(Math.abs(dx), Math.abs(dy)) < PAGE_SWIPE_START_PX) return;
+            if (Math.abs(dy) >= Math.abs(dx)) {
                 pageDragging = false;
                 pageSwipeCandidate = false;
                 return;
             }
             pageMoved = true;
-            /*
-                Плавний старт: рахуємо рух від точки, де жест розпізнано,
-                щоб сторінка не "стрибала" на поріг розпізнавання (~24px).
-            */
-            pageDragStartX = touch.clientX;
-            pageDragStartY = touch.clientY;
-            dx = 0;
-            try {
-                e.preventDefault();
-            } catch (_) {}
-            if (
-                pageDragBasePage !== ARTICLES_PAGE_INDEX ||
-                articlesPageStack.length <= 1
-            ) {
-                pagesEl.style.transition =
-                    'none';
-            } else {
-                const contentW =
-                    articlesPageContent.clientWidth ||
-                    pageDragPxWidth;
-                pageDragPxWidth =
-                    contentW;
-                const prevState =
-                    articlesPageStack[
-                        articlesPageStack.length - 2
-                    ];
-                /*
-                    Під час перетягування попередня панель потрібна лише для вигляду:
-                    для довгого списку артикулів будуємо тільки його верх (легко),
-                    повний список малюється вже після завершення переходу.
-                */
-                const prevHtml =
-                    (prevState && prevState.level === 'articles')
-                        ? buildArticlesLevelHtml(
-                            articlesPageStack.length - 2,
-                            40
-                        )
-                        : (
-                            (prevState && prevState.cachedHtml)
-                                ? prevState.cachedHtml
-                                : buildArticlesLevelHtml(
-                                    articlesPageStack.length - 2
-                                )
-                        );
-                if (
-                    prevState &&
-                    prevState.level !== 'articles' &&
-                    !prevState.cachedHtml
-                ) {
-                    prevState.cachedHtml =
-                        prevHtml;
-                }
-                const wrapper =
-                    document.createElement(
-                        'div'
-                    );
-                wrapper.className =
-                    'articles-drag-wrapper';
-                wrapper.id =
-                    'articles-drag-wrapper';
-                const prevPane =
-                    document.createElement(
-                        'div'
-                    );
-                prevPane.className =
-                    'articles-drag-pane';
-                prevPane.innerHTML =
-                    prevHtml;
-                const currentPane =
-                    document.createElement(
-                        'div'
-                    );
-                currentPane.className =
-                    'articles-drag-pane';
-                while (
-                    articlesPageContent.firstChild
-                ) {
-                    currentPane.appendChild(
-                        articlesPageContent.firstChild
-                    );
-                }
-                wrapper.appendChild(
-                    prevPane
-                );
-                wrapper.appendChild(
-                    currentPane
-                );
-                articlesPageContent.appendChild(
-                    wrapper
-                );
-                const pageArticlesEl =
-                    document.getElementById(
-                        'page-articles'
-                    );
-                if (pageArticlesEl) {
-                    pageArticlesEl.classList.add(
-                        'articles-swiping'
-                    );
-                }
-                wrapper.style.transition =
-                    'none';
-                wrapper.style.transform =
-                    `translateX(-${pageDragPxWidth}px)`;
-            }
-        } else {
-            try {
-                e.preventDefault();
-            } catch (_) {}
         }
-        const maxDelta =
-            pageDragPxWidth;
-        const limitedDx =
-            Math.max(
-                -maxDelta,
-                Math.min(
-                    maxDelta,
-                    dx
-                )
-            );
-        if (
-            pageDragBasePage === ARTICLES_PAGE_INDEX &&
-            articlesPageStack.length > 1
-        ) {
-            const wrapper =
-                document.getElementById(
-                    'articles-drag-wrapper'
-                );
-            if (!wrapper) return;
-            const visualDx =
-                Math.max(
-                    0,
-                    Math.min(
-                        pageDragPxWidth,
-                        limitedDx
-                    )
-                );
-            innerDragX = visualDx - pageDragPxWidth;
-            if (!innerDragRaf) {
-                innerDragRaf = requestAnimationFrame(() => {
-                    innerDragRaf = 0;
-                    const w = document.getElementById('articles-drag-wrapper');
-                    if (w && pageDragging && pageMoved) {
-                        w.style.transition = 'none';
-                        w.style.transform = `translateX(${innerDragX}px)`;
-                    }
-                });
-            }
-            return;
-        }
+        if (e.cancelable) e.preventDefault();
     },
     {
         passive: false
@@ -10252,21 +9975,7 @@ document.addEventListener(
         ) {
             return;
         }
-        const limitedDx = Math.max(
-            -pageDragPxWidth,
-            Math.min(pageDragPxWidth, dx)
-        );
-        const livePos = Math.max(
-            0,
-            Math.min(
-                TOTAL_PAGES - 1,
-                pageDragBasePage -
-                    limitedDx / pageDragPxWidth
-            )
-        );
-        pagesEl.style.transition = 'none';
-        pagesEl.style.transform =
-            `translateX(-${livePos * pageWidthPercent}%)`;
+        /* Екран перемикається після завершення жесту, без руху за курсором. */
     },
     { passive: false }
 );
@@ -10295,18 +10004,7 @@ document.addEventListener(
             55,
             pageDragPxWidth * 0.20
         );
-        if (
-            pageDragBasePage === ARTICLES_PAGE_INDEX &&
-            articlesPageStack.length > 1
-        ) {
-            if (dx >= threshold) {
-                popArticlesPageLevel();
-            } else {
-                renderArticlesPage();
-            }
-        } else {
-            finishPageDrag(dx);
-        }
+        finishPageDrag(dx);
         suppressPressClick();
     }
 );
