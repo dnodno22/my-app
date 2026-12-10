@@ -565,8 +565,9 @@ body.interface-readable .art-readable {
 #waitlist-result :is(.result-top,.pm-group-line,.wr-slot) {position:relative}
 #waitlist-result .wl-inline-comment {
     position:absolute; top:50%; transform:translateY(-50%); width:max-content;
-    white-space:nowrap; font-size:14px; font-weight:400; color:inherit; pointer-events:none;
+    white-space:nowrap; font-size:20px; font-weight:800; color:inherit; pointer-events:none;
 }
+#waitlist-result .wr-slot .wl-inline-comment {font-size:inherit}
 #waitlist-result .wl-comment-moved {display:none}
 .waitlist-comment-text {
     margin-top: 12px;
@@ -2208,6 +2209,26 @@ html.theme-dark { --critical-bg:#312328; --critical-text:#ff98a3; --low-bg:#302b
     color:var(--low-text) !important; font-weight:800;
 }
 .article-row[data-spts-key]:has(:is([data-tone="critical"],[data-tone="low"])) {border-radius:12px}
+/* Extend each material's fill to the station border without moving its contents. */
+.list-station-box:has(> :is(.wire-row,.pm-group-item) [data-tone]:not([data-tone=""])) {
+    overflow: hidden;
+}
+.list-station-box > :is(.wire-row,.pm-group-item):has([data-tone]:not([data-tone=""])) {
+    position: relative;
+    isolation: isolate;
+}
+.list-station-box > :is(.wire-row,.pm-group-item):has([data-tone]:not([data-tone=""]))::before {
+    content: "";
+    position: absolute;
+    inset: 0 -12px;
+    z-index: -1;
+    pointer-events: none;
+    background-color: inherit;
+}
+.list-station-box > :is(.wire-row,.pm-group-item):first-child::before { top: -2px; }
+.list-station-box > :is(.wire-row,.pm-group-item):last-child::before,
+.list-station-box > .wire-row:has(+ .wl-comment-moved:last-child)::before { bottom: -4px; }
+
 #pm-presets [data-pmp]{-webkit-touch-callout:none;user-select:none;touch-action:manipulation}
 #status-options{width:min(320px,90vw);max-height:85dvh;box-sizing:border-box;overflow:auto;border:1px solid #999;border-radius:14px;padding:14px;color:CanvasText;background:Canvas}
 #status-options::backdrop{background:#0005}
@@ -4641,6 +4662,14 @@ function placeInlineComments() {
         if (start >= end) continue;
         const label = document.createElement('span');
         label.className = 'wl-inline-comment';
+        const status = host.querySelector('.pm-qty-badge, .waitlist-qty');
+        if (status) {
+            const font = getComputedStyle(status);
+            label.style.fontFamily = font.fontFamily;
+            label.style.fontSize = font.fontSize;
+            label.style.fontWeight = font.fontWeight;
+            label.style.letterSpacing = font.letterSpacing;
+        }
         label.textContent = text;
         label.style.left = (start - bounds.left - host.clientLeft) + 'px';
         host.append(label);
