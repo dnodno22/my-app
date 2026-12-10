@@ -1272,12 +1272,7 @@ html.theme-dark .search-outside-filter { color:#a1a1aa; }
     background: #e5e7eb;
     color: #000;
 }
-.filter-menu:not(.filter-options-open) .filter-choice {
-    display: none;
-}
-.filter-menu:not(.interface-options-open) .interface-choice {
-    display: none;
-}
+
 .filter-menu.filter-options-open .filter-menu-heading,
 .filter-menu.interface-options-open .filter-menu-heading {
     display: none;
@@ -2092,15 +2087,14 @@ html.theme-dark #gs-edit-modal button.gs-address-badge { background:#24272e; col
 
 body.interface-native #kb1{display:none}
 body.interface-native #page0 .search-header {position:relative}
-body.interface-native #filter-menu {
+body.interface-native #page0 .search-header {position:relative}
+body.interface-native #filter-menu,
+body.interface-native #version-menu {
     position:absolute;
-    left:0;
-    right:0;
+    z-index:80;
     top:100%;
     bottom:auto;
-    z-index:80;
     display:grid;
-    grid-template-columns:repeat(2,minmax(0,1fr));
     grid-auto-rows:minmax(44px,auto);
     grid-template-rows:none;
     gap:8px;
@@ -2108,12 +2102,22 @@ body.interface-native #filter-menu {
     overflow-y:auto;
     padding:10px;
     border:1px solid #d1d5db;
-    border-top:0;
     border-radius:0 0 14px 14px;
     background:#fff;
     box-shadow:0 8px 20px #0002;
 }
-body.interface-native #filter-menu .filter-option {
+body.interface-native #filter-menu {
+    left:0;
+    right:0;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+}
+body.interface-native #version-menu {
+    left:0;
+    right:0;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+}
+body.interface-native #filter-menu .filter-option,
+body.interface-native #version-menu .filter-option {
     min-height:44px;
     height:auto;
     padding:8px;
@@ -2122,22 +2126,23 @@ body.interface-native #filter-menu .filter-option {
     background:#fff;
     color:#222;
 }
-body.interface-native #filter-menu .filter-menu-heading {background:#f8fafc}
-body.interface-native #filter-menu .filter-empty {display:none}
-html.theme-dark body.interface-native #filter-menu {background:#1a1c21;border-color:#3b414c}
-html.theme-dark body.interface-native #filter-menu .filter-option {background:#24272e;color:#f5f6f7;border-color:#515a68}
-html.theme-dark body.interface-native #filter-menu .filter-menu-heading {background:#2b3038}
-body.interface-native #filter-menu .filter-option.active {
+html.theme-dark body.interface-native #filter-menu,
+html.theme-dark body.interface-native #version-menu {background:#1a1c21;border-color:#3b414c}
+html.theme-dark body.interface-native #filter-menu .filter-option,
+html.theme-dark body.interface-native #version-menu .filter-option {background:#24272e;color:#f5f6f7;border-color:#515a68}
+body.interface-native #filter-menu .filter-option.active,
+body.interface-native #version-menu .filter-option.active {
     border-color:#4338ca;
     background:#4338ca;
     color:#fff;
 }
-html.theme-dark body.interface-native #filter-menu .filter-option.active {
+html.theme-dark body.interface-native #filter-menu .filter-option.active,
+html.theme-dark body.interface-native #version-menu .filter-option.active {
     border-color:#6257e8;
     background:#5145d4;
     color:#fff;
 }
-body.interface-native #wl-home-toolbar{position:sticky;top:0;z-index:50;background:#fff;padding:calc(6px + env(safe-area-inset-top)) 0 8px;border-bottom:1px solid #e5e7eb}
+body.interface-native #wl-home-toolbar{position:relative;z-index:50;background:#fff;padding:calc(6px + env(safe-area-inset-top)) 0 8px;border-bottom:1px solid #e5e7eb}
 body.interface-native #wl-toolbar{width:100%;display:grid;grid-template-columns:1fr auto auto;gap:6px}
 body.interface-native #wl-toolbar #kb-version{min-height:38px;padding:6px 12px}
 body.interface-native .scroll-area{scroll-padding-top:60px}
@@ -2146,7 +2151,7 @@ html.theme-dark body.interface-native #wl-home-toolbar{background:#121316;border
 .search-main-line input#input { flex:1; min-width:0; width:auto; }
 body.interface-native .search-main-line {position:relative}
 body.interface-native .search-main-line input#input {padding-right:56px}
-#search-filter-button {position:absolute;right:8px;top:50%;transform:translateY(-50%);width:40px;height:44px;border:0;border-radius:9px;background:transparent;color:#222;font-size:28px;line-height:1;touch-action:manipulation}
+#search-filter-button {position:absolute;right:8px;top:50%;z-index:5;transform:translateY(-50%);width:40px;height:44px;border:0;border-radius:9px;background:transparent;color:#222;font-size:28px;line-height:1;touch-action:manipulation;cursor:pointer}
 #search-filter-button:active {background:#e5e7eb}
 html.theme-dark #search-filter-button {color:#f5f6f7}
 .wl-shared-actions button {
@@ -2334,6 +2339,12 @@ const WIRE_COLORS = Object.freeze({
                         <button type="button" id="wl-switch-list" class="wl-menu-btn"></button>
                         <button type="button" id="wl-menu-btn" class="wl-menu-btn" aria-label="Меню обраних" aria-expanded="false">≡</button>
                     </div>
+                    <div id="version-menu" class="filter-menu hidden" role="group" aria-label="Налаштування">
+                        <button type="button" class="filter-option" data-interface-mode="native" aria-pressed="true">Рідний</button>
+                        <button type="button" class="filter-option" data-theme-toggle aria-pressed="false">Темна тема</button>
+                        <button type="button" class="filter-option" data-productivity-open>Продуктивність</button>
+                        <button type="button" class="filter-option" data-tests-open>Тестування</button>
+                    </div>
                 </div>
                 <div id="waitlist-result"></div>
             </div>
@@ -2343,7 +2354,7 @@ const WIRE_COLORS = Object.freeze({
     <div class="page" id="page0">
         <div class="search-header">
             <div class="search-main-line">
-                <input id="input" type="text" inputmode="numeric" autofocus>
+                <input id="input" type="text" inputmode="numeric">
                 <button type="button" id="search-filter-button" aria-label="Фільтри пошуку" aria-expanded="false">⋮</button>
             </div>
         </div>
@@ -2382,24 +2393,13 @@ const WIRE_COLORS = Object.freeze({
                 <button class="btn" data-v="0">0</button>
                 <button class="btn btn-special" data-del="all">⌫</button>
             </div>
-            <div id="filter-menu" class="filter-menu hidden" role="group" aria-label="Параметри пошуку">
-                <button type="button" class="filter-option filter-menu-heading" data-filter-expand aria-expanded="false">Фільтр</button>
-                <button type="button" class="filter-option filter-menu-heading" data-interface-expand aria-expanded="false">Інтерфейс</button>
-                <button type="button" class="filter-option filter-menu-heading" data-productivity-open>Продуктивність</button>
-                <button type="button" class="filter-option filter-menu-heading" data-tests-open>Тестування</button>
+            <div id="filter-menu" class="filter-menu hidden" role="group" aria-label="Фільтри пошуку">
                 <button type="button" class="filter-option filter-choice" data-search-filter="all">Усі</button>
                 <button type="button" class="filter-option filter-choice" data-search-filter="bmw">BMW</button>
                 <button type="button" class="filter-option filter-choice" data-search-filter="audi">Audi</button>
                 <button type="button" class="filter-option filter-choice" data-search-filter="premontage">Передмонтаж</button>
                 <button type="button" class="filter-option filter-choice" data-search-filter="wires">Проводи</button>
                 <button type="button" class="filter-option filter-choice" data-search-filter="materials">Матеріали</button>
-                <button type="button" class="filter-option interface-choice" data-interface-mode="native" aria-pressed="true">Рідний</button>
-                <button type="button" class="filter-option interface-choice" data-theme-toggle aria-pressed="false">Темна тема</button>
-                <div class="filter-empty" aria-hidden="true"></div>
-                <div class="filter-empty" aria-hidden="true"></div>
-                <div class="filter-empty" aria-hidden="true"></div>
-                <div class="filter-empty" aria-hidden="true"></div>
-                <div class="filter-empty" aria-hidden="true"></div>
             </div>
         </div>
     </div>
@@ -2472,7 +2472,7 @@ requestAnimationFrame(() => setTimeout(() => {
    після будь-якої зміни коду, стилів або розмітки збільш CODE_VERSION на 1.
    Номер показується на кнопці версії. Не залишай його незмінним після редагування.
 */
-const CODE_VERSION = 288;
+const CODE_VERSION = 292;
 const SPREADSHEET_ID = "1ii4oiQvbayKKN1tffS4X7WxH0NPZ0oiooaHPP6Ku6W8";
 // Тільки нові аркуші та окремий довідник складу.
 const SHARED_GID = "2115582321"; // новийBMW
@@ -2876,6 +2876,7 @@ selectedSearchFilters = loadSearchFilters();
 /* ==================== РОЗМІР СТОРІНОК ==================== */
 const kbVersionEl = document.getElementById('kb-version');
 const filterMenu = document.getElementById('filter-menu');
+const versionMenu = document.getElementById('version-menu');
 const searchFilterButton = document.getElementById('search-filter-button');
 const SEARCH_FILTER_LABELS = {
     all: 'Усі дані',
@@ -2888,7 +2889,7 @@ const SEARCH_FILTER_LABELS = {
 function updateSearchFilterButton() {
     if (kbVersionEl) {
         kbVersionEl.textContent = 'v' + CODE_VERSION;
-        kbVersionEl.title = 'Версія застосунку ' + CODE_VERSION;
+        kbVersionEl.title = 'Версія застосунку ' + CODE_VERSION + ' · натисніть для меню';
         kbVersionEl.style.cursor = 'default';
         kbVersionEl.setAttribute('aria-label', 'Версія застосунку ' + CODE_VERSION);
     }
@@ -2918,19 +2919,15 @@ function updateSearchFilterButton() {
 updateSearchFilterButton();
 function setFilterPanelOpen(open) {
     if (!filterMenu) return;
-    if (!open) {
-        setFilterOptionsOpen(false);
-        setInterfaceOptionsOpen(false);
-    }
-    filterMenu.classList.toggle(
-        'hidden',
-        !open
-    );
-    kbWrapper.classList.toggle(
-        'filter-panel-open',
-        open
-    );
+    if (open) setVersionPanelOpen(false);
+    filterMenu.classList.toggle('hidden', !open);
     if (searchFilterButton) searchFilterButton.setAttribute('aria-expanded', String(open));
+}
+function setVersionPanelOpen(open) {
+    if (!versionMenu) return;
+    if (open) setFilterPanelOpen(false);
+    versionMenu.classList.toggle('hidden', !open);
+    if (kbVersionEl) kbVersionEl.setAttribute('aria-expanded', String(open));
 }
 function setFilterOptionsOpen(open) {
     if (!filterMenu) return;
@@ -3010,6 +3007,7 @@ function setInterfaceMode(mode) {
     const homeHeader = document.getElementById('wl-home-toolbar');
     if (versionButton && toolbar) toolbar.insertBefore(versionButton, toolbar.firstChild);
     if (filterMenu) document.querySelector('#page0 .search-header')?.append(filterMenu);
+    if (versionMenu && homeHeader) homeHeader.append(versionMenu);
     try {
         localStorage.setItem(
             CACHE_KEY_INTERFACE_MODE,
@@ -3019,7 +3017,7 @@ function setInterfaceMode(mode) {
         /* Режим інтерфейсу залишається доступним у цій сесії. */
     }
     if (filterMenu) {
-        filterMenu
+        versionMenu
             .querySelectorAll('[data-interface-mode]')
             .forEach(option => {
                 const selected =
@@ -3036,7 +3034,6 @@ function setInterfaceMode(mode) {
     }
 }
 setInterfaceMode(interfaceMode);
-if (interfaceMode === 'native') input.focus({ preventScroll: true });
 input.addEventListener('input', () => {
     if (!qtyMode) search();
 });
@@ -3068,6 +3065,10 @@ document.addEventListener('click', event => {
 searchFilterButton.addEventListener('click', event => {
     event.stopPropagation();
     setFilterPanelOpen(filterMenu.classList.contains('hidden'));
+});
+kbVersionEl.addEventListener('click', event => {
+    event.stopPropagation();
+    setVersionPanelOpen(versionMenu.classList.contains('hidden'));
 });
 /* ---------- Режим «Чистий» ---------- */
 const CLEAN_MODE_KEY = 'cleanMode';
@@ -3573,50 +3574,34 @@ function setDarkTheme(on) {
 }
 applyDarkTheme();
 filterMenu.addEventListener('click', event => {
-    const target = event.target;
-    const button = target.closest('button');
+    const button = event.target.closest('[data-search-filter]');
     if (!button) return;
-    if (button.matches('[data-tests-open]')) {
-        event.preventDefault();
-        event.stopPropagation();
-        setFilterPanelOpen(false);
-        openTests();
-    } else if (button.matches('[data-productivity-open]')) {
-        event.preventDefault();
-        event.stopPropagation();
-        setFilterPanelOpen(false);
+    event.preventDefault();
+    event.stopPropagation();
+    const filter = button.dataset.searchFilter || 'all';
+    if (filter === 'all') selectedSearchFilters = [];
+    else if (selectedSearchFilters.includes(filter)) {
+        selectedSearchFilters = selectedSearchFilters.filter(item => item !== filter);
+    } else selectedSearchFilters.push(filter);
+    saveSearchFilters();
+    updateSearchFilterButton();
+    search();
+}, true);
+versionMenu.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (button.matches('[data-productivity-open]')) {
+        setVersionPanelOpen(false);
         openNorma();
+    } else if (button.matches('[data-tests-open]')) {
+        setVersionPanelOpen(false);
+        openTests();
     } else if (button.matches('[data-theme-toggle]')) {
-        event.preventDefault();
-        event.stopPropagation();
         setDarkTheme(!darkTheme);
-    } else if (button.matches('[data-clean-toggle]')) {
-        event.preventDefault();
-        event.stopPropagation();
-        setCleanMode(!cleanMode);
-    } else if (button.matches('[data-interface-expand]')) {
-        event.preventDefault();
-        event.stopPropagation();
-        setInterfaceOptionsOpen(!interfaceOptionsOpen);
     } else if (button.matches('[data-interface-mode]')) {
-        event.preventDefault();
-        event.stopPropagation();
         setInterfaceMode(button.dataset.interfaceMode);
-    } else if (button.matches('[data-filter-expand]')) {
-        event.preventDefault();
-        event.stopPropagation();
-        setFilterOptionsOpen(!filterOptionsOpen);
-    } else if (button.matches('[data-search-filter]')) {
-        event.preventDefault();
-        event.stopPropagation();
-        const filter = button.dataset.searchFilter || 'all';
-        if (filter === 'all') selectedSearchFilters = [];
-        else if (selectedSearchFilters.includes(filter)) {
-            selectedSearchFilters = selectedSearchFilters.filter(item => item !== filter);
-        } else selectedSearchFilters.push(filter);
-        saveSearchFilters();
-        updateSearchFilterButton();
-        search();
     }
 }, true);
 document.querySelectorAll('.page').forEach(p => {
@@ -3975,12 +3960,16 @@ document
         search();
     });
 document.addEventListener('click', event => {
-    if (!filterMenu || filterMenu.classList.contains('hidden')) return;
-    if (filterMenu.contains(event.target) || searchFilterButton.contains(event.target)) return;
+    const filterOpen = filterMenu && !filterMenu.classList.contains('hidden');
+    const versionOpen = versionMenu && !versionMenu.classList.contains('hidden');
+    if (!filterOpen && !versionOpen) return;
+    if (filterOpen && (filterMenu.contains(event.target) || searchFilterButton.contains(event.target))) return;
+    if (versionOpen && (versionMenu.contains(event.target) || kbVersionEl.contains(event.target))) return;
     event.preventDefault();
     event.stopPropagation();
     event.stopImmediatePropagation();
     setFilterPanelOpen(false);
+    setVersionPanelOpen(false);
 }, true);
 /* ==================== CSV ==================== */
 /* Розбір CSV з урахуванням лапок (для аркуша "спільна") */
