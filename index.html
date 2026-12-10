@@ -3552,6 +3552,53 @@ function setDarkTheme(on) {
     applyDarkTheme();
 }
 applyDarkTheme();
+filterMenu.addEventListener('click', event => {
+    const target = event.target;
+    const button = target.closest('button');
+    if (!button) return;
+    if (button.matches('[data-tests-open]')) {
+        event.preventDefault();
+        event.stopPropagation();
+        setFilterPanelOpen(false);
+        openTests();
+    } else if (button.matches('[data-productivity-open]')) {
+        event.preventDefault();
+        event.stopPropagation();
+        setFilterPanelOpen(false);
+        openNorma();
+    } else if (button.matches('[data-theme-toggle]')) {
+        event.preventDefault();
+        event.stopPropagation();
+        setDarkTheme(!darkTheme);
+    } else if (button.matches('[data-clean-toggle]')) {
+        event.preventDefault();
+        event.stopPropagation();
+        setCleanMode(!cleanMode);
+    } else if (button.matches('[data-interface-expand]')) {
+        event.preventDefault();
+        event.stopPropagation();
+        setInterfaceOptionsOpen(!interfaceOptionsOpen);
+    } else if (button.matches('[data-interface-mode]')) {
+        event.preventDefault();
+        event.stopPropagation();
+        setInterfaceMode(button.dataset.interfaceMode);
+    } else if (button.matches('[data-filter-expand]')) {
+        event.preventDefault();
+        event.stopPropagation();
+        setFilterOptionsOpen(!filterOptionsOpen);
+    } else if (button.matches('[data-search-filter]')) {
+        event.preventDefault();
+        event.stopPropagation();
+        const filter = button.dataset.searchFilter || 'all';
+        if (filter === 'all') selectedSearchFilters = [];
+        else if (selectedSearchFilters.includes(filter)) {
+            selectedSearchFilters = selectedSearchFilters.filter(item => item !== filter);
+        } else selectedSearchFilters.push(filter);
+        saveSearchFilters();
+        updateSearchFilterButton();
+        search();
+    }
+}, true);
 document.querySelectorAll('.page').forEach(p => {
     p.style.width = pageWidthPercent + '%';
 });
@@ -3927,22 +3974,14 @@ document
         if (qtyMode) return;
         search();
     });
-document.addEventListener(
-    'click',
-    e => {
-        if (
-            !filterMenu ||
-            filterMenu.classList.contains('hidden') ||
-            e.target.closest(
-                '#filter-menu .filter-option'
-            ) ||
-            e.target.closest('#kb-version')
-        ) {
-            return;
-        }
-        setFilterPanelOpen(false);
-    }
-);
+document.addEventListener('click', event => {
+    if (!filterMenu || filterMenu.classList.contains('hidden')) return;
+    if (filterMenu.contains(event.target) || kbVersionEl.contains(event.target)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    setFilterPanelOpen(false);
+}, true);
 /* ==================== CSV ==================== */
 /* Розбір CSV з урахуванням лапок (для аркуша "спільна") */
 function parseCsvRows(text) {
