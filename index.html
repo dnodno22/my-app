@@ -2130,17 +2130,15 @@ html.theme-dark body.interface-native #filter-menu,
 html.theme-dark body.interface-native #version-menu {background:#1a1c21;border-color:#3b414c}
 html.theme-dark body.interface-native #filter-menu .filter-option,
 html.theme-dark body.interface-native #version-menu .filter-option {background:#24272e;color:#f5f6f7;border-color:#515a68}
-body.interface-native #filter-menu .filter-option.active,
-body.interface-native #version-menu .filter-option.active {
-    border-color:#4338ca;
-    background:#4338ca;
-    color:#fff;
+body.interface-native #filter-menu .filter-option.active {
+    border-color:#9ca3af;
+    background:#e5e7eb;
+    color:#111;
 }
-html.theme-dark body.interface-native #filter-menu .filter-option.active,
-html.theme-dark body.interface-native #version-menu .filter-option.active {
-    border-color:#6257e8;
-    background:#5145d4;
-    color:#fff;
+html.theme-dark body.interface-native #filter-menu .filter-option.active {
+    border-color:#5b6270;
+    background:#2c3038;
+    color:#e8eaed;
 }
 body.interface-native #wl-home-toolbar{position:relative;z-index:50;background:#fff;padding:calc(6px + env(safe-area-inset-top)) 0 8px;border-bottom:1px solid #e5e7eb}
 body.interface-native #wl-toolbar{width:100%;display:grid;grid-template-columns:1fr auto auto;gap:6px}
@@ -2151,7 +2149,7 @@ html.theme-dark body.interface-native #wl-home-toolbar{background:#121316;border
 .search-main-line input#input { flex:1; min-width:0; width:auto; }
 body.interface-native .search-main-line {position:relative}
 body.interface-native .search-main-line input#input {padding-right:56px}
-#search-filter-button {position:absolute;right:8px;top:50%;z-index:5;transform:translateY(-50%);width:40px;height:44px;border:0;border-radius:9px;background:transparent;color:#222;font-size:28px;line-height:1;touch-action:manipulation;cursor:pointer}
+#search-filter-button {position:absolute;right:8px;top:50%;z-index:10;pointer-events:auto;transform:translateY(-50%);width:40px;height:44px;border:0;border-radius:9px;background:transparent;color:#222;font-size:28px;line-height:1;touch-action:manipulation;cursor:pointer}
 #search-filter-button:active {background:#e5e7eb}
 html.theme-dark #search-filter-button {color:#f5f6f7}
 .wl-shared-actions button {
@@ -2472,7 +2470,7 @@ requestAnimationFrame(() => setTimeout(() => {
    після будь-якої зміни коду, стилів або розмітки збільш CODE_VERSION на 1.
    Номер показується на кнопці версії. Не залишай його незмінним після редагування.
 */
-const CODE_VERSION = 292;
+const CODE_VERSION = 293;
 const SPREADSHEET_ID = "1ii4oiQvbayKKN1tffS4X7WxH0NPZ0oiooaHPP6Ku6W8";
 // Тільки нові аркуші та окремий довідник складу.
 const SHARED_GID = "2115582321"; // новийBMW
@@ -9612,6 +9610,8 @@ function nativePageSettled() {
     if (target !== SEARCH_PAGE_INDEX) exitQtyMode();
     exitPmQtyMode(false);
     setWaitlistLogOpen(false);
+    setFilterPanelOpen(false);
+    setVersionPanelOpen(false);
     resetSearchArticleOnExit(target);
     currentPage = target;
     renderMainPage(target);
@@ -9656,6 +9656,8 @@ function resetSearchArticleOnExit(target) {
 function goToPage(n) {
     exitPmQtyMode(false);
     setWaitlistLogOpen(false);
+    setFilterPanelOpen(false);
+    setVersionPanelOpen(false);
     n =
         Math.max(
             0,
