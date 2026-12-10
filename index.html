@@ -2144,9 +2144,11 @@ body.interface-native .scroll-area{scroll-padding-top:60px}
 html.theme-dark body.interface-native #wl-home-toolbar{background:#121316;border-color:#2f333b}
 .search-main-line { display:flex; align-items:stretch; gap:6px; }
 .search-main-line input#input { flex:1; min-width:0; width:auto; }
-#search-filter-button {flex:0 0 48px;border:1px solid #cbd5e1;border-radius:12px;background:#f9fafb;color:#222;font-size:25px;line-height:1;touch-action:manipulation}
+body.interface-native .search-main-line {position:relative}
+body.interface-native .search-main-line input#input {padding-right:56px}
+#search-filter-button {position:absolute;right:8px;top:50%;transform:translateY(-50%);width:40px;height:44px;border:0;border-radius:9px;background:transparent;color:#222;font-size:28px;line-height:1;touch-action:manipulation}
 #search-filter-button:active {background:#e5e7eb}
-html.theme-dark #search-filter-button {background:#24272e;color:#f5f6f7;border-color:#515a68}
+html.theme-dark #search-filter-button {color:#f5f6f7}
 .wl-shared-actions button {
     border:1px solid #cbd5e1; border-radius:10px; background:#f9fafb; color:#17243a;
     padding:6px 8px; min-height:38px; font:600 13px system-ui;
@@ -2342,7 +2344,7 @@ const WIRE_COLORS = Object.freeze({
         <div class="search-header">
             <div class="search-main-line">
                 <input id="input" type="text" inputmode="numeric" autofocus>
-                <button type="button" id="search-filter-button" aria-label="Фільтри пошуку" aria-expanded="false">⋯</button>
+                <button type="button" id="search-filter-button" aria-label="Фільтри пошуку" aria-expanded="false">⋮</button>
             </div>
         </div>
         <div class="scroll-area">
@@ -2470,7 +2472,7 @@ requestAnimationFrame(() => setTimeout(() => {
    після будь-якої зміни коду, стилів або розмітки збільш CODE_VERSION на 1.
    Номер показується на кнопці версії. Не залишай його незмінним після редагування.
 */
-const CODE_VERSION = 287;
+const CODE_VERSION = 288;
 const SPREADSHEET_ID = "1ii4oiQvbayKKN1tffS4X7WxH0NPZ0oiooaHPP6Ku6W8";
 // Тільки нові аркуші та окремий довідник складу.
 const SHARED_GID = "2115582321"; // новийBMW
@@ -2887,6 +2889,7 @@ function updateSearchFilterButton() {
     if (kbVersionEl) {
         kbVersionEl.textContent = 'v' + CODE_VERSION;
         kbVersionEl.title = 'Версія застосунку ' + CODE_VERSION;
+        kbVersionEl.style.cursor = 'default';
         kbVersionEl.setAttribute('aria-label', 'Версія застосунку ' + CODE_VERSION);
     }
     if (filterMenu) {
@@ -3037,14 +3040,30 @@ if (interfaceMode === 'native') input.focus({ preventScroll: true });
 input.addEventListener('input', () => {
     if (!qtyMode) search();
 });
+let skipSearchAutofocusClick = false;
 document.addEventListener('pointerdown', event => {
-    if (interfaceMode !== 'native' || document.activeElement !== input) return;
+    if (interfaceMode !== 'native' || currentPage !== SEARCH_PAGE_INDEX) return;
+    if (document.activeElement !== input) {
+        skipSearchAutofocusClick = false;
+        return;
+    }
     if (event.target === input) {
         input.blur();
+        skipSearchAutofocusClick = true;
         event.preventDefault();
         return;
     }
     input.blur();
+    skipSearchAutofocusClick = true;
+}, true);
+document.addEventListener('click', event => {
+    if (interfaceMode !== 'native' || currentPage !== SEARCH_PAGE_INDEX) return;
+    if (skipSearchAutofocusClick) {
+        skipSearchAutofocusClick = false;
+        return;
+    }
+    if (event.target.closest('button,a,input,textarea,select,[data-anav],.mat-pick,.select-btn,#filter-menu')) return;
+    input.focus({ preventScroll: true });
 }, true);
 searchFilterButton.addEventListener('click', event => {
     event.stopPropagation();
