@@ -1057,20 +1057,21 @@ input#input.qty-mode {
 .wl-sort-btn {
     flex: 1 1 0;
     min-width: 0;
-    border: 1px solid #c7d2fe;
+    min-height: 44px;
+    border: 1px solid #cbd5e1;
     background: #fff;
-    color: #4338ca;
+    color: #222;
     border-radius: 10px;
-    padding: 7px 4px;
+    padding: 8px;
     font-size: 13px;
-    font-weight: 800;
+    font-weight: 600;
     line-height: 1.15;
     touch-action: manipulation;
 }
 .wl-sort-btn.active {
-    background: #4338ca;
-    border-color: #4338ca;
-    color: #fff;
+    background: #e5e7eb;
+    border-color: #9ca3af;
+    color: #111;
 }
 .wl-sort-empty {
     padding: 10px 2px;
@@ -1815,7 +1816,8 @@ html.theme-dark .pm-preset.active{background:#2c3038;border-color:#5b6270}
 html.theme-dark .waitlist-qty{color:#e8eaed;border-left:2px solid #3a3f48}
 html.theme-dark .waitlist-divider{background:#2c3038}
 html.theme-dark .pm-group-article{color:#e8eaed}
-html.theme-dark .wl-sort-btn{border:1px solid #4b5287;background:#1a1c21;color:#a5b4fc}
+html.theme-dark .wl-sort-btn{border:1px solid #515a68;background:#24272e;color:#f5f6f7}
+html.theme-dark .wl-sort-btn.active{border-color:#5b6270;background:#2c3038;color:#e8eaed}
 html.theme-dark .wl-sort-empty{color:#7d8594}
 html.theme-dark .pm-group-clear-btn{background:#3a3014;color:#fbbf24}
 html.theme-dark .pm-group-clear-btn:active{background:#4a3b16}
@@ -2145,12 +2147,14 @@ html.theme-dark body.interface-native #filter-menu,
 html.theme-dark body.interface-native #version-menu {background:#1a1c21;border-color:#3b414c}
 html.theme-dark body.interface-native #filter-menu .filter-option,
 html.theme-dark body.interface-native #version-menu .filter-option {background:#24272e;color:#f5f6f7;border-color:#515a68}
-body.interface-native #filter-menu .filter-option.active {
+body.interface-native #filter-menu .filter-option.active,
+body.interface-native #version-menu .filter-option.active {
     border-color:#9ca3af;
     background:#e5e7eb;
     color:#111;
 }
-html.theme-dark body.interface-native #filter-menu .filter-option.active {
+html.theme-dark body.interface-native #filter-menu .filter-option.active,
+html.theme-dark body.interface-native #version-menu .filter-option.active {
     border-color:#5b6270;
     background:#2c3038;
     color:#e8eaed;
@@ -2191,7 +2195,7 @@ html.theme-dark .wl-article-controls button {
 .pm-group-article.wl-collapsed .pm-group-article-frame { padding-inline:8px; }
 .pm-group-article.wl-first-article {
     display:grid;
-    grid-template-columns:max-content max-content max-content minmax(0,1fr);
+    grid-template-columns:max-content max-content minmax(0,1fr) max-content;
     grid-template-rows:auto auto;
     align-items:center;
     justify-content:initial;
@@ -2199,7 +2203,7 @@ html.theme-dark .wl-article-controls button {
 }
 .pm-group-article.wl-first-article .pm-group-article-frame { grid-column:1; grid-row:1; }
 .pm-group-article.wl-first-article .wl-article-controls { grid-column:2; grid-row:1; margin:0; }
-.pm-group-article.wl-first-article .wl-toolbar { grid-column:3; grid-row:1; margin:0; }
+.pm-group-article.wl-first-article .wl-toolbar { grid-column:4; grid-row:1; margin:0; }
 body.interface-native .pm-group-article.wl-first-article #wl-toolbar { width:auto; justify-content:flex-start; }
 .pm-group-article.wl-first-article .pm-group-clear-btn { grid-column:1 / -1; grid-row:2; justify-self:end; margin:0; padding:7px; font-size:12px; }
 .wl-shared-actions { display:flex; flex-wrap:wrap; gap:6px; padding:8px 14px; }
@@ -2497,7 +2501,7 @@ requestAnimationFrame(() => setTimeout(() => {
    після будь-якої зміни коду, стилів або розмітки збільш CODE_VERSION на 1.
    Номер показується на кнопці версії. Не залишай його незмінним після редагування.
 */
-const CODE_VERSION = 302;
+const CODE_VERSION = 303;
 const SPREADSHEET_ID = "1ii4oiQvbayKKN1tffS4X7WxH0NPZ0oiooaHPP6Ku6W8";
 // Тільки нові аркуші та окремий довідник складу.
 const SHARED_GID = "2115582321"; // новийBMW
@@ -9644,6 +9648,14 @@ document.addEventListener(
         /* Поки відкрита клавіатура кількості передмонтажу — свайпи вимкнені */
         if (pmQtyMode) return;
         if (e.target.closest && e.target.closest('#wl-history')) return;
+        if (e.target.closest && e.target.closest(
+            '#kb-version, #version-menu, #search-filter-button, #filter-menu, #wl-menu-btn, .wl-sort-btn, .wl-article-controls'
+        )) {
+            pageDragging = false;
+            pageMoved = false;
+            pageSwipeCandidate = false;
+            return;
+        }
         if (
             !e.touches ||
             e.touches.length !== 1
