@@ -570,6 +570,10 @@ body.interface-readable .art-readable {
     position:absolute; top:50%; transform:translateY(-50%); width:max-content;
     white-space:nowrap; font-size:20px; font-weight:800; color:inherit; pointer-events:none;
 }
+#waitlist-result .wl-inline-comment,
+#waitlist-result .waitlist-comment-text { color:#111 !important; }
+html.theme-dark #waitlist-result .wl-inline-comment,
+html.theme-dark #waitlist-result .waitlist-comment-text { color:#e8eaed !important; }
 #waitlist-result .wr-slot .wl-inline-comment {font-size:inherit}
 #waitlist-result .wl-comment-moved {display:none}
 .waitlist-comment-text {
@@ -2493,7 +2497,7 @@ requestAnimationFrame(() => setTimeout(() => {
    після будь-якої зміни коду, стилів або розмітки збільш CODE_VERSION на 1.
    Номер показується на кнопці версії. Не залишай його незмінним після редагування.
 */
-const CODE_VERSION = 301;
+const CODE_VERSION = 302;
 const SPREADSHEET_ID = "1ii4oiQvbayKKN1tffS4X7WxH0NPZ0oiooaHPP6Ku6W8";
 // Тільки нові аркуші та окремий довідник складу.
 const SHARED_GID = "2115582321"; // новийBMW
@@ -3887,6 +3891,7 @@ document.addEventListener('click', event => {
     event.preventDefault();
     event.stopPropagation();
     event.stopImmediatePropagation();
+    window.__outsidePanelDismissAt = performance.now() + 500;
     setFilterPanelOpen(false);
     setVersionPanelOpen(false);
 }, true);
@@ -4988,6 +4993,7 @@ function handleWaitlistOutsidePress(event) {
     if (event.type === 'mousedown') event.preventDefault();
     if (event.type === 'click') {
         event.preventDefault();
+        window.__outsidePanelDismissAt = performance.now() + 500;
         setWaitlistLogOpen(false);
     }
 }
@@ -11273,13 +11279,23 @@ if (instantStart) instantStart.remove();
   $('n-cfg').open = !(num(state.shift) > 0);
   $('n-cfg').addEventListener('toggle', update);   // розгорнуто, лише поки тривалість не задана
   // тап поза блоком (навіть по порожньому місцю) закриває відкриті «Зміна» і «Збережені»
-  document.addEventListener('pointerdown', function (e) {
+  document.addEventListener('click', function (e) {
     var cfg = $('n-cfg');
-    if (cfg.open && !cfg.contains(e.target)) cfg.open = false;
+    var presetsBox = $('n-presets');
+    var shiftInput = $('n-shift');
+    var closeOutside = false;
+    if (cfg.open && !cfg.contains(e.target)) { cfg.open = false; closeOutside = true; }
     if (!savedBox.hidden && !savedBox.contains(e.target) && e.target !== $('n-saved')) {
       savedBox.hidden = true; $('n-saved').setAttribute('aria-expanded', 'false'); $('n-saved').textContent = 'Збережені ▾';
+      closeOutside = true;
     }
-  });
+    if (presetsOpen && !presetsBox.contains(e.target) && e.target !== shiftInput) {
+      presetsOpen = false; renderPresets(); shiftInput.blur(); closeOutside = true;
+    }
+    if (closeOutside) {
+      e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+    }
+  }, true);
   setInterval(update, 60000);
   window.normaRefresh = function () { $('n-cfg').open = !(num(state.shift) > 0); update(); };   // оновлювати «на зараз» щохвилини
 })();
