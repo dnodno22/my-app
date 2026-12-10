@@ -2208,6 +2208,18 @@ html.theme-dark { --critical-bg:#312328; --critical-text:#ff98a3; --low-bg:#302b
     color:var(--low-text) !important; font-weight:800;
 }
 .article-row[data-spts-key]:has(:is([data-tone="critical"],[data-tone="low"])) {border-radius:12px}
+#pm-presets [data-pmp]{-webkit-touch-callout:none;user-select:none;touch-action:manipulation}
+#status-options{width:min(320px,90vw);max-height:85dvh;box-sizing:border-box;overflow:auto;border:1px solid #999;border-radius:14px;padding:14px;color:CanvasText;background:Canvas}
+#status-options::backdrop{background:#0005}
+#status-options form,#status-options label{display:grid;gap:6px}
+#status-options form{gap:12px}
+#status-options fieldset,#status-options output{border:1px solid #999;border-radius:9px;padding:8px}
+#status-options fieldset{display:flex;align-items:center;gap:10px}
+#status-options fieldset label{flex:1;min-width:0}
+#status-options input{min-width:0;font-size:16px}
+#status-options footer{display:flex;justify-content:space-between}
+#status-options button{padding:7px 12px;border-radius:8px}
+html.theme-dark #status-options{color-scheme:dark}
 </style>
 <script>
 const WIRE_COLORS = Object.freeze({
@@ -2350,7 +2362,7 @@ const WIRE_COLORS = Object.freeze({
     <div class="pm-qty-display" id="pm-qty-display"></div>
     <div class="pm-presets" id="pm-presets">
         <button type="button" class="btn pm-preset" data-pmp="Мало">Мало</button>
-        <button type="button" class="btn pm-preset" data-pmp="Відсутній" data-short="Відсут.">Відсутній</button>
+        <button type="button" class="btn pm-preset" data-pmp="Відсутній">Нема на складі</button>
         <button type="button" class="btn pm-preset" data-pmp="Замовлено" data-short="Замовл.">Замовлено</button>
         <button type="button" class="btn pm-preset" data-pmp="9999">9999</button>
         <button type="button" class="btn pm-preset" data-pmp="Критично">Критично</button>
@@ -4527,19 +4539,29 @@ function sptsAttrs(key, kind, station, stations, material, addr) {
         `data-spts-material="${escAttr(material)}" ` +
         `data-spts-addr="${escAttr(addr)}"`;
 }
+const statusKeys = ['Мало','Критично','Відсутній','Фізично є','Замовлено','Склад','Передмонтаж','9999'];
+let statusPrefs = {};
+try { statusPrefs = JSON.parse(localStorage.getItem('pm-status-options')) || {}; } catch {}
+function statusName(key) {
+    return statusPrefs[key]?.name || (key === 'Відсутній' ? 'Нема на складі' : key);
+}
+function displayQty(value) {
+    const {num, word} = pmSplitQty(value);
+    return statusKeys.includes(word) ? pmJoinQty(num, statusName(word)) : String(value ?? '');
+}
 function qtyTone(value) {
     const word = pmSplitQty(value).word;
-    return word === 'Критично' ? 'critical' : word === 'Мало' ? 'low' : '';
+    return word === 'Критично' ? 'critical' : word === 'Мало' ? 'low' : statusKeys.includes(word) ? 'preset-' + statusKeys.indexOf(word) : '';
 }
 function showQtyBadge(badge, value) {
     badge.dataset.tone = qtyTone(value);
-    badge.dataset.full = value;
-    badge.textContent = value;
+    badge.dataset.full = displayQty(value);
+    badge.textContent = badge.dataset.full;
 }
 function sptsBadge(key) {
     const it = loadWaitlist().find(i => i.key === key);
     return it && it.qty
-        ? `<span class="pm-qty-badge" data-tone="${qtyTone(it.qty)}">${escapeHtml(it.qty)}</span>`
+        ? `<span class="pm-qty-badge" data-tone="${qtyTone(it.qty)}">${escapeHtml(displayQty(it.qty))}</span>`
         : '';
 }
 function sptsCardKey(state, matName, matAddr) {
@@ -4782,7 +4804,7 @@ function renderWaitlistPage() {
                     </span>
                     <div style="display:flex; align-items:center; gap:8px;">
                         ${item.qty
-                            ? `<span class="waitlist-qty waitlist-qty-right" data-tone="${qtyTone(item.qty)}">${escapeHtml(item.qty)}</span>`
+                            ? `<span class="waitlist-qty waitlist-qty-right" data-tone="${qtyTone(item.qty)}">${escapeHtml(displayQty(item.qty))}</span>`
                             : `<span class="result-address-new">${escapeHtml(item.address)}</span>`}
                     </div>
                 </div>
@@ -5041,7 +5063,7 @@ function buildPmGroupHtml(article, items) {
                     <span class="pm-group-right">
                         ${addrHtml}
                         ${item.qty
-                            ? `<span class="waitlist-qty" data-tone="${qtyTone(item.qty)}">${escapeHtml(item.qty)}</span>`
+                            ? `<span class="waitlist-qty" data-tone="${qtyTone(item.qty)}">${escapeHtml(displayQty(item.qty))}</span>`
                             : ''}
                     </span>
                 </div>
@@ -5169,7 +5191,7 @@ function buildPmGroupHtml(article, items) {
                     ${hasStn(li.station) ? escapeHtml(li.station) : ''}
                 </span>
                 <span class="qty-slot wr-slot" style="font-size:16px; font-weight:800; color:#111;">
-                    <span class="wr-name">${wireFieldForItem(escapeHtml(li.material),x.it)}${(!li.kind || li.kind === 'Проводи') ? '' : `<span class="level-head-tail"> ${escapeHtml(li.kind)}</span>`}</span>${x.it.qty ? `<span class="pm-qty-badge" data-tone="${qtyTone(x.it.qty)}">${escapeHtml(x.it.qty)}</span>` : ''}
+                    <span class="wr-name">${wireFieldForItem(escapeHtml(li.material),x.it)}${(!li.kind || li.kind === 'Проводи') ? '' : `<span class="level-head-tail"> ${escapeHtml(li.kind)}</span>`}</span>${x.it.qty ? `<span class="pm-qty-badge" data-tone="${qtyTone(x.it.qty)}">${escapeHtml(displayQty(x.it.qty))}</span>` : ''}
                 </span>
                 <span class="wire-location">
                     ${escapeHtml(li.address)}
@@ -6876,7 +6898,7 @@ function buildArticlesLevelHtml(
                             <span class="wire-code qty-slot" style="font-size:16px; font-weight:800; color:#111; text-align:left;">
                                 ${escapeHtml(item.shown)}${
                                     sptsSaved && sptsSaved.qty
-                                        ? `<span class="pm-qty-badge" data-tone="${qtyTone(sptsSaved.qty)}">${escapeHtml(sptsSaved.qty)}</span>`
+                                        ? `<span class="pm-qty-badge" data-tone="${qtyTone(sptsSaved.qty)}">${escapeHtml(displayQty(sptsSaved.qty))}</span>`
                                         : ''
                                 }
                             </span>
@@ -7103,7 +7125,7 @@ function buildArticlesLevelHtml(
                                 : ''
                         }${escapeHtml(label)}${
                             wl && wl.qty
-                                ? `<span class="pm-qty-badge" data-tone="${qtyTone(wl.qty)}">${escapeHtml(wl.qty)}</span>`
+                                ? `<span class="pm-qty-badge" data-tone="${qtyTone(wl.qty)}">${escapeHtml(displayQty(wl.qty))}</span>`
                                 : ''
                         }</button>
                 `;
@@ -7366,7 +7388,7 @@ function buildArticlesLevelHtml(
                 );
                 const gBadge =
                     gWl && gWl.qty
-                        ? `<span class="pm-qty-badge" data-tone="${qtyTone(gWl.qty)}">${escapeHtml(gWl.qty)}</span>`
+                        ? `<span class="pm-qty-badge" data-tone="${qtyTone(gWl.qty)}">${escapeHtml(displayQty(gWl.qty))}</span>`
                         : '';
                 let h = `
                     <div class="list-group-head lg-group">
@@ -7688,11 +7710,146 @@ const PM_PRESETS_GROUP =
     '<button type="button" class="btn pm-preset" data-pmp="Критично">Критично</button>' +
     '<button type="button" class="btn pm-preset" data-pmp="Фізично є">Фізично є</button>' +
     '<button type="button" class="btn pm-preset" data-pmp="Мало">Мало</button>' +
-    '<button type="button" class="btn pm-preset" data-pmp="Відсутній">Відсутній</button>';
+    '<button type="button" class="btn pm-preset" data-pmp="Відсутній">Нема на складі</button>';
 function pmSetPresets(group) {
     pmPresetsEl.innerHTML =
         group ? PM_PRESETS_GROUP : PM_PRESETS_DEFAULT;
+    updateStatusButtons();
 }
+function updateStatusButtons() {
+    for (const button of pmPresetsEl.querySelectorAll('[data-pmp]')) {
+        button.textContent = statusName(button.dataset.pmp);
+        button.title = 'Утримуйте, щоб змінити назву та кольори';
+    }
+}
+const statusStyle = document.createElement('style');
+document.head.append(statusStyle);
+function refreshStatusStyles() {
+    statusStyle.textContent = statusKeys.map(key => {
+        const pref = statusPrefs[key];
+        if (!pref) return '';
+        const sel = '[data-tone="' + qtyTone(key) + '"]';
+        const fill = /^#[0-9a-f]{6}$/i.test(pref.fill) ?
+            '#pm-qty-display'+sel+',.result-card:has(> .result-top '+sel+'),:is(.wire-row,.article-row[data-spts-key],.pm-group-item,.premontage-item-btn):has('+sel+'),.list-group-head > .lg-name:has(+ '+sel+') {background-color:'+pref.fill+' !important}.article-row[data-spts-key]:has('+sel+'){border-radius:12px}' : '';
+        return fill + (/^#[0-9a-f]{6}$/i.test(pref.ink) ? sel+':is(.pm-qty-badge,.waitlist-qty,#pm-qty-display){color:'+pref.ink+' !important}' : '');
+    }).join('');
+}
+const statusDialog = document.createElement('dialog');
+statusDialog.id = 'status-options';
+statusDialog.setAttribute('aria-label','Редагування статусу');
+statusDialog.innerHTML = `<form><label>Назва<input name="label" type="text" required></label>
+    <fieldset><legend>Колір тексту</legend><input name="ink" type="color" aria-label="Колір тексту"><label>Насиченість<input name="inkSat" type="range" min="0" max="100"></label></fieldset>
+    <fieldset><legend>Колір заливки</legend><input name="fill" type="color" aria-label="Колір заливки"><label>Насиченість<input name="fillSat" type="range" min="0" max="100"></label></fieldset>
+    <output></output><footer><button type="button">Скасувати</button><button>Зберегти</button></footer></form>`;
+document.body.append(statusDialog);
+const statusForm = statusDialog.querySelector('form');
+const fields = statusForm.elements;
+let editingStatus, selectedColors;
+function colorParts(hex) {
+    const rgb = [1,3,5].map(i => parseInt(hex.slice(i,i+2),16)/255);
+    const hi = Math.max(...rgb), lo = Math.min(...rgb), delta = hi-lo, light = (hi+lo)/2;
+    const [r,g,b] = rgb;
+    const hue = !delta ? 0 : hi === r ? (g-b)/delta : hi === g ? (b-r)/delta+2 : (r-g)/delta+4;
+    return {h:(hue+6)%6,l:light,s:delta ? delta/(1-Math.abs(2*light-1)) : 0};
+}
+function withSaturation(base, percent) {
+    const {h,l} = colorParts(base);
+    const a = percent/100*Math.min(l,1-l);
+    return '#' + [0,8,4].map(n => {
+        const k = (n+h*2)%12;
+        return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0');
+    }).join('');
+}
+function previewStatus() {
+    const preview = statusDialog.querySelector('output');
+    preview.textContent = fields.label.value.trim() || statusName(editingStatus);
+    preview.style.color = fields.ink.value;
+    preview.style.backgroundColor = fields.fill.value;
+}
+function openStatusOptions(key) {
+    editingStatus = key;
+    fields.label.value = statusName(key);
+    const dark = document.documentElement.classList.contains('theme-dark');
+    const defaults = {ink:dark?'#e8eaed':'#222222', fill:dark?'#1a1c21':'#ffffff'};
+    if (['Критично','Мало'].includes(key)) {
+        for (const [field,suffix] of [['ink','text'],['fill','bg']])
+            defaults[field] = getComputedStyle(document.documentElement).getPropertyValue('--'+qtyTone(key)+'-'+suffix).trim();
+    }
+    selectedColors = {};
+    for (const field of ['ink','fill']) {
+        const hex = statusPrefs[key]?.[field] || defaults[field];
+        fields[field].value = hex;
+        selectedColors[field] = hex;
+        fields[field+'Sat'].value = Math.round(colorParts(hex).s*100);
+        fields[field].dataset.initial = fields[field].value;
+    }
+    previewStatus();
+    statusDialog.showModal();
+}
+statusForm.oninput = e => {
+    const name = e.target.name;
+    if (name === 'ink' || name === 'fill') {
+        selectedColors[name] = e.target.value;
+        fields[name+'Sat'].value = Math.round(colorParts(e.target.value).s*100);
+    } else if (name.endsWith('Sat')) {
+        const field = name.slice(0,-3);
+        fields[field].value = withSaturation(selectedColors[field], e.target.value);
+    }
+    previewStatus();
+};
+statusForm.querySelector('[type=button]').onclick = () => statusDialog.close();
+statusForm.onsubmit = e => {
+    e.preventDefault();
+    const name = fields.label.value.trim();
+    if (!name) { fields.label.focus(); return; }
+    const pref = {...statusPrefs[editingStatus], name};
+    for (const field of ['ink','fill'])
+        if (fields[field].dataset.initial !== fields[field].value) pref[field] = fields[field].value;
+    statusPrefs[editingStatus] = pref;
+    localStorage.setItem('pm-status-options', JSON.stringify(statusPrefs));
+    refreshStatusStyles();
+    updateStatusButtons();
+    statusDialog.close();
+    const tone = qtyTone(editingStatus);
+    document.querySelectorAll('.pm-qty-badge[data-tone="'+tone+'"],.waitlist-qty[data-tone="'+tone+'"]').forEach(el => {
+        const full = el.dataset.full ?? el.textContent;
+        const previous = originalStatusLabel;
+        const prefix = full.endsWith(previous) ? full.slice(0,full.length-previous.length) : '';
+        el.dataset.full = el.textContent = prefix+name;
+    });
+    articlesPageStack.forEach(state => { delete state.cachedHtml; });
+    pmRefreshPanel();
+    fitWaitlistQty();
+};
+let statusHold, heldPreset, originalStatusLabel;
+function cancelStatusHold() { clearTimeout(statusHold); }
+pmPresetsEl.addEventListener('pointerdown', e => {
+    cancelStatusHold();
+    heldPreset = null;
+    const button = e.target.closest('[data-pmp]');
+    if (!button || e.button !== 0 || !e.isPrimary) return;
+    button.setPointerCapture(e.pointerId);
+    const x = e.clientX, y = e.clientY;
+    button.onpointermove = ev => { if (Math.hypot(ev.clientX-x,ev.clientY-y)>10) cancelStatusHold(); };
+    statusHold = setTimeout(() => {
+        heldPreset = button;
+        originalStatusLabel = statusName(button.dataset.pmp);
+        openStatusOptions(button.dataset.pmp);
+    }, 650);
+});
+for (const type of ['pointerup','pointercancel','lostpointercapture'])
+    pmPresetsEl.addEventListener(type, cancelStatusHold);
+pmPresetsEl.addEventListener('contextmenu', e => { if (e.target.closest('[data-pmp]')) e.preventDefault(); });
+pmPresetsEl.addEventListener('click', e => {
+    if (heldPreset && e.target.closest('[data-pmp]') === heldPreset) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+    }
+},true);
+for (const type of ['touchstart','touchmove','touchend','click','keydown'])
+    statusDialog.addEventListener(type,e => e.stopPropagation());
+updateStatusButtons();
+refreshStatusStyles();
 function pmKey(article, category) {
     return 'pm|' + article + '|' + category;
 }
@@ -7802,11 +7959,11 @@ const PM_SHORT = {
     'Доставляється': 'Доставл.'
 };
 function pmFitDisplay() {
-    pmDisplayEl.textContent = pmQtyValue;
+    pmDisplayEl.textContent = displayQty(pmQtyValue);
     if (!pmDisplayEl.clientWidth) return;
     fitQtyText(
         pmDisplayEl,
-        pmQtyValue,
+        displayQty(pmQtyValue),
         () => pmDisplayEl.scrollWidth > pmDisplayEl.clientWidth
     );
 }
@@ -7824,7 +7981,7 @@ function pmFinalQty() {
 function pmRefreshPanel() {
     pmTitleEl.textContent = pmQtyLabel;
     pmDisplayEl.dataset.tone = qtyTone(pmQtyValue);
-    pmDisplayEl.textContent = pmQtyValue;
+    pmDisplayEl.textContent = displayQty(pmQtyValue);
     pmPanelEl.querySelectorAll('[data-pmp]').forEach(b => {
         const pt = pmSplitQty(pmQtyValue);
         b.classList.toggle(
@@ -9067,7 +9224,7 @@ function search() {
                                     i => i.key === matKey
                                 ) || {}).qty;
                             return wlQ
-                                ? `<span class="pm-qty-badge" data-tone="${qtyTone(wlQ)}">${escapeHtml(wlQ)}</span>`
+                                ? `<span class="pm-qty-badge" data-tone="${qtyTone(wlQ)}">${escapeHtml(displayQty(wlQ))}</span>`
                                 : '';
                         })()
                     }
