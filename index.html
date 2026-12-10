@@ -269,13 +269,10 @@ body.interface-readable #waitlist-result .result-address-new {
     border-top: none;
     padding-top: 0;
 }
-/* Обраний артикул у результатах пошуку: смужка зліва без заливки рядка */
-/* Обраний артикул у результатах пошуку: лівий край рамки кольорового відтінку */
+/* Обраний артикул має зберігати той самий розмір рамки, що й решта */
 .art-r.art-r-fav {
-    border-left: 4px solid #003366;
-    padding-left: 11px;
+    box-shadow: inset 4px 0 #003366;
 }
-#result .art-r.art-r-fav {border-left:0;padding-left:0}
 .article-number {
     font-size: 15px;
     font-weight: 700;
@@ -357,6 +354,7 @@ body.interface-readable .art-readable {
     display: inline-flex;
 }
 .art-r {
+    display: inline-flex;
     align-items: baseline;
     gap: 2px;
     white-space: nowrap;
@@ -795,7 +793,7 @@ html.theme-dark .placement-addresses .result-address-new,html.theme-dark .placem
     border: 1px solid #e5e7eb;
     border-radius: 14px;
     background: #fff;
-    padding: 2px 12px 4px;
+    padding: 2px 8px 4px;
     margin-bottom: 10px;
 }
 .list-station-box .wire-row {
@@ -803,6 +801,7 @@ html.theme-dark .placement-addresses .result-address-new,html.theme-dark .placem
     background: transparent;
     border-radius: 0;
     padding: 12px 0;
+    gap: 6px;
     border-top: 1px solid #ECECEC;
 }
 .list-station-box > :first-child,
@@ -1792,6 +1791,12 @@ html.theme-dark .lg-name.qty-target{background:#262a4a}
 html.theme-dark .lg-arrow{color:#a5b4fc}
 html.theme-dark .lg-arrow:active{background:#262a4a}
 html.theme-dark .wire-location{color:#34d399}
+#page-waitlist .list-group-head > span:first-child,
+#page-waitlist .lg-name,
+#page-waitlist .lg-arrow {color:#111 !important}
+html.theme-dark #page-waitlist .list-group-head > span:first-child,
+html.theme-dark #page-waitlist .lg-name,
+html.theme-dark #page-waitlist .lg-arrow {color:#e8eaed !important}
 html.theme-dark #pull-indicator{background:#1a1c21;color:#a5b4fc}
 html.theme-dark #pull-indicator.ready{background:#262a4a}
 html.theme-dark .mat-pick:active{background:#262a4a}
@@ -1862,7 +1867,8 @@ html.theme-dark [style*="border-top:2px solid #e5e7eb"], html.theme-dark [style*
 html.theme-dark [style*="#b6c0cf"] { border-color:#4a505c !important; }
 html.theme-dark .wl-history, html.theme-dark .filter-menu { box-shadow:0 8px 28px rgba(0,0,0,0.6); }
 html.theme-dark mark.hl { background:#fde047; color:#111; }
-html.theme-dark .art-r.art-r-fav, html.theme-dark .pm-group-article-frame.art-r-fav { border-left:4px solid #93c5fd; }
+html.theme-dark .art-r.art-r-fav { box-shadow:inset 4px 0 #93c5fd; }
+html.theme-dark .pm-group-article-frame.art-r-fav { border-left:4px solid #93c5fd; }
 
 /* темна тема калькулятора */
 html.theme-dark #norma{background:#1a1c21;color:#e8eaed}
@@ -2493,7 +2499,7 @@ requestAnimationFrame(() => setTimeout(() => {
    після будь-якої зміни коду, стилів або розмітки збільш CODE_VERSION на 1.
    Номер показується на кнопці версії. Не залишай його незмінним після редагування.
 */
-const CODE_VERSION = 298;
+const CODE_VERSION = 300;
 const SPREADSHEET_ID = "1ii4oiQvbayKKN1tffS4X7WxH0NPZ0oiooaHPP6Ku6W8";
 // Тільки нові аркуші та окремий довідник складу.
 const SHARED_GID = "2115582321"; // новийBMW
@@ -5302,7 +5308,7 @@ function buildPmGroupHtml(article, items) {
             <div
                 class="wire-row"
                 data-pm-edit="${idx}"
-                style="cursor:pointer; display:grid; grid-template-columns:34px minmax(0,1fr) auto; align-items:center;">
+                style="cursor:pointer; display:grid; grid-template-columns:28px minmax(0,1fr) auto; gap:6px; align-items:center;">
                 <span class="wire-name">
                     ${hasStn(li.station) ? escapeHtml(li.station) : ''}
                 </span>
