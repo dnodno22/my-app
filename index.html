@@ -404,8 +404,8 @@ body.interface-readable .art-readable {
     left: 16px;
     right: 16px;
     top: calc(88px + env(safe-area-inset-top));
-    z-index: 40;
-    max-height: 60%;
+    z-index: 140;
+    max-height: min(70%, 520px);
     overflow-y: auto;
     background: #fff;
     border: 1px solid #e5e7eb;
@@ -2159,9 +2159,10 @@ html.theme-dark body.interface-native #wl-home-toolbar{background:#121316;border
 .search-main-line input#input { flex:1; min-width:0; width:auto; }
 body.interface-native .search-main-line {position:relative}
 body.interface-native .search-main-line input#input {padding-right:56px}
-#search-filter-button {position:absolute;right:8px;top:50%;z-index:20;pointer-events:auto;transform:translateY(-50%);width:42px;height:44px;padding:0;border:1px solid #cbd5e1;border-radius:9px;background:#f9fafb;color:#222;font-size:27px;line-height:1;touch-action:manipulation;cursor:pointer}
+#search-filter-button {position:absolute;right:8px;top:50%;z-index:20;pointer-events:auto;transform:translateY(-50%);width:42px;height:44px;padding:0;border:0;outline:none;box-shadow:none;border-radius:9px;background:#f9fafb;color:#222;font-size:27px;line-height:1;touch-action:manipulation;cursor:pointer}
 #search-filter-button:active {background:#e5e7eb;transform:translateY(-50%) scale(.96)}
-html.theme-dark #search-filter-button {background:#24272e;color:#f5f6f7;border-color:#515a68}
+html.theme-dark #search-filter-button {background:#24272e;color:#f5f6f7;border-color:transparent}
+#search-filter-button:focus, #search-filter-button:focus-visible {outline:none;box-shadow:none}
 .wl-shared-actions button {
     border:1px solid #cbd5e1; border-radius:10px; background:#f9fafb; color:#17243a;
     padding:6px 8px; min-height:38px; font:600 13px system-ui;
@@ -2170,19 +2171,6 @@ html.theme-dark #search-filter-button {background:#24272e;color:#f5f6f7;border-c
 .wl-toolbar { display:flex; align-items:center; gap:6px; }
 .wl-toolbar .wl-menu-btn { margin-left:0; }
 .wl-toolbar { position:relative; flex:none; }
-.wl-menu-panel {
-    position:absolute; top:calc(100% + 6px); right:0; z-index:120;
-    display:flex; flex-direction:column; gap:6px; min-width:164px;
-    padding:8px; border:1px solid #cbd5e1; border-radius:12px;
-    background:#fff; box-shadow:0 8px 20px #0002;
-}
-.wl-menu-option {
-    min-height:40px; padding:8px 10px; border:1px solid #d1d5db;
-    border-radius:9px; background:#f9fafb; color:#17243a;
-    font:600 13px system-ui; text-align:left; touch-action:manipulation;
-}
-html.theme-dark .wl-menu-panel {background:#1a1c21;border-color:#3b414c}
-html.theme-dark .wl-menu-option {background:#24272e;color:#f5f6f7;border-color:#515a68}
 #wl-home-toolbar { justify-content:flex-end; padding:0; }
 #wl-home-toolbar:empty { display:none; }
 .pm-group-article { flex-wrap:wrap; gap:6px; }
@@ -2197,10 +2185,19 @@ html.theme-dark .wl-article-controls button {
 }
 .pm-group-article.wl-collapsed { flex-wrap:nowrap; margin-bottom:0; }
 .pm-group-article.wl-collapsed .pm-group-article-frame { padding-inline:8px; }
-.wl-first-article .pm-group-article { justify-content:flex-start; gap:6px; }
-.wl-first-article .pm-group-article-frame { flex:none; }
-.wl-first-article .wl-toolbar { margin-left:0; }
-.wl-first-article .pm-group-clear-btn { margin-left:auto; padding:7px; font-size:12px; }
+.pm-group-article.wl-first-article {
+    display:grid;
+    grid-template-columns:max-content max-content max-content minmax(0,1fr);
+    grid-template-rows:auto auto;
+    align-items:center;
+    justify-content:initial;
+    gap:6px;
+}
+.pm-group-article.wl-first-article .pm-group-article-frame { grid-column:1; grid-row:1; }
+.pm-group-article.wl-first-article .wl-article-controls { grid-column:2; grid-row:1; margin:0; }
+.pm-group-article.wl-first-article .wl-toolbar { grid-column:3; grid-row:1; margin:0; }
+body.interface-native .pm-group-article.wl-first-article #wl-toolbar { width:auto; justify-content:flex-start; }
+.pm-group-article.wl-first-article .pm-group-clear-btn { grid-column:1 / -1; grid-row:2; justify-self:end; margin:0; padding:7px; font-size:12px; }
 .wl-shared-actions { display:flex; flex-wrap:wrap; gap:6px; padding:8px 14px; }
 .wl-shared-actions button { flex:1 1 130px; }
 .wl-shared-actions button:disabled { opacity:.5; }
@@ -2348,6 +2345,7 @@ const WIRE_COLORS = Object.freeze({
     <div class="page" id="page-waitlist">
         <div id="wl-history" class="wl-history hidden">
             <div class="wl-shared-actions">
+                <button id="wl-switch-list" type="button">До спільних</button>
                 <button id="wl-search-home" type="button" aria-pressed="false">Пошук на головний екран</button>
                 <button id="gs-favorites-sync" type="button" hidden>Увійти в Google</button>
                 <button id="gs-favorites-disconnect" type="button" hidden>Вийти з Google</button>
@@ -2360,11 +2358,7 @@ const WIRE_COLORS = Object.freeze({
             <div id="wl-personal-view">
                 <div class="waitlist-title" id="wl-home-toolbar">
                     <div class="wl-toolbar" id="wl-toolbar">
-                        <button type="button" id="wl-menu-btn" class="wl-menu-btn" aria-label="Меню обраних" aria-expanded="false">⋮</button>
-                        <div id="wl-menu-panel" class="wl-menu-panel hidden" role="menu">
-                            <button type="button" id="wl-switch-list" class="wl-menu-option" role="menuitem"></button>
-                            <button type="button" id="wl-history-btn" class="wl-menu-option" role="menuitem" aria-expanded="false">Останні зміни</button>
-                        </div>
+                        <button type="button" id="wl-menu-btn" class="wl-menu-btn" aria-label="Останні зміни" aria-expanded="false">≡</button>
                     </div>
                 </div>
                 <div id="waitlist-result"></div>
@@ -2499,7 +2493,7 @@ requestAnimationFrame(() => setTimeout(() => {
    після будь-якої зміни коду, стилів або розмітки збільш CODE_VERSION на 1.
    Номер показується на кнопці версії. Не залишай його незмінним після редагування.
 */
-const CODE_VERSION = 300;
+const CODE_VERSION = 301;
 const SPREADSHEET_ID = "1ii4oiQvbayKKN1tffS4X7WxH0NPZ0oiooaHPP6Ku6W8";
 // Тільки нові аркуші та окремий довідник складу.
 const SHARED_GID = "2115582321"; // новийBMW
@@ -3028,11 +3022,11 @@ function setInterfaceMode(mode) {
         return;
     }
     interfaceMode = mode;
+    setVersionPanelOpen(false);
     document.body.classList.add('interface-native');
     document.body.classList.add('interface-readable');
     input.readOnly = true;
     input.inputMode = 'none';
-    const versionButton = document.getElementById('kb-version');
     if (filterMenu) document.querySelector('#page0 .search-header')?.append(filterMenu);
     try {
         localStorage.setItem(
@@ -3042,7 +3036,7 @@ function setInterfaceMode(mode) {
     } catch (e) {
         /* Режим інтерфейсу залишається доступним у цій сесії. */
     }
-    if (filterMenu) {
+    if (versionMenu) {
         versionMenu
             .querySelectorAll('[data-interface-mode]')
             .forEach(option => {
@@ -3597,11 +3591,10 @@ versionMenu.addEventListener('click', event => {
     if (!button) return;
     event.preventDefault();
     event.stopPropagation();
+    setVersionPanelOpen(false);
     if (button.matches('[data-productivity-open]')) {
-        setVersionPanelOpen(false);
         openNorma();
     } else if (button.matches('[data-tests-open]')) {
-        setVersionPanelOpen(false);
         openTests();
     } else if (button.matches('[data-theme-toggle]')) {
         setDarkTheme(!darkTheme);
@@ -3869,85 +3862,6 @@ document
             } else if (act === 'ok') {
                 confirmQty();
             }
-            return;
-        }
-        const expandInterfaceButton =
-            e.target.closest('[data-interface-expand]');
-        if (e.target.closest('[data-tests-open]')) {
-            e.preventDefault();
-            e.stopPropagation();
-            setFilterPanelOpen(false);
-            openTests();
-            return;
-        }
-        if (e.target.closest('[data-productivity-open]')) {
-            e.preventDefault();
-            e.stopPropagation();
-            setFilterPanelOpen(false);
-            openNorma();
-            return;
-        }
-        if (e.target.closest('[data-theme-toggle]')) {
-            e.preventDefault();
-            e.stopPropagation();
-            setDarkTheme(!darkTheme);
-            return;
-        }
-        if (e.target.closest('[data-clean-toggle]')) {
-            e.preventDefault();
-            e.stopPropagation();
-            setCleanMode(!cleanMode);
-            return;
-        }
-        if (expandInterfaceButton) {
-            e.preventDefault();
-            e.stopPropagation();
-            setInterfaceOptionsOpen(
-                !interfaceOptionsOpen
-            );
-            return;
-        }
-        const interfaceOption =
-            e.target.closest('[data-interface-mode]');
-        if (interfaceOption) {
-            e.preventDefault();
-            e.stopPropagation();
-            setInterfaceMode(
-                interfaceOption.dataset.interfaceMode
-            );
-            return;
-        }
-        const expandFilterButton =
-            e.target.closest('[data-filter-expand]');
-        if (expandFilterButton) {
-            e.preventDefault();
-            e.stopPropagation();
-            setFilterOptionsOpen(!filterOptionsOpen);
-            return;
-        }
-        const filterOption =
-            e.target.closest('[data-search-filter]');
-        if (filterOption) {
-            e.preventDefault();
-            e.stopPropagation();
-            const filter =
-                filterOption.dataset.searchFilter ||
-                'all';
-            if (filter === 'all') {
-                selectedSearchFilters = [];
-            } else if (
-                selectedSearchFilters.includes(filter)
-            ) {
-                selectedSearchFilters =
-                    selectedSearchFilters.filter(
-                        item => item !== filter
-                    );
-            } else {
-                selectedSearchFilters.push(filter);
-            }
-            saveSearchFilters();
-            updateSearchFilterButton();
-            search();
             return;
         }
         const btn =
@@ -4825,8 +4739,7 @@ function placeWaitlistToolbar() {
     const firstHeader = waitlistBox.querySelector('.pm-group-article');
     if (firstHeader) {
         firstHeader.classList.add('wl-first-article');
-        const controls = firstHeader.querySelector('.wl-article-controls');
-        firstHeader.insertBefore(waitlistToolbar, controls || firstHeader.querySelector('.pm-group-clear-btn'));
+        firstHeader.insertBefore(waitlistToolbar, firstHeader.querySelector('.pm-group-clear-btn'));
     } else {
         waitlistHomeToolbar.append(waitlistToolbar);
     }
@@ -4962,8 +4875,6 @@ function renderWaitlistPage() {
 }
 /* ---------- Меню "Останні зміни" ---------- */
 const wlMenuBtn = document.getElementById('wl-menu-btn');
-const wlMenuPanel = document.getElementById('wl-menu-panel');
-const wlHistoryBtn = document.getElementById('wl-history-btn');
 const wlHistoryEl = document.getElementById('wl-history');
 const wlHistoryContent = document.getElementById('wl-history-content');
 const waitlistToolbar = document.getElementById('wl-toolbar');
@@ -5061,35 +4972,22 @@ function renderWaitlistLog() {
 }
 function setWaitlistLogOpen(open) {
     wlHistoryEl.classList.toggle('hidden', !open);
-    wlHistoryBtn.setAttribute('aria-expanded', String(open));
-    if (open) setWaitlistMenuOpen(false);
-    if (open) renderWaitlistLog();
-}
-function setWaitlistMenuOpen(open) {
-    if (open) setWaitlistLogOpen(false);
-    wlMenuPanel.classList.toggle('hidden', !open);
     wlMenuBtn.classList.toggle('open', open);
     wlMenuBtn.setAttribute('aria-expanded', String(open));
+    if (open) renderWaitlistLog();
 }
 wlMenuBtn.addEventListener('click', e => {
     e.stopPropagation();
-    setWaitlistMenuOpen(wlMenuPanel.classList.contains('hidden'));
-});
-wlHistoryBtn.addEventListener('click', e => {
-    e.stopPropagation();
-    setWaitlistMenuOpen(false);
-    setWaitlistLogOpen(true);
+    setWaitlistLogOpen(wlHistoryEl.classList.contains('hidden'));
 });
 function handleWaitlistOutsidePress(event) {
-    const menuOpen = !wlMenuPanel.classList.contains('hidden');
     const historyOpen = !wlHistoryEl.classList.contains('hidden');
-    if (!menuOpen && !historyOpen) return;
-    if (event.composedPath().some(node => node === wlHistoryEl || node === wlMenuBtn || node === wlMenuPanel || node === wlHistoryBtn)) return;
+    if (!historyOpen) return;
+    if (event.composedPath().some(node => node === wlHistoryEl || node === wlMenuBtn)) return;
     event.stopImmediatePropagation();
     if (event.type === 'mousedown') event.preventDefault();
     if (event.type === 'click') {
         event.preventDefault();
-        setWaitlistMenuOpen(false);
         setWaitlistLogOpen(false);
     }
 }
@@ -10396,7 +10294,6 @@ function refreshListView() {
     exitPmQtyMode(false);
     exitQtyMode();
     setWaitlistLogOpen(false);
-    setWaitlistMenuOpen(false);
     wlHistoryContent.replaceChildren();
     loadListLayout();
     for (const state of articlesPageStack) delete state.cachedHtml;
