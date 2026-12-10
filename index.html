@@ -2246,13 +2246,6 @@ html.theme-dark #waitlist-result .wl-inline-comment,
 html.theme-dark #waitlist-result .waitlist-comment-text { color:#e8eaed !important; }
 html.theme-dark #waitlist-result .comment-toggle-btn,
 html.theme-dark #waitlist-result .qty-btn.qty-comment { color:#f5f6f7 !important; }
-#waitlist-result .wl-favorite-wire-row .wl-wire-station { display:inline-flex; align-items:center; gap:4px; }
-#waitlist-result .wl-favorite-wire-row .wl-item-star-btn { min-width:18px; border:0; padding:0; background:transparent; color:#d19a00; font:700 16px/1 system-ui; cursor:pointer; }
-#waitlist-result .wl-favorite-wire-row .wl-wire-comment { min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:#000 !important; font-size:14px; font-weight:600; }
-#waitlist-result .wl-favorite-wire-row .wr-name { min-width:0; overflow:hidden; text-overflow:ellipsis; }
-#waitlist-result .wl-favorite-wire-row .wire-location { max-width:110px; overflow:hidden; text-overflow:ellipsis; }
-html.theme-dark #waitlist-result .wl-favorite-wire-row .wl-wire-comment { color:#e8eaed !important; }
-html.theme-dark #waitlist-result .wl-favorite-wire-row .wl-item-star-btn { color:#facc15; }
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
@@ -2536,7 +2529,7 @@ requestAnimationFrame(() => setTimeout(() => {
    після будь-якої зміни коду, стилів або розмітки збільш CODE_VERSION на 1.
    Номер показується на кнопці версії. Не залишай його незмінним після редагування.
 */
-const CODE_VERSION = 308;
+const CODE_VERSION = 305;
 const SPREADSHEET_ID = "1ii4oiQvbayKKN1tffS4X7WxH0NPZ0oiooaHPP6Ku6W8";
 // Тільки нові аркуші та окремий довідник складу.
 const SHARED_GID = "2115582321"; // новийBMW
@@ -4556,136 +4549,8 @@ function saveWaitlist(list) {
     } catch (e) {}
 }
 function isInWaitlist(key) {
-    const list = loadWaitlist();
-    if (list.some(item => item.key === key)) return true;
-    const data = typeof searchResultLookup === 'object'
-        ? searchResultLookup[key]
-        : null;
-    if (!data || !String(data.material || '').trim().startsWith('1')) return false;
-    const targets = buildArticleScopedMaterialTargets(data, key);
-    return targets.length > 0 && targets.every(target =>
-        list.some(item => waitlistItemMatchesTarget(item, target))
-    );
-}
-function materialIdentity(value) {
-    const text = String(value || '').trim().toUpperCase();
-    return digitKey(text) || text;
-}
-function materialStartsWithOne(value) {
-    return String(value || '').trim().startsWith('1');
-}
-function sameMaterial(a, b) {
-    return materialIdentity(a) !== '' && materialIdentity(a) === materialIdentity(b);
-}
-function findWaitlistMaterialEntry(material, address = '', article = '') {
-    const wantedAddress = String(address || '').trim();
-    return loadWaitlist().find(item =>
-        sameMaterial(item.material, material) &&
-        (!wantedAddress || !String(item.address || '').trim() || String(item.address || '').trim() === wantedAddress || (item.addresses || []).includes(wantedAddress)) &&
-        (!article || waitlistItemMatchesTarget(item, {
-            material,
-            address:wantedAddress,
-            articles:{[String(article)]:[]}
-        }))
-    ) || null;
-}
-function buildArticleScopedMaterialTargets(data, sourceKey = '') {
-    const material = String(data?.material || '').trim();
-    if (!materialStartsWithOne(material)) return [];
-    const articleSet = new Set();
-    const addArticles = value => expandArticleValue(value).forEach(article => {
-        const code = String(article || '').trim();
-        if (code) articleSet.add(code);
-    });
-    (Array.isArray(searchData) ? searchData : []).forEach(row => {
-        if (sameMaterial(row.material, material)) addArticles(row.article);
-    });
-    Object.keys(data.articles || {}).forEach(addArticles);
-    const keyParts = String(sourceKey || '').split('|');
-    if (['spts', 'pm'].includes(keyParts[0])) addArticles(keyParts[1]);
-    const compare = (a, b) => String(a).localeCompare(String(b), 'uk', {numeric:true, sensitivity:'base'});
-    const targets = [];
-    [...articleSet].sort(compare).forEach(article => {
-        let rows = [];
-        try {
-            rows = computeArticleList(article).filter(item => sameMaterial(item.material, material));
-        } catch (_) {}
-        const groups = new Map();
-        const add = (address, station, kind, key) => {
-            const addr = String(address || '').trim();
-            const groupKey = article;
-            if (!groups.has(groupKey)) groups.set(groupKey, {addresses:new Set(), stations:new Set(), kinds:[], keys:[]});
-            const group = groups.get(groupKey);
-            if (addr) group.addresses.add(addr);
-            const st = String(station || '').trim();
-            if (st && st !== '—') group.stations.add(st);
-            if (kind && !group.kinds.includes(kind)) group.kinds.push(kind);
-            if (key && !group.keys.includes(key)) group.keys.push(key);
-        };
-        rows.forEach(item => add(item.address, item.station, item.kind, item.key));
-        if (!groups.size) {
-            (Array.isArray(searchData) ? searchData : []).forEach(row => {
-                if (!sameMaterial(row.material, material) ||
-                    !expandArticleValue(row.article).includes(article)) return;
-                add(row.address, row.station, data.kind || 'Проводи', '');
-            });
-        }
-        if (!groups.size && data.articles) {
-            const articleEntry = Object.entries(data.articles).find(([raw]) =>
-                expandArticleValue(raw).includes(article)
-            );
-            if (articleEntry) {
-                const stations = Array.isArray(articleEntry[1]) ? articleEntry[1] : [articleEntry[1]];
-                stations.forEach(station => add(data.address, station, data.kind || 'Проводи', ''));
-                if (!stations.length) add(data.address, '', data.kind || 'Проводи', '');
-            }
-        }
-        groups.forEach(group => {
-            const stations = [...group.stations].sort(compare);
-            const addresses = [...group.addresses].sort(compare);
-            const kind = group.kinds.find(value => value === 'SP' || value === 'TS') || 'Проводи';
-            const targetMaterial = material;
-            const key = group.keys[0] || ['spts', article, 'wires', stations.length === 1 ? stations[0] : '-', targetMaterial, addresses[0] || ''].join('|');
-            targets.push({
-                key,
-                material:targetMaterial,
-                address:addresses[0] || '',
-                addresses,
-                kind,
-                station:stations.length === 1 ? stations[0] : '',
-                stations,
-                articles:{[article]:stations}
-            });
-        });
-    });
-    return targets;
-}
-function waitlistItemMatchesTarget(item, target) {
-    if (!sameMaterial(item?.material, target.material)) return false;
-    let articles = Object.keys(item?.articles || {}).flatMap(expandArticleValue);
-    const keyedArticle = pmArticleOfItem(item);
-    if (keyedArticle) articles = [...new Set([...articles, keyedArticle])];
-    return !articles.length || articles.includes(target.articles && Object.keys(target.articles)[0]);
-}
-function upsertArticleScopedMaterial(data, sourceKey, qty, comment, preserveExisting = false) {
-    const targets = buildArticleScopedMaterialTargets(data, sourceKey);
-    if (!targets.length) return false;
-    const current = loadWaitlist();
-    const related = new Set();
-    targets.forEach(target => current.forEach((item, index) => {
-        if (waitlistItemMatchesTarget(item, target)) related.add(index);
-    }));
-    const additions = targets.map(target => {
-        const old = current.find(item => waitlistItemMatchesTarget(item, target));
-        return {
-            ...(old || {}),
-            ...target,
-            qty:preserveExisting ? old?.qty : qty,
-            comment:preserveExisting ? (old?.comment || '') : comment
-        };
-    });
-    saveWaitlist([...current.filter((_, index) => !related.has(index)), ...additions]);
-    return true;
+    return loadWaitlist()
+        .some(item => item.key === key);
 }
 function toggleWaitlistItem(
     key,
@@ -4694,20 +4559,6 @@ function toggleWaitlistItem(
     articlesPlain
 ) {
     const list = loadWaitlist();
-    const data = {material, address, articles:articlesPlain || {}};
-    const targets = buildArticleScopedMaterialTargets(data, key);
-    if (targets.length) {
-        const allSelected = targets.every(target =>
-            list.some(item => waitlistItemMatchesTarget(item, target))
-        );
-        const related = item => targets.some(target => waitlistItemMatchesTarget(item, target));
-        if (allSelected) {
-            saveWaitlist(list.filter(item => !related(item)));
-            return false;
-        }
-        upsertArticleScopedMaterial(data, key, '', '', true);
-        return true;
-    }
     const idx =
         list.findIndex(
             item => item.key === key
@@ -4757,13 +4608,7 @@ function showQtyBadge(badge, value) {
     badge.textContent = badge.dataset.full;
 }
 function sptsBadge(key) {
-    const parts = String(key || '').split('|');
-    const material = parts[4] || '';
-    const address = parts.slice(5).join('|');
-    const it = loadWaitlist().find(i => i.key === key) ||
-        (materialStartsWithOne(material)
-            ? findWaitlistMaterialEntry(material, address, parts[1] || '')
-            : null);
+    const it = loadWaitlist().find(i => i.key === key);
     return it && it.qty
         ? `<span class="pm-qty-badge" data-tone="${qtyTone(it.qty)}">${escapeHtml(displayQty(it.qty))}</span>`
         : '';
@@ -5261,12 +5106,9 @@ function buildPmGroupHtml(article, items) {
                     : escapeHtml(item.kind) + (stTxt ? ' · ' + stTxt : '')
             }</span>`
             : '';
-        const addressText = (item.addresses || []).length
-            ? item.addresses.join(' / ')
-            : String(item.address || '');
         const addrHtml =
-            !isPm && !item.qty && addressText
-                ? `<span class="pm-group-addr">${escapeHtml(addressText)}</span>`
+            !isPm && !item.qty && item.address
+                ? `<span class="pm-group-addr">${escapeHtml(item.address)}</span>`
                 : '';
         return `
             <div
@@ -5398,27 +5240,24 @@ function buildPmGroupHtml(article, items) {
         const li = x.li;
         const hasComment =
             !!(x.it.comment && x.it.comment.trim());
-        const stationText = hasStn(li.station) ? escapeHtml(li.station) : '';
-        const commentText = hasComment ? String(x.it.comment).trim() : '';
-        const addressText = (x.it.addresses || []).length
-            ? x.it.addresses.join(' / ')
-            : String(li.address || '');
         return `
             <div
-                class="wire-row wl-favorite-wire-row"
+                class="wire-row"
                 data-pm-edit="${idx}"
-                style="cursor:pointer; display:grid; grid-template-columns:max-content minmax(0,1fr) minmax(0,1fr) max-content; gap:6px; align-items:center;">
-                <span class="wire-name wl-wire-station">
-                    <button type="button" class="wl-item-star-btn" data-wl-item-star="${escapeHtml(x.it.key)}" aria-label="Прибрати з обраних" title="Прибрати з обраних">★</button>${stationText ? `<span>${stationText}</span>` : ''}
+                style="cursor:pointer; display:grid; grid-template-columns:28px minmax(0,1fr) auto; gap:6px; align-items:center;">
+                <span class="wire-name">
+                    ${hasStn(li.station) ? escapeHtml(li.station) : ''}
                 </span>
                 <span class="qty-slot wr-slot" style="font-size:16px; font-weight:800; color:#111;">
                     <span class="wr-name">${wireFieldForItem(escapeHtml(li.material),x.it)}${(!li.kind || li.kind === 'Проводи') ? '' : `<span class="level-head-tail"> ${escapeHtml(li.kind)}</span>`}</span>${x.it.qty ? `<span class="pm-qty-badge" data-tone="${qtyTone(x.it.qty)}">${escapeHtml(displayQty(x.it.qty))}</span>` : ''}
                 </span>
-                <span class="wl-wire-comment" title="${escapeHtml(commentText)}">${escapeHtml(commentText)}</span>
-                <span class="wire-location" title="${escapeHtml(addressText)}">
-                    ${escapeHtml(addressText)}
+                <span class="wire-location">
+                    ${escapeHtml(li.address)}
                 </span>
             </div>
+            ${hasComment
+                ? `<div class="waitlist-comment-text" style="margin-top:0;">${escapeHtml(x.it.comment)}</div>`
+                : ''}
         `;
     };
     const groupHeader = g => `
@@ -5614,17 +5453,6 @@ waitlistBox.addEventListener('click', (e) => {
         const top = sc ? sc.scrollTop : 0;
         renderWaitlistPage();
         if (sc) sc.scrollTop = top;
-        return;
-    }
-    const itemStar = e.target.closest('.wl-item-star-btn');
-    if (itemStar) {
-        e.preventDefault();
-        e.stopPropagation();
-        if (pmQtyMode) return;
-        const key = itemStar.dataset.wlItemStar;
-        if (!key) return;
-        saveWaitlist(loadWaitlist().filter(item => item.key !== key));
-        renderWaitlistPage();
         return;
     }
     const starBtn = e.target.closest('.wl-star-btn');
@@ -5828,7 +5656,6 @@ function exitQtyMode() {
     }
 }
 function addWaitlistWithQty(key, data, qty, comment) {
-    if (upsertArticleScopedMaterial(data, key, qty, comment)) return;
     const list = loadWaitlist();
     const idx =
         list.findIndex(item => item.key === key);
@@ -8273,11 +8100,7 @@ function pmRefreshSearchCard(key) {
         .querySelectorAll('.qty-target')
         .forEach(b => b.classList.remove('qty-target'));
     if (idx < 0) return;
-    const searchItem = searchResultLookup[key];
-    const wl = loadWaitlist().find(i => i.key === key) ||
-        (searchItem && materialStartsWithOne(searchItem.material)
-            ? findWaitlistMaterialEntry(searchItem.material, searchItem.address)
-            : null);
+    const wl = loadWaitlist().find(i => i.key === key);
     resultBox
         .querySelectorAll(`.select-btn[data-idx="${idx}"]`)
         .forEach(b => {
@@ -8638,22 +8461,14 @@ function confirmPmQty() {
         if (wi >= 0) {
             if (pmQtyValue !== "" && /^\d+$/.test(pmQtyValue) && parseInt(pmQtyValue, 10) === 0) {
                 list.splice(wi, 1);
-                saveWaitlist(list);
             } else {
-                const item = list[wi];
-                const nextQty = pmQtyValue !== "" ? pmFinalQty() : (item.qty || '');
-                const expanded = materialStartsWithOne(item.material) &&
-                    !String(item.key || '').startsWith('pm|') &&
-                    upsertArticleScopedMaterial(item, pmQtyKey, nextQty, pmCommentEl.value.trim());
-                if (!expanded) {
-                    if (pmQtyValue !== "") {
-                        const fq = pmFinalQty();
-                        if (fq !== null) list[wi].qty = fq;
-                    }
-                    list[wi].comment = pmCommentEl.value.trim();
-                    saveWaitlist(list);
+                if (pmQtyValue !== "") {
+                    const fq = pmFinalQty();
+                    if (fq !== null) list[wi].qty = fq;
                 }
+                list[wi].comment = pmCommentEl.value.trim();
             }
+            saveWaitlist(list);
         }
         exitPmQtyMode(true);
         return;
@@ -8940,7 +8755,7 @@ articlesPageContent.addEventListener('mouseleave', pmCancelPress);
 waitlistBox.addEventListener('touchstart', e => {
     pmSkipWaitClick = false;
     if (!e.touches || e.touches.length !== 1) { pmCancelPress(); return; }
-    if (e.target.closest('.wl-star-btn, .wl-item-star-btn')) return;
+    if (e.target.closest('.wl-star-btn')) return;
     const material = e.target.closest('[data-edit-material]');
     if (material) {
         pmStartPress(material, e.touches[0].clientX, e.touches[0].clientY, 'material');
@@ -8962,7 +8777,7 @@ waitlistBox.addEventListener('contextmenu', e => {
 waitlistBox.addEventListener('mousedown', e => {
     if (e.button !== 0) return;
     pmSkipWaitClick = false;
-    if (e.target.closest('.wl-star-btn, .wl-item-star-btn')) return;
+    if (e.target.closest('.wl-star-btn')) return;
     const material = e.target.closest('[data-edit-material]');
     if (material) {
         pmStartPress(material, e.clientX, e.clientY, 'material');
@@ -9403,22 +9218,8 @@ function search() {
         favoriteArticleRank.get(article) ?? Infinity,
         ...expandArticleValue(article).map(base => favoriteArticleRank.get(base) ?? Infinity)
     );
-    const favoredFirst = withArt
-        .map((key, index) => ({
-            key,
-            index,
-            rank:Math.min(...Object.keys(grouped[key]).map(searchArticleRank))
-        }))
-        .filter(item => materialStartsWithOne(item.key.split('|')[0]) && Number.isFinite(item.rank))
-        .sort((a, b) => (a.rank - b.rank) || (a.index - b.index));
-    const favoredKeys = new Set(favoredFirst.map(item => item.key));
-    const searchKeys = [
-        ...favoredFirst.map(item => item.key),
-        ...withArt.filter(key => !favoredKeys.has(key)),
-        ...withoutArt
-    ];
     for (
-        const matKey of searchKeys
+        const matKey of [...withArt, ...withoutArt]
     ) {
         const [
             matName,
@@ -9476,11 +9277,10 @@ function search() {
                         <span class="box-icon ico">📦</span>
                         <button type="button" class="mat-pick${searchWireBand ? ' wire-color-field' : ''}" title="Утримуй 2 секунди для редагування" data-idx="${cardIdx}">${matHtml}${searchWireBand}</button>${
                         (() => {
-                            const wlItem = loadWaitlist().find(i => i.key === matKey) ||
-                                (materialStartsWithOne(matName)
-                                    ? findWaitlistMaterialEntry(matName, matAddr)
-                                    : null);
-                            const wlQ = wlItem && wlItem.qty;
+                            const wlQ =
+                                (loadWaitlist().find(
+                                    i => i.key === matKey
+                                ) || {}).qty;
                             return wlQ
                                 ? `<span class="pm-qty-badge" data-tone="${qtyTone(wlQ)}">${escapeHtml(displayQty(wlQ))}</span>`
                                 : '';
@@ -10801,18 +10601,12 @@ function initializeSharedFavorites() {
         const material = clean(item.material).toUpperCase();
         const candidate = normalizeMaterialNote(row[2], row[3]).material.toUpperCase();
         const category = itemKey[0] === 'pm' ? clean(itemKey[2] || item.material).toUpperCase() : '';
-        const itemAddresses = Array.isArray(item.addresses)
-            ? item.addresses.map(clean).filter(Boolean)
-            : [];
-        const addressMatches = itemAddresses.length
-            ? (!clean(row[4]) || itemAddresses.includes(clean(row[4])))
-            : (!item.address || !row[4] || clean(item.address) === clean(row[4]));
         return (candidate === material || clean(row[2]).toUpperCase() === material ||
                 (category && premontageShortName(candidate) === premontageShortName(category))) &&
             (!articles.length || expandArticleValue(row[0]).some(code =>
                 articles.some(article => expandArticleValue(article).includes(code)))) &&
             (!stations.filter(Boolean).length || stations.some(station => displayStation(station) === displayStation(row[1]))) &&
-            addressMatches;
+            (!item.address || !row[4] || clean(item.address) === clean(row[4]));
     }
     function sourceRows(item, source) {
         const matches = source.filter(row => matchesRow(item, row));
@@ -10821,14 +10615,10 @@ function initializeSharedFavorites() {
     function legacyRows(item) {
         const articles = Object.entries(item.articles || {});
         if (!articles.length) articles.push([pmArticleOfItem(item) || '', [item.station || '']]);
-        const addresses = Array.isArray(item.addresses) && item.addresses.length
-            ? item.addresses.map(clean)
-            : [clean(item.address)];
         return articles.flatMap(([article, stations]) => {
             const values = Array.isArray(stations) ? stations : [stations];
-            return (values.length ? values : [item.station || '']).flatMap(station =>
-                (addresses.length ? addresses : ['']).map(address =>
-                    [article, clean(station), item.material, '', address]));
+            return (values.length ? values : [item.station || '']).map(station =>
+                [article, clean(station), item.material, '', clean(item.address)]);
         });
     }
     function catalogRows() {
