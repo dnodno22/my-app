@@ -2122,42 +2122,35 @@ body.interface-native #filter-menu {
     right:0;
     grid-template-columns:repeat(3,minmax(0,1fr));
 }
-body.interface-native #version-menu {
-    position:fixed;
-    left:0;
-    right:0;
-    top:auto;
-    bottom:0;
-    grid-template-columns:minmax(0,1fr);
-    grid-auto-rows:minmax(44px,auto);
-    align-content:end;
-    border-radius:14px 14px 0 0;
-    border-bottom:0;
-    padding:10px 0 calc(10px + env(safe-area-inset-bottom));
-}
-/* Меню версії містить лише чотири дії, тому не розтягуємо його на всю клавіатуру */
-#version-menu {
-    position:fixed;
-    top:auto;
-    right:0;
-    bottom:0;
-    left:0;
+#kb-wrapper.version-menu-open #version-menu {
+    position:relative;
+    inset:auto;
     width:100%;
     box-sizing:border-box;
-    height:auto;
-    max-height:calc(100dvh - 24px);
-    grid-template-columns:minmax(0,1fr);
+    grid-template-columns:repeat(3,minmax(0,1fr));
     grid-template-rows:none;
     grid-auto-rows:minmax(44px,auto);
-    align-content:end;
-    overflow-y:auto;
-    padding:10px 0 calc(10px + env(safe-area-inset-bottom));
-    border:1px solid #d1d5db;
-    border-bottom:0;
+    gap:8px;
+    padding:10px 10px calc(10px + env(safe-area-inset-bottom));
+    border:0;
     border-radius:14px 14px 0 0;
-    background:#fff;
-    box-shadow:0 8px 20px #0002;
+    max-height:90dvh;
+    overflow:auto;
 }
+#version-menu .filter-option {min-height:44px; height:auto; padding:8px}
+#result .result-top {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) max-content;
+}
+#result .result-material-badge {min-width:0}
+#result .result-material-badge > :not(.pm-qty-badge) {flex:none}
+#result .result-material-badge > .pm-qty-badge {
+    min-width:0;
+    overflow:hidden;
+    white-space:nowrap;
+    text-overflow:ellipsis;
+}
+#waitlist-result .wire-row .pm-qty-badge {color:#000 !important}
 #kb-wrapper.version-menu-open {
     border-top:0;
     padding:0;
@@ -2547,7 +2540,7 @@ requestAnimationFrame(() => setTimeout(() => {
    після будь-якої зміни коду, стилів або розмітки збільш CODE_VERSION на 1.
    Номер показується на кнопці версії. Не залишай його незмінним після редагування.
 */
-const CODE_VERSION = 307;
+const CODE_VERSION = 310;
 const SPREADSHEET_ID = "1ii4oiQvbayKKN1tffS4X7WxH0NPZ0oiooaHPP6Ku6W8";
 // Тільки нові аркуші та окремий довідник складу.
 const SHARED_GID = "2115582321"; // новийBMW
@@ -5636,6 +5629,12 @@ resultBox.addEventListener('click', (e) => {
     const data =
         searchResultLookup[key];
     if (!data) return;
+    const saved = searchSavedItem(loadWaitlist(), key, data);
+    if (saved && saved.key !== key) {
+        saveWaitlist(loadWaitlist().filter(item => item.key !== saved.key));
+        pmRefreshSearchCard(key);
+        return;
+    }
     const nowSelected =
         toggleWaitlistItem(
             key,
@@ -8121,7 +8120,7 @@ function pmRefreshSearchCard(key) {
         .querySelectorAll('.qty-target')
         .forEach(b => b.classList.remove('qty-target'));
     if (idx < 0) return;
-    const wl = loadWaitlist().find(i => i.key === key);
+    const wl = searchSavedItem(loadWaitlist(), key, searchResultLookup[key]);
     resultBox
         .querySelectorAll(`.select-btn[data-idx="${idx}"]`)
         .forEach(b => {
@@ -8160,6 +8159,12 @@ function pmFindPrev(key, material, article) {
     }
     return exact || null;
 }
+let searchWireChoices = [];
+function searchSavedItem(list, key, data) {
+    return list.find(item => item.key === key) || (data && isWireMaterial(data.material) &&
+        list.find(item => item.key.startsWith('spts|') && item.material === data.material &&
+            item.address === data.address && data.articleIds.includes(pmArticleOfItem(item))));
+}
 function enterPmSearchMode(key, pickEl) {
     const data = searchResultLookup[key];
     if (!data) return;
@@ -8179,6 +8184,31 @@ function enterPmSearchMode(key, pickEl) {
     pmCommentEl.value =
         prevS && prevS.comment ? prevS.comment : "";
     pmCommentEl.classList.toggle('hidden', !pmCommentEl.value);
+    searchWireChoices = [];
+    if (isWireMaterial(data.material)) {
+        const articles = new Set(data.articleIds);
+        for (const row of searchData) {
+            if (row.material === data.material && row.address === data.address) {
+                for (const article of expandArticleValue(row.article)) if (article) articles.add(article);
+            }
+        }
+        for (const article of articles) {
+            for (const row of computeArticleList(article)) {
+                if (![0, 3].includes(row.order) || row.material !== data.material || row.address !== data.address) continue;
+                const station = row.station === '—' ? '' : row.station;
+                const stations = station ? [station] : [];
+                searchWireChoices.push({...row, station, stations, articles:{[article]:stations}});
+            }
+        }
+    }
+    if (searchWireChoices.length) {
+        const keys = new Set(searchWireChoices.map(row => row.key));
+        const saved = loadWaitlist().find(item => keys.has(item.key)) || existing;
+        pmQtyHad = !!saved?.qty;
+        pmQtyValue = String(saved?.qty || '');
+        pmCommentEl.value = saved?.comment || '';
+        pmCommentEl.classList.toggle('hidden', !pmCommentEl.value);
+    }
     pmKbWasHidden = kbWrapper.classList.contains('hidden');
     kbWrapper.classList.add('hidden');
     pmSetPresets(
@@ -8435,6 +8465,7 @@ function exitPmQtyMode(rerender) {
     const pmSrc = pmQtySource;
     const pmSrcKey = pmQtyKey;
     pmQtyMode = false;
+    searchWireChoices = [];
     pmQtySource = 'articles';
     pmQtyValue = "";
     pmCommentEl.blur();
@@ -8459,7 +8490,11 @@ function exitPmQtyMode(rerender) {
 }
 /* Поле очищено у вже позначеного передмонтажу → прибираємо його з обраних */
 function pmRemoveSavedCurrent() {
-    const list = loadWaitlist().filter(i => i.key !== pmQtyKey);
+    const keys = new Set([pmQtyKey]);
+    if (pmQtySource === 'search') {
+        for (const row of searchWireChoices) keys.add(row.key);
+    }
+    const list = loadWaitlist().filter(item => !keys.has(item.key));
     saveWaitlist(list);
     articlesPageStack.forEach(s => {
         delete s.cachedHtml;
@@ -8509,6 +8544,23 @@ function confirmPmQty() {
     if (pmQtySource === 'search') {
         const d = searchResultLookup[pmQtyKey];
         if (!d) {
+            exitPmQtyMode(true);
+            return;
+        }
+        if (searchWireChoices.length) {
+            const list = loadWaitlist().filter(item => item.key !== pmQtyKey);
+            const records = new Map(list.map(item => [item.key, item]));
+            const comment = pmCommentEl.value.trim();
+            for (const {key, material, address, kind, station, stations, articles} of searchWireChoices) {
+                const update = {key, material, address, kind, station, stations, articles, qty, comment};
+                const record = records.get(key);
+                if (record) Object.assign(record, update);
+                else {
+                    list.push(update);
+                    records.set(key, update);
+                }
+            }
+            saveWaitlist(list);
             exitPmQtyMode(true);
             return;
         }
@@ -9239,6 +9291,7 @@ function search() {
         favoriteArticleRank.get(article) ?? Infinity,
         ...expandArticleValue(article).map(base => favoriteArticleRank.get(base) ?? Infinity)
     );
+    const searchFavorites = loadWaitlist();
     for (
         const matKey of [...withArt, ...withoutArt]
     ) {
@@ -9275,16 +9328,15 @@ function search() {
         searchResultLookup[matKey] = {
             material: matName,
             address: matAddr,
-            articles: articlesPlain
+            articles: articlesPlain,
+            articleIds: [...new Set(orderedArticleKeys.flatMap(expandArticleValue))].filter(Boolean)
         };
         const cardIdx =
             searchCardKeys.push(
                 matKey
             ) - 1;
-        const selected =
-            isInWaitlist(
-                matKey
-            );
+        const savedItem = searchSavedItem(searchFavorites, matKey, searchResultLookup[matKey]);
+        const selected = !!savedItem;
         const searchWireBand = wireBandHtml(matName,'','',matAddr,wireRowsByMat.get(matKey));
         html += `
             <div class="result-card">
@@ -9299,9 +9351,7 @@ function search() {
                         <button type="button" class="mat-pick${searchWireBand ? ' wire-color-field' : ''}" title="Утримуй 2 секунди для редагування" data-idx="${cardIdx}">${matHtml}${searchWireBand}</button>${
                         (() => {
                             const wlQ =
-                                (loadWaitlist().find(
-                                    i => i.key === matKey
-                                ) || {}).qty;
+                                savedItem?.qty;
                             return wlQ
                                 ? `<span class="pm-qty-badge" data-tone="${qtyTone(wlQ)}">${escapeHtml(displayQty(wlQ))}</span>`
                                 : '';
