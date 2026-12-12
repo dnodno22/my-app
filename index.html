@@ -2310,7 +2310,7 @@ html.theme-dark #norma #n-saved-list {
 <style>
 html.norma-home #instant-start {display:none}
 #norma-overlay .nrm-bar {display:flex;align-items:center;justify-content:space-between}
-#norma-overlay #norma-home {width:auto;flex:none;padding:3px 7px;line-height:1.05}
+#norma-overlay :is(#norma-home,#wl-search-home) {width:auto;flex:none;padding:3px 7px;line-height:1.05}
 html:not(.norma-home) #wl-search-home, html.norma-home #norma-home {display:none}
 button.wl-restore-row {width:100%;text-align:left;background:transparent;color:inherit;font:inherit;border:0;cursor:pointer}
 .wl-restore-row .restore-action {margin-left:auto;color:#3978b8}
@@ -2407,7 +2407,7 @@ dialog#gs-color-panel footer button {min-width:0;font-size:clamp(12px,3.5vw,15px
 dialog .mode-row {display:grid;grid-template-columns:1fr 1fr;gap:9px}
 #gs-name-form .mode-row {margin-bottom:12px}
 #status-options form,#status-options label {display:grid;gap:9px;grid-template-columns:minmax(0,1fr)}
-#status-options h3,#wl-menu-title {margin:0;font-size:19px}
+#status-options h3 {margin:0;font-size:19px}
 #status-options input[name=label],#status-options output {
     padding:7px 9px;border:1px solid var(--stroke);border-radius:8px;min-width:0;color:inherit;background:var(--surface)
 }
@@ -2418,33 +2418,33 @@ dialog .mode-row {display:grid;grid-template-columns:1fr 1fr;gap:9px}
 }
 #status-options input[type=range]::-webkit-slider-thumb {appearance:none;-webkit-appearance:none;background:white;border:1.5px solid #222;width:25px;height:25px;border-radius:50%}
 #status-options input[type=range]::-moz-range-thumb {background:white;border:1.5px solid #222;width:24px;height:24px;border-radius:50%}
-#wl-history .wl-shared-actions {padding:10px 0}
-#wl-history :is(.wl-history-row,.wl-history-title) {padding:10px 0}
-#wl-history .restore-action {color:inherit;border:1px solid var(--stroke);padding:5px;border-radius:7px}
-#wl-history button.wl-restore-row {border:0!important;border-top:1px solid #8886!important;border-radius:0}
-#wl-history :is(#wl-show-log,#wl-close) {width:100%;margin-top:8px}
-
-#wl-history.show-log :is(.wl-shared-actions,#gs-favorites-progress,#wl-show-log,.log-stats){display:none}
-@media(max-height:580px) {
-    dialog[open]:is(#status-options,#gs-edit-modal,#gs-name-panel,#gs-address-panel) {--sheet-y:5dvh;gap:5px}
-    dialog[open] .kb-container .kb-grid .btn {height:30px!important}
+dialog#wl-history[open] {padding:7px clamp(6px,1.8vw,11px);font-variant-numeric:tabular-nums}
+#wl-history #gs-favorites-sync {width:100%;margin:4px 0 7px}
+#wl-history #gs-favorites-sync[hidden]{display:none!important}
+#wl-history .hist-grid {
+    display:grid;align-items:center;cursor:pointer;list-style:none;touch-action:pan-y;
+    grid-template-columns: 2.35em 5.05em 5.5em minmax(0,1fr) minmax(0,1.55fr) 5.85em;
+    column-gap:.29em; font-family:Arial, sans-serif;font-size:clamp(10px,3.14vw,16px);
+    min-height:36px;line-height:1.18; letter-spacing:-.02em;
 }
-body:has(#gs-edit-modal[open],#status-options[open]) :is(#kb-wrapper,#pm-qty-panel) {visibility:hidden}
-#wl-history #tap-stats-reset {width:100%;padding:6px!important}
-#wl-history .log-pair {display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}
-#wl-history .log-pair button {margin:0}
-#wl-history .log-entry {border-top:1px solid #8885;display:flex;align-items:center;gap:6px;padding:10px 0;font-size:14px}
-#wl-history .log-entry div {flex:1;min-width:0;overflow-wrap:anywhere}
-#wl-history .log-entry small {display:block;font-size:12px;opacity:.8;margin:3px 0}
-#wl-history .log-entry button {flex:none;font-size:12px}
-#wl-history summary {font-weight:bold;padding:12px 2px;cursor:pointer}
-#wl-history details {border-top:1px solid #8885}
-#wl-history .log-tools {display:flex;justify-content:space-between;gap:6px;margin:9px 0}
-#wl-history .log-tools button {flex:1}
-#wl-history #gs-favorites-progress:empty {display:none}
-#wl-history .wl-shared-actions:has(> :only-child[hidden]) {padding:0}
-#wl-history .log-note {font-size:13px;margin:8px 0}
-#wl-history #wl-show-log {margin-top:0}
+#wl-history summary::-webkit-details-marker{display:none}
+#wl-history .hist-grid>* {white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+#wl-history .history-article>summary {font-weight:700;min-height:43px}
+#wl-history .history-article+.history-article {border-top:2px solid #8885;margin-top:4px}
+#wl-history .art {grid-column:1/4;font-size:1.22em}
+#wl-history .before {grid-column:4}
+#wl-history .after {grid-column:5;font-weight:bold}
+#wl-history .fold {grid-column:6;justify-self:end;width:9px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);margin-right:10px}
+#wl-history .history-article[open]>summary .fold {transform:rotate(45deg);margin-bottom:4px}
+#wl-history .change {border-top:1px solid #8884}
+#wl-history .who,#wl-history .when {opacity:.72}
+#wl-history .mat,#wl-history .addr {font-weight:700}
+#wl-history .addr {text-align:right;color:#086638}
+html.theme-dark #wl-history .addr {color:#77dfaa}
+#wl-history .change[open] {background:var(--selected);border-radius:6px}
+#wl-history .change-extra {padding:6px 10px 10px;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+#wl-history .change-extra button,#wl-history .more-history {width:100%;margin-top:6px}
+#wl-history .empty-history{text-align:center;font-size:15px}
 #wl-pick-article {position:fixed;inset:25dvh 0 auto;margin:0 auto;width:min(100%,480px);max-width:100%;box-sizing:border-box;max-height:70dvh;overflow:auto;touch-action:pan-y;border:1px solid #8888;border-radius:16px;padding:12px;background:Canvas;color:CanvasText}
 #wl-pick-article::backdrop {background:#0003;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
 #wl-pick-article h3 {margin:0 0 10px;font-size:18px}
@@ -2456,8 +2456,6 @@ html.theme-dark #wl-pick-article {color-scheme:dark}
 #wl-menu-btn[data-sync=waiting]::after{background:#ed9200}
 #wl-menu-btn[data-sync=error]::after{background:#c12828}
 
-#wl-history .wl-restore-row {font-weight:400;align-items:center}
-#wl-history .restore-action {font-weight:600}
 @media(max-height:820px) {
     dialog#status-options form {padding:8px;gap:5px}
     #status-options label {display:grid;gap:2px;font-size:13px}
@@ -2491,24 +2489,16 @@ const WIRE_COLORS = Object.freeze({
 <div id="pages">
     <!-- PAGE (waitlist): свайп управо від пошуку -->
     <div class="page" id="page-waitlist">
-        <dialog id="wl-history" class="wl-history hidden" aria-labelledby="wl-menu-title">
-            <h3 id="wl-menu-title">Меню артикулу</h3>
-            <div class="wl-shared-actions">
-
-                <button id="wl-search-home" type="button" aria-pressed="false">Пошук на головний екран</button>
-                <button id="gs-favorites-sync" type="button" hidden>Увійти в Google</button>
-                <button id="gs-favorites-disconnect" type="button" hidden>Вийти з Google</button>
-
-            </div>
+        <dialog id="wl-history" class="wl-history hidden" aria-label="Історія змін">
+            <button id="gs-favorites-sync" type="button" hidden>Увійти в Google</button>
             <p id="gs-favorites-progress" role="status"></p>
             <div id="wl-history-content"></div>
-            <button type="button" id="wl-close">Закрити</button>
         </dialog>
         <div class="scroll-area">
             <div id="wl-personal-view">
                 <div class="waitlist-title" id="wl-home-toolbar">
                     <div class="wl-toolbar" id="wl-toolbar">
-                        <button type="button" id="wl-menu-btn" class="wl-menu-btn" aria-label="Меню обраних" aria-expanded="false">≡</button>
+                        <button type="button" id="wl-menu-btn" class="wl-menu-btn" aria-label="Історія змін" aria-expanded="false">≡</button>
                     </div>
                 </div>
                 <div id="waitlist-result"></div>
@@ -2643,7 +2633,7 @@ requestAnimationFrame(() => setTimeout(() => {
    після будь-якої зміни коду, стилів або розмітки збільш CODE_VERSION на 1.
    Номер показується на кнопці версії. Не залишай його незмінним після редагування.
 */
-const CODE_VERSION = 312;
+const CODE_VERSION = 313;
 const SPREADSHEET_ID = "1ii4oiQvbayKKN1tffS4X7WxH0NPZ0oiooaHPP6Ku6W8";
 // Тільки нові аркуші та окремий довідник складу.
 const SHARED_GID = "2115582321"; // новийBMW
@@ -4947,158 +4937,102 @@ const wlHistoryEl = document.getElementById('wl-history');
 const wlHistoryContent = document.getElementById('wl-history-content');
 const waitlistToolbar = document.getElementById('wl-toolbar');
 const waitlistHomeToolbar = document.getElementById('wl-home-toolbar');
-function fmtLogTime(ts) {
-    const d = new Date(ts);
-    const p = n => String(n).padStart(2, '0');
-    return p(d.getDate()) + '.' + p(d.getMonth() + 1) +
-        ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
-}
-/* ---------- Статистика тривалості дотиків ---------- */
-const TAP_STATS_KEY = 'tapStats';
-function loadTapStats() {
-    try {
-        const a = JSON.parse(localStorage.getItem(TAP_STATS_KEY) || '[]');
-        return Array.isArray(a) ? a : [];
-    } catch (_) { return []; }
-}
-function saveTapStat(ms) {
-    try {
-        const a = loadTapStats();
-        a.push(Math.round(ms));
-        while (a.length > 300) a.shift();
-        localStorage.setItem(TAP_STATS_KEY, JSON.stringify(a));
-    } catch (_) {}
-}
-let tapT0 = 0, tapX = 0, tapY = 0, tapMoved = false;
-document.addEventListener('touchstart', e => {
-    if (!e.touches || e.touches.length !== 1) { tapT0 = 0; return; }
-    tapT0 = performance.now();
-    tapX = e.touches[0].clientX;
-    tapY = e.touches[0].clientY;
-    tapMoved = false;
-}, { capture: true, passive: true });
-document.addEventListener('touchmove', e => {
-    if (!tapT0 || !e.touches.length) return;
-    if (
-        Math.abs(e.touches[0].clientX - tapX) > 10 ||
-        Math.abs(e.touches[0].clientY - tapY) > 10
-    ) tapMoved = true;
-}, { capture: true, passive: true });
-document.addEventListener('touchend', () => {
-    if (tapT0 && !tapMoved) {
-        const d = performance.now() - tapT0;
-        if (d < 3000) saveTapStat(d);
-    }
-    tapT0 = 0;
-}, { capture: true, passive: true });
-function tapStatsRow(label, arr) {
-    if (!arr.length) {
-        return `<div class="wl-history-row"><span class="wl-history-text">${label}: —</span></div>`;
-    }
-    const a = [...arr].sort((x, y) => x - y);
-    const q = f => a[Math.min(a.length - 1, Math.floor(f * a.length))];
-    const avg = Math.round(a.reduce((x, y) => x + y, 0) / a.length);
-    return `<div class="wl-history-row"><span class="wl-history-text">${label} (${a.length}): сер. ${avg} мс · мед. ${q(0.5)} · 90% ${q(0.9)} · макс ${a[a.length - 1]}</span></div>`;
-}
-function renderTapStatsHtml() {
-    const all = loadTapStats();
-    const taps = all.filter(d => d < PM_LONG_PRESS_MS);
-    return '<div class="wl-history-title" style="margin-top:10px;">Тривалість дотиків</div>' +
-        tapStatsRow('Тапи', taps) +
-        '<div class="wl-history-row"><button type="button" id="tap-stats-reset" style="border:0;background:none;color:#888;font-size:12px;padding:4px 0;">Скинути статистику</button></div>';
-}
-let logView = '', logCount = 60;
 const binLifetime = 30 * 86400000;
-function eventArticle(event) {
-    const item = event.item;
+const foldedHistory = new Set(), visibleHistory = new Map();
+let openedEvent = null;
+function deviceCode(source) {
+    const raw = String(source || '').replace(/^Пристрій\s+/i,'').trim();
+    if(!raw) return '—';
+    if(/^[A-Z0-9]{3}$/.test(raw)) return raw;
+    let hash=2166136261;
+    for(const c of raw) hash=Math.imul(hash ^ c.codePointAt(0),16777619);
+    return ((hash>>>0) % 46656).toString(36).padStart(3,'0').toUpperCase();
+}
+function eventArticle({item}) {
     return pmArticleOfItem(item) || Object.keys(item.articles || {}).join(', ') || 'Без артикулу';
 }
-function showLogDetails(view) {
-    logView = view || '';
-    logCount = 60;
-    wlHistoryEl.classList.toggle('show-log', !!view);
-    document.getElementById('wl-menu-title').textContent =
-        view === 'trash' ? 'Видалені' : view ? 'Історія змін' : 'Меню обраних';
-    renderWaitlistLog();
-    wlHistoryEl.scrollTop = 0;
-}
 function renderWaitlistLog() {
-    const journal = window.wlJournal;
-    const trash = journal?.trash() || [];
-    const root = wlHistoryContent;
-    const expanded = new Set([...root.querySelectorAll('details[open] summary')].map(el=>el.dataset.art));
-    const el = (tag,text,cls='') => {
-        const node = document.createElement(tag);
-        if(cls) node.className=cls;
-        if(text!=null) node.textContent=text;
-        return node;
-    };
-    const button = (title, handler) => {
-        const b=el('button',title); b.type='button';
-        b.onclick=e=>{e.stopPropagation();handler()}; return b;
-    };
-    root.replaceChildren();
-    if (!logView) {
-        const pair=el('div',null,'log-pair');
-        const history=button('Історія змін',()=>showLogDetails('history'));
-        history.id='wl-show-log';
-        pair.append(history,button('Видалені ('+trash.length+')',()=>showLogDetails('trash')));
-        const stats=el('div',null,'log-stats');
-        stats.innerHTML=renderTapStatsHtml();
-        stats.querySelector('#tap-stats-reset').onclick=()=>{
-            localStorage.removeItem(TAP_STATS_KEY);renderWaitlistLog();
-        };
-        root.append(pair,stats);
-        return;
+    const journal=window.wlJournal, root=wlHistoryContent;
+    const top=wlHistoryEl.scrollTop;
+    const groups=new Map();
+    const restorable=new Set((journal?.trash() || []).map(e=>e.id));
+    for(const e of journal?.history() || []){
+        const art=eventArticle(e);
+        if(!groups.has(art)) groups.set(art,[]);
+        groups.get(art).push(e);
     }
-    const tools=el('div',null,'log-tools');
-    tools.append(button('‹ Меню',()=>showLogDetails(false)));
-    if(logView==='history') tools.append(button('Мій підпис',()=>{
-        const name=prompt('Підпис для нових змін. Його бачитимуть інші учасники таблиці.',journal.author());
-        if(name?.trim()) localStorage.setItem('wl-author-v312',name.trim().slice(0,36));
-    }));
-    root.append(tools);
-    const value = i => [displayQty(i.qty || ''),i.comment].filter(Boolean).join(' · ');
-    function entry(e,deleted) {
-        const row=el('div',null,'log-entry'), info=el('div'), item=e.item;
-        const action={set:'Змінено',add:'Додано',remove:'Видалено',restore:'Відновлено'}[e.action];
-        const time=e.t>1 ? fmtLogTime(e.t) : 'v311';
-        info.append(el('small',time+' · '+e.by), el('strong', (deleted?'':action+' · ')+item.material));
+    function node(tag,cls,text) {
+        const el=document.createElement(tag);
+        el.className=cls;
+        if(text!=null) el.textContent=text;
+        return el;
+    }
+    function action(cls,text,fn){
+        const b=node('button',cls,text);
+        b.type='button';b.onclick=fn;return b;
+    }
+    const value=i=>[displayQty(i?.qty || ''),i?.comment].filter(Boolean).join(' · ') || '—';
+    const pad=n=>String(n).padStart(2,'0');
+    function addRow(box,e){
+        const item=e.item, d=new Date(e.t);
+        const stamp=e.t>1 ? pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes()) : '—';
+        const before=e.action==='remove'?value(item):e.action==='restore'?'Видалено':value(e.old);
+        const after=e.action==='remove'?'Видалено':value(item);
+        const address=e.key.startsWith('pm|')?'—':item.address || '—';
+        const row=node('details','change');
+        const line=node('summary','hist-grid');
+        const code=deviceCode(e.device || e.by);
+        for(const [cls,v] of [['who',code],['when',stamp],['mat',item.material],['before',before],['after',after],['addr',address]])
+            line.append(node('span',cls,v));
+        const extra=node('div','change-extra');
         const st=item.station || item.stations?.join(', ');
-        info.append(el('small',[!deleted && eventArticle(e),st && 'ст. '+st, item.address!==eventArticle(e) && item.address].filter(Boolean).join(' · ')));
-        info.append(document.createTextNode((e.old ? value(e.old)+' → ' : '')+value(item)));
-        row.append(info);
-        if(deleted) row.append(button('Відновити',()=>journal.restore([e])));
-        return row;
+        extra.append(node('b','',item.material+(st?' · ст. '+st:'')),
+            node('div','','Було · '+before),node('div','','Стало · '+after),
+            node('div','','Адреса · '+address));
+        if(restorable.has(e.id)) extra.append(action('restore-entry','Відновити',()=>{
+            openedEvent=null;
+            journal.restore([e]);
+        }));
+        row.append(line,extra);
+        row.open=openedEvent===e.id;
+        row.ontoggle=()=>{
+            if(row.open) openedEvent=e.id;
+            else if(openedEvent===e.id) openedEvent=null;
+        };
+        box.append(row);
     }
-    if(logView==='trash'){
-        root.append(el('div', 'Відновлення доступне 30 днів після видалення.', 'log-note'));
-        const groups=new Map();
-        for(const e of trash){
-            const a=eventArticle(e);
-            if(!groups.has(a)) groups.set(a,[]);
-            groups.get(a).push(e);
+    const fragment=document.createDocumentFragment();
+    if(!groups.size) fragment.append(node('p','empty-history','Змін ще немає'));
+    for(const [art,events] of groups){
+        const group=node('details','history-article');
+        const header=node('summary','hist-grid');
+        const title=String(getArticleFullCode(art)).replace(/^(\d{7})([^\s,].*)$/,'$1 $2');
+        header.append(node('strong','art',title),node('span','before','Було'),node('span','after','Стало'),node('span','fold',''));
+        const box=node('div','history-items');
+        let shown=0;
+        function fill(){
+            const end=Math.min(events.length,visibleHistory.get(art) || 50);
+            while(shown<end) addRow(box,events[shown++]);
+            if(end<events.length) {
+                const more=action('more-history','Показати ще',()=>{
+                    more.remove();visibleHistory.set(art,end+50);fill();
+                });
+                box.append(more);
+            }
         }
-        if(!groups.size) root.append(el('p','Кошик порожній'));
-        for(const [art,rows] of groups){
-            const group=el('details'),title=el('summary',art+' ('+rows.length+')');
-            title.dataset.art=art;
-            group.open=expanded.has(art);
-            group.append(title);
-            if(rows.length>1) group.append(button('Відновити всі в цій групі',()=>{
-                if(confirm('Відновити всі видалені позиції групи '+art+'?')) journal.restore(rows);
-            }));
-            for(const e of rows) group.append(entry(e,true));
-            root.append(group);
-        }
-    } else {
-        const events=journal?.history() || [];
-        for(const e of events.slice(0,logCount)) root.append(entry(e,false));
-        if (!events.length) root.append(el('p','Змін ще немає'));
-        if(events.length>logCount) root.append(button('Показати ще',()=>{logCount+=60;renderWaitlistLog()}));
+        group.append(header,box);
+        group.open=!foldedHistory.has(art);
+        if(group.open) fill();
+        group.ontoggle=()=>{
+            if(!group.isConnected) return;
+            if(group.open){foldedHistory.delete(art);if(!shown)fill()}
+            else foldedHistory.add(art);
+        };
+        fragment.append(group);
     }
+    root.replaceChildren(fragment);
+    wlHistoryEl.scrollTop=top;
 }
-document.getElementById('wl-close').onclick = () => setWaitlistLogOpen(false);
 wlHistoryEl.addEventListener('cancel', e => {e.preventDefault();setWaitlistLogOpen(false)});
 wlHistoryEl.addEventListener('click', e => {
     if(e.target !== wlHistoryEl) return;
@@ -5110,8 +5044,10 @@ function setWaitlistLogOpen(open) {
     wlMenuBtn.classList.toggle('open', open);
     wlMenuBtn.setAttribute('aria-expanded', String(open));
     if (open) {
-        showLogDetails(false);
+        openedEvent=null;
+        renderWaitlistLog();
         if (!wlHistoryEl.open) wlHistoryEl.showModal();
+        wlHistoryEl.scrollTop=0;
     } else if (wlHistoryEl.open) wlHistoryEl.close();
 }
 wlMenuBtn.addEventListener('click', e => {
@@ -10708,7 +10644,7 @@ if ('serviceWorker' in navigator) {
 function initializeSharedFavorites() {
     const progress = document.getElementById('gs-favorites-progress');
     const sync = document.getElementById('gs-favorites-sync');
-    const disconnect = document.getElementById('gs-favorites-disconnect');
+
     const marker = 'POSHUK-FAVORITES-v1';
     const headers = ['Артикул', 'Станція', 'Матеріал', 'Примітка', 'Адреса складу',
         'Кількість', 'Статус', 'Коментар'];
@@ -10976,7 +10912,7 @@ function initializeSharedFavorites() {
     }
     const device=localStorage.getItem('wl-device-312') || uuid().slice(0,6);
     localStorage.setItem('wl-device-312',device);
-    const author=()=>localStorage.getItem('wl-author-v312') || 'Пристрій '+device;
+    const author=()=>deviceCode(device);
     const valid=e=>e && typeof e.id==='string' && typeof e.key==='string' && Number.isSafeInteger(e.t) &&
         ['set','add','restore','remove','seed'].includes(e.action) && e.item?.key===e.key && typeof e.item.material==='string';
     const compare=(a,b)=>a.t-b.t || Number(a.action==='remove')-Number(b.action==='remove') ||
@@ -11066,16 +11002,14 @@ function initializeSharedFavorites() {
     function updateControls(){
         const access=window.sheetFavoritesAccess;
         const ready=access?.ready();
-        sync.hidden=!!ready && adminMode;
-        disconnect.hidden=!(ready||access?.remembered());
+        sync.hidden=!!ready || !!access?.restoring();
         sync.disabled=!!access?.restoring();
-        sync.textContent=!adminMode?'Розблокувати доступ':access?.remembered()?'Відновити підключення Google':'Увійти в Google';
         progress.textContent=adminMode ? latestError : '';
         const dot=!adminMode || !ready ? '' : latestError ? 'error' :
             pending.length || !navigator.onLine || !confirmed ? 'waiting' : 'ok';
         if(dot) wlMenuBtn.dataset.sync=dot;
         else delete wlMenuBtn.dataset.sync;
-        wlMenuBtn.setAttribute('aria-label','Меню обраних'+({error:', помилка синхронізації',
+        wlMenuBtn.setAttribute('aria-label','Історія змін'+({error:', помилка синхронізації',
             waiting:', очікування синхронізації',ok:', синхронізовано'}[dot] || ''));
     }
     function schedule(delay=120) {
@@ -11219,9 +11153,12 @@ function initializeSharedFavorites() {
         updateControls(); schedule();
     }
     window.refreshSharedWaitlist=window.flushPublicFavorites=resumeSync;
-    disconnect.onclick=()=>{window.sheetFavoritesAccess.signOut();latestError='';updateControls()};
     sync.onclick=()=>{
-        if(!adminMode){setWaitlistLogOpen(false);openPasswordDialog(resumeSync);return}
+        if(!adminMode){
+            setWaitlistLogOpen(false);
+            openPasswordDialog(()=>{if(!window.sheetFavoritesAccess.ready()) sync.click()});
+            return;
+        }
         window.sheetFavoritesAccess.signIn(message=>{
             latestError=message || '';
             updateControls();
@@ -11259,7 +11196,7 @@ if (instantStart) instantStart.remove();
 <div id="tests-footer"><div id="tests-status" hidden></div><div id="tests-stat"></div></div>
 </div>
 <div id="norma-overlay" aria-hidden="true">
-<div class="nrm-bar"><button id="norma-close" type="button">‹ Пошук</button><button id="norma-home" type="button" aria-pressed="false">Головний<br>екран</button></div>
+<div class="nrm-bar"><button id="norma-close" type="button">‹ Пошук</button><button id="wl-search-home" type="button" aria-pressed="false">Пошук на головний екран</button><button id="norma-home" type="button" aria-pressed="false">Головний<br>екран</button></div>
 <div id="norma">
 
   <details class="cfg" id="n-cfg">
