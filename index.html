@@ -2441,9 +2441,17 @@ dialog#wl-history[open] {padding:7px clamp(6px,1.8vw,11px);font-variant-numeric:
 #wl-history .mat,#wl-history .addr {font-weight:700}
 #wl-history .addr {text-align:right;color:#086638}
 html.theme-dark #wl-history .addr {color:#77dfaa}
-#wl-history .change[open] {background:var(--selected);border-radius:6px}
-#wl-history .change-extra {padding:6px 10px 10px;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
-#wl-history .change-extra button,#wl-history .more-history {width:100%;margin-top:6px}
+#wl-history .art .art-classic {display:none}
+#wl-history .art .art-readable {display:inline-flex;vertical-align:middle}
+#wl-history .art .art-r {padding:5px 9px;gap:3px}
+#wl-history .art .art-r-base {font-size:1.07em}
+#wl-history .art .art-r-stan {font-size:.74em}
+#wl-history .change {cursor:default}
+#wl-history .can-restore {display:flex;flex-direction:column;align-items:center;justify-self:stretch;gap:2px;padding:4px 0;font-size:.91em}
+dialog#wl-history .change button.restore-entry {min-height:32px;padding:0 1px;width:100%;font:bold clamp(9.5px,2.85vw,15px) Arial,sans-serif;letter-spacing:-.03em;border-radius:7px}
+#wl-history .more-history {width:100%;margin-top:6px}
+#wl-history .history-taps {border-top:1px solid #8886;margin-top:6px}
+#wl-history .history-taps .wl-history-row {padding:9px 2px 4px;border:0;font-size:12px;line-height:1.45;opacity:.8}
 #wl-history .empty-history{text-align:center;font-size:15px}
 #wl-pick-article {position:fixed;inset:25dvh 0 auto;margin:0 auto;width:min(100%,480px);max-width:100%;box-sizing:border-box;max-height:70dvh;overflow:auto;touch-action:pan-y;border:1px solid #8888;border-radius:16px;padding:12px;background:Canvas;color:CanvasText}
 #wl-pick-article::backdrop {background:#0003;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
@@ -2633,7 +2641,7 @@ requestAnimationFrame(() => setTimeout(() => {
    після будь-якої зміни коду, стилів або розмітки збільш CODE_VERSION на 1.
    Номер показується на кнопці версії. Не залишай його незмінним після редагування.
 */
-const CODE_VERSION = 313;
+const CODE_VERSION = 314;
 const SPREADSHEET_ID = "1ii4oiQvbayKKN1tffS4X7WxH0NPZ0oiooaHPP6Ku6W8";
 // Тільки нові аркуші та окремий довідник складу.
 const SHARED_GID = "2115582321"; // новийBMW
@@ -4939,7 +4947,53 @@ const waitlistToolbar = document.getElementById('wl-toolbar');
 const waitlistHomeToolbar = document.getElementById('wl-home-toolbar');
 const binLifetime = 30 * 86400000;
 const foldedHistory = new Set(), visibleHistory = new Map();
-let openedEvent = null;
+const TAP_STATS_KEY = 'tapStats';
+function loadTapStats() {
+    try {
+        const a = JSON.parse(localStorage.getItem(TAP_STATS_KEY) || '[]');
+        return Array.isArray(a) ? a : [];
+    } catch (_) { return []; }
+}
+function saveTapStat(ms) {
+    try {
+        const a = loadTapStats();
+        a.push(Math.round(ms));
+        while (a.length > 300) a.shift();
+        localStorage.setItem(TAP_STATS_KEY, JSON.stringify(a));
+    } catch (_) {}
+}
+let tapT0 = 0, tapX = 0, tapY = 0, tapMoved = false;
+document.addEventListener('touchstart', e => {
+    if (!e.touches || e.touches.length !== 1) { tapT0 = 0; return; }
+    tapT0 = performance.now();
+    tapX = e.touches[0].clientX;
+    tapY = e.touches[0].clientY;
+    tapMoved = false;
+}, { capture: true, passive: true });
+document.addEventListener('touchmove', e => {
+    if (!tapT0 || !e.touches.length) return;
+    if (
+        Math.abs(e.touches[0].clientX - tapX) > 10 ||
+        Math.abs(e.touches[0].clientY - tapY) > 10
+    ) tapMoved = true;
+}, { capture: true, passive: true });
+document.addEventListener('touchend', () => {
+    if (tapT0 && !tapMoved) {
+        const d = performance.now() - tapT0;
+        if (d < 3000) saveTapStat(d);
+    }
+    tapT0 = 0;
+}, { capture: true, passive: true });
+function tapStatsRow(label, arr) {
+    if (!arr.length) {
+        return `<div class="wl-history-row"><span class="wl-history-text">${label}: —</span></div>`;
+    }
+    const a = [...arr].sort((x, y) => x - y);
+    const q = f => a[Math.min(a.length - 1, Math.floor(f * a.length))];
+    const avg = Math.round(a.reduce((x, y) => x + y, 0) / a.length);
+    return `<div class="wl-history-row"><span class="wl-history-text">${label} (${a.length}): сер. ${avg} мс · мед. ${q(0.5)} · 90% ${q(0.9)} · макс ${a[a.length - 1]}</span></div>`;
+}
+
 function deviceCode(source) {
     const raw = String(source || '').replace(/^Пристрій\s+/i,'').trim();
     if(!raw) return '—';
@@ -4979,26 +5033,19 @@ function renderWaitlistLog() {
         const before=e.action==='remove'?value(item):e.action==='restore'?'Видалено':value(e.old);
         const after=e.action==='remove'?'Видалено':value(item);
         const address=e.key.startsWith('pm|')?'—':item.address || '—';
-        const row=node('details','change');
-        const line=node('summary','hist-grid');
+        const row=node('div','hist-grid change');
         const code=deviceCode(e.device || e.by);
-        for(const [cls,v] of [['who',code],['when',stamp],['mat',item.material],['before',before],['after',after],['addr',address]])
-            line.append(node('span',cls,v));
-        const extra=node('div','change-extra');
-        const st=item.station || item.stations?.join(', ');
-        extra.append(node('b','',item.material+(st?' · ст. '+st:'')),
-            node('div','','Було · '+before),node('div','','Стало · '+after),
-            node('div','','Адреса · '+address));
-        if(restorable.has(e.id)) extra.append(action('restore-entry','Відновити',()=>{
-            openedEvent=null;
-            journal.restore([e]);
-        }));
-        row.append(line,extra);
-        row.open=openedEvent===e.id;
-        row.ontoggle=()=>{
-            if(row.open) openedEvent=e.id;
-            else if(openedEvent===e.id) openedEvent=null;
-        };
+        for(const [cls,v] of [['who',code],['when',stamp],['mat',item.material],['before',before],['after',after],['addr',address]]){
+            const cell=node('span',cls,v);
+            cell.title=v;
+            if(cls==='after' && restorable.has(e.id)){
+                const restore=action('restore-entry','Відновити',()=>journal.restore([e]));
+                restore.setAttribute('aria-label','Відновити '+item.material+' · '+eventArticle(e)+' · '+(item.station||''));
+                cell.classList.add('can-restore');
+                cell.append(restore);
+            }
+            row.append(cell);
+        }
         box.append(row);
     }
     const fragment=document.createDocumentFragment();
@@ -5006,8 +5053,10 @@ function renderWaitlistLog() {
     for(const [art,events] of groups){
         const group=node('details','history-article');
         const header=node('summary','hist-grid');
-        const title=String(getArticleFullCode(art)).replace(/^(\d{7})([^\s,].*)$/,'$1 $2');
-        header.append(node('strong','art',title),node('span','before','Було'),node('span','after','Стало'),node('span','fold',''));
+        const title=node('strong','art');
+        if(/^\d{7}[^,]*$/.test(art)) title.innerHTML=renderArticleNumber(getArticleFullCode(art),'',false,true,true);
+        else title.textContent=art;
+        header.append(title,node('span','before','Було'),node('span','after','Стало'),node('span','fold',''));
         const box=node('div','history-items');
         let shown=0;
         function fill(){
@@ -5030,6 +5079,9 @@ function renderWaitlistLog() {
         };
         fragment.append(group);
     }
+    const stats=node('footer','history-taps');
+    stats.innerHTML=tapStatsRow('Тапи',loadTapStats().filter(ms=>ms<PM_LONG_PRESS_MS));
+    fragment.append(stats);
     root.replaceChildren(fragment);
     wlHistoryEl.scrollTop=top;
 }
@@ -5044,7 +5096,7 @@ function setWaitlistLogOpen(open) {
     wlMenuBtn.classList.toggle('open', open);
     wlMenuBtn.setAttribute('aria-expanded', String(open));
     if (open) {
-        openedEvent=null;
+
         renderWaitlistLog();
         if (!wlHistoryEl.open) wlHistoryEl.showModal();
         wlHistoryEl.scrollTop=0;
