@@ -1395,9 +1395,6 @@ tr:nth-child(even) td {
 @keyframes instantFade { from { opacity:.98; } to { opacity:1; } }
 
 /* ==================== РЕЖИМИ: ПУБЛІЧНИЙ / АДМІНІСТРАТОР ==================== */
-#wl-switch-list {font-size:13px}
-body.mode-public #wl-switch-list,
-body:not(.wl-shared-mode) :is(#gs-favorites-sync,#gs-favorites-disconnect,#gs-favorites-refresh,#gs-favorites-progress) {display:none !important}
 .pw-dialog {
     position: fixed;
     inset: 0;
@@ -2426,14 +2423,39 @@ dialog .mode-row {display:grid;grid-template-columns:1fr 1fr;gap:9px}
 #wl-history .restore-action {color:inherit;border:1px solid var(--stroke);padding:5px;border-radius:7px}
 #wl-history button.wl-restore-row {border:0!important;border-top:1px solid #8886!important;border-radius:0}
 #wl-history :is(#wl-show-log,#wl-close) {width:100%;margin-top:8px}
-#wl-history:not(.show-log) .log-items > :not(:first-child),
+
 #wl-history.show-log :is(.wl-shared-actions,#gs-favorites-progress,#wl-show-log,.log-stats){display:none}
 @media(max-height:580px) {
     dialog[open]:is(#status-options,#gs-edit-modal,#gs-name-panel,#gs-address-panel) {--sheet-y:5dvh;gap:5px}
     dialog[open] .kb-container .kb-grid .btn {height:30px!important}
 }
 body:has(#gs-edit-modal[open],#status-options[open]) :is(#kb-wrapper,#pm-qty-panel) {visibility:hidden}
-#wl-history #tap-stats-reset {width:100%}
+#wl-history #tap-stats-reset {width:100%;padding:6px!important}
+#wl-history .log-pair {display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}
+#wl-history .log-pair button {margin:0}
+#wl-history .log-entry {border-top:1px solid #8885;display:flex;align-items:center;gap:6px;padding:10px 0;font-size:14px}
+#wl-history .log-entry div {flex:1;min-width:0;overflow-wrap:anywhere}
+#wl-history .log-entry small {display:block;font-size:12px;opacity:.8;margin:3px 0}
+#wl-history .log-entry button {flex:none;font-size:12px}
+#wl-history summary {font-weight:bold;padding:12px 2px;cursor:pointer}
+#wl-history details {border-top:1px solid #8885}
+#wl-history .log-tools {display:flex;justify-content:space-between;gap:6px;margin:9px 0}
+#wl-history .log-tools button {flex:1}
+#wl-history #gs-favorites-progress:empty {display:none}
+#wl-history .wl-shared-actions:has(> :only-child[hidden]) {padding:0}
+#wl-history .log-note {font-size:13px;margin:8px 0}
+#wl-history #wl-show-log {margin-top:0}
+#wl-pick-article {position:fixed;inset:25dvh 0 auto;margin:0 auto;width:min(100%,480px);max-width:100%;box-sizing:border-box;max-height:70dvh;overflow:auto;touch-action:pan-y;border:1px solid #8888;border-radius:16px;padding:12px;background:Canvas;color:CanvasText}
+#wl-pick-article::backdrop {background:#0003;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+#wl-pick-article h3 {margin:0 0 10px;font-size:18px}
+#wl-pick-article button {width:100%;min-height:44px;border:1px solid currentColor;background:transparent;color:inherit;font:600 16px system-ui;border-radius:9px;margin:4px 0}
+#wl-pick-article button:active {background:#8884}
+html.theme-dark #wl-pick-article {color-scheme:dark}
+#wl-menu-btn {position:relative}
+#wl-menu-btn[data-sync]::after{content:'';position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:#178447;pointer-events:none}
+#wl-menu-btn[data-sync=waiting]::after{background:#ed9200}
+#wl-menu-btn[data-sync=error]::after{background:#c12828}
+
 #wl-history .wl-restore-row {font-weight:400;align-items:center}
 #wl-history .restore-action {font-weight:600}
 @media(max-height:820px) {
@@ -2472,11 +2494,11 @@ const WIRE_COLORS = Object.freeze({
         <dialog id="wl-history" class="wl-history hidden" aria-labelledby="wl-menu-title">
             <h3 id="wl-menu-title">Меню артикулу</h3>
             <div class="wl-shared-actions">
-                <button id="wl-switch-list" type="button">До спільних</button>
+
                 <button id="wl-search-home" type="button" aria-pressed="false">Пошук на головний екран</button>
                 <button id="gs-favorites-sync" type="button" hidden>Увійти в Google</button>
                 <button id="gs-favorites-disconnect" type="button" hidden>Вийти з Google</button>
-                <button id="gs-favorites-refresh" type="button">Оновити</button>
+
             </div>
             <p id="gs-favorites-progress" role="status"></p>
             <div id="wl-history-content"></div>
@@ -2486,7 +2508,7 @@ const WIRE_COLORS = Object.freeze({
             <div id="wl-personal-view">
                 <div class="waitlist-title" id="wl-home-toolbar">
                     <div class="wl-toolbar" id="wl-toolbar">
-                        <button type="button" id="wl-menu-btn" class="wl-menu-btn" aria-label="Останні зміни" aria-expanded="false">≡</button>
+                        <button type="button" id="wl-menu-btn" class="wl-menu-btn" aria-label="Меню обраних" aria-expanded="false">≡</button>
                     </div>
                 </div>
                 <div id="waitlist-result"></div>
@@ -2621,7 +2643,7 @@ requestAnimationFrame(() => setTimeout(() => {
    після будь-якої зміни коду, стилів або розмітки збільш CODE_VERSION на 1.
    Номер показується на кнопці версії. Не залишай його незмінним після редагування.
 */
-const CODE_VERSION = 311;
+const CODE_VERSION = 312;
 const SPREADSHEET_ID = "1ii4oiQvbayKKN1tffS4X7WxH0NPZ0oiooaHPP6Ku6W8";
 // Тільки нові аркуші та окремий довідник складу.
 const SHARED_GID = "2115582321"; // новийBMW
@@ -2968,9 +2990,7 @@ function loadAccessMode() {
     }
 }
 let adminMode = loadAccessMode();
-let sharedList = adminMode;
-function usingSharedList() { return adminMode && sharedList; }
-function listKey(sharedKey) { return usingSharedList() ? sharedKey : 'personal:' + sharedKey; }
+function listKey(key) { return key; }
 window.materialAdminActive = () => adminMode;
 function loadSearchFilters() {
     try {
@@ -4531,37 +4551,6 @@ function loadWaitlist() {
         return [];
     }
 }
-const CACHE_KEY_WL_LOG = "waitlistHistory";
-function loadWaitlistLog() {
-    try {
-        const v = JSON.parse(
-            localStorage.getItem(listKey(CACHE_KEY_WL_LOG)) || "[]"
-        );
-        return Array.isArray(v) ? v : [];
-    } catch (e) {
-        return [];
-    }
-}
-function pushWaitlistLog(changes, list) {
-    if (!changes.length) return;
-    const log = loadWaitlistLog();
-    const t = Date.now();
-    changes.forEach(change => log.unshift(typeof change === 'string' ? {t, text:change} : {t, ...change}));
-    const seen = new Set(list.map(item => item.key));
-    let deletions = 0;
-    const kept = log.filter((entry, index) => {
-        if (entry.removed) {
-            const key = entry.removed.key;
-            if (deletions++ < 10 && !seen.has(key)) {
-                seen.add(key);
-                return true;
-            }
-            delete entry.removed;
-        }
-        return index < 10;
-    });
-    localStorage.setItem(listKey(CACHE_KEY_WL_LOG), JSON.stringify(kept));
-}
 function wlLabel(item) {
     let l =
         (item.kind ? item.kind + ' ' : '') +
@@ -4575,66 +4564,13 @@ function wlLabel(item) {
     }
     return l.trim();
 }
-function wlDiffTexts(prev, next) {
-    const prevMap = new Map(prev.map(i => [i.key, i]));
-    const nextMap = new Map(next.map(i => [i.key, i]));
-    const out = [];
-    const added = [];
-    const removed = [];
-    next.forEach(i => {
-        const o = prevMap.get(i.key);
-        if (!o) {
-            added.push(i);
-            return;
-        }
-        const oq = o.qty ? String(o.qty) : '';
-        const nq = i.qty ? String(i.qty) : '';
-        const oc = String(o.comment || '').trim();
-        const nc = String(i.comment || '').trim();
-        if (oq !== nq) {
-            out.push(
-                'Змінено: ' + wlLabel(i) + ' · ' +
-                (oq ? oq + ' → ' : '') +
-                (nq || 'без кількості')
-            );
-        } else if (oc !== nc) {
-            out.push(
-                'Коментар: ' + wlLabel(i) +
-                (nc ? '' : ' (прибрано)')
-            );
-        }
-    });
-    prev.forEach(o => {
-        if (!nextMap.has(o.key)) removed.push(o);
-    });
-    if (added.length > 2) {
-        out.push('Додано: ' + added.length + ' позицій');
-    } else {
-        added.forEach(i =>
-            out.push(
-                'Додано: ' + wlLabel(i) +
-                (i.qty ? ' · ' + i.qty : '')
-            )
-        );
-    }
-    removed.forEach(item => out.push({
-        text:'Видалено: ' + wlLabel(item) + (item.qty ? ' · ' + item.qty : ''),
-        removed:item
-    }));
-    return out;
-}
 function saveWaitlist(list) {
     const prev = loadWaitlist();
     localStorage.setItem(
         listKey(CACHE_KEY_WAITLIST),
         JSON.stringify(list)
     );
-    if (usingSharedList()) window.queuePublicFavorites?.(prev, list);
-    try {
-        pushWaitlistLog(wlDiffTexts(prev, list), list);
-    } catch (e) {
-        /* Історія не має блокувати збереження */
-    }
+    window.queuePublicFavorites?.(prev, list);
     /* Позначки «є в обраних» на панелі артикулів мають оновитись */
     try {
         articlesPageStack.forEach(st => { delete st.cachedHtml; });
@@ -5071,42 +5007,96 @@ function renderTapStatsHtml() {
         tapStatsRow('Тапи', taps) +
         '<div class="wl-history-row"><button type="button" id="tap-stats-reset" style="border:0;background:none;color:#888;font-size:12px;padding:4px 0;">Скинути статистику</button></div>';
 }
-function renderWaitlistLog() {
-    const log = loadWaitlistLog();
-    const present = new Set(loadWaitlist().map(item => item.key));
-    wlHistoryContent.innerHTML = '<button type="button" id="wl-show-log">Останні зміни</button><div class="log-items">' +
-        (log.length ? log.map((entry, index) => {
-            const content = `<span class="wl-history-time">${fmtLogTime(entry.t)}</span>
-                <span class="wl-history-text">${escapeHtml(entry.text)}</span>`;
-            if (entry.removed && !present.has(entry.removed.key)) {
-                return `<button type="button" class="wl-history-row wl-restore-row" data-restore="${index}">
-                    ${content}<span class="restore-action">Відновити</span></button>`;
-            }
-            return `<div class="wl-history-row">${content}</div>`;
-        }).join('') : '<div class="wl-history-empty">Змін ще немає</div>') + '</div><div class="log-stats">' + renderTapStatsHtml() + '</div>';
-    document.getElementById('wl-show-log').onclick = () => showLogDetails(true);
-    wlHistoryContent.querySelectorAll('[data-restore]').forEach(button => {
-        button.onclick = event => {
-            event.stopPropagation();
-            const entry = log[Number(button.dataset.restore)];
-            const item = entry.removed;
-            const stillAvailable = loadWaitlistLog().some(row => row.t === entry.t && row.removed?.key === item.key);
-            if (stillAvailable && !isInWaitlist(item.key)) saveWaitlist([...loadWaitlist(), item]);
-            renderWaitlistPage();
-            renderWaitlistLog();
-        };
-    });
-    const rb = document.getElementById('tap-stats-reset');
-    if (rb) rb.onclick = ev => {
-        ev.stopPropagation();
-        try { localStorage.removeItem(TAP_STATS_KEY); } catch (_) {}
-        renderWaitlistLog();
-    };
+let logView = '', logCount = 60;
+const binLifetime = 30 * 86400000;
+function eventArticle(event) {
+    const item = event.item;
+    return pmArticleOfItem(item) || Object.keys(item.articles || {}).join(', ') || 'Без артикулу';
 }
-function showLogDetails(full) {
-    wlHistoryEl.classList.toggle('show-log', full);
-    document.getElementById('wl-menu-title').textContent = full ? 'Останні зміни' : 'Меню артикулу';
+function showLogDetails(view) {
+    logView = view || '';
+    logCount = 60;
+    wlHistoryEl.classList.toggle('show-log', !!view);
+    document.getElementById('wl-menu-title').textContent =
+        view === 'trash' ? 'Видалені' : view ? 'Історія змін' : 'Меню обраних';
+    renderWaitlistLog();
     wlHistoryEl.scrollTop = 0;
+}
+function renderWaitlistLog() {
+    const journal = window.wlJournal;
+    const trash = journal?.trash() || [];
+    const root = wlHistoryContent;
+    const expanded = new Set([...root.querySelectorAll('details[open] summary')].map(el=>el.dataset.art));
+    const el = (tag,text,cls='') => {
+        const node = document.createElement(tag);
+        if(cls) node.className=cls;
+        if(text!=null) node.textContent=text;
+        return node;
+    };
+    const button = (title, handler) => {
+        const b=el('button',title); b.type='button';
+        b.onclick=e=>{e.stopPropagation();handler()}; return b;
+    };
+    root.replaceChildren();
+    if (!logView) {
+        const pair=el('div',null,'log-pair');
+        const history=button('Історія змін',()=>showLogDetails('history'));
+        history.id='wl-show-log';
+        pair.append(history,button('Видалені ('+trash.length+')',()=>showLogDetails('trash')));
+        const stats=el('div',null,'log-stats');
+        stats.innerHTML=renderTapStatsHtml();
+        stats.querySelector('#tap-stats-reset').onclick=()=>{
+            localStorage.removeItem(TAP_STATS_KEY);renderWaitlistLog();
+        };
+        root.append(pair,stats);
+        return;
+    }
+    const tools=el('div',null,'log-tools');
+    tools.append(button('‹ Меню',()=>showLogDetails(false)));
+    if(logView==='history') tools.append(button('Мій підпис',()=>{
+        const name=prompt('Підпис для нових змін. Його бачитимуть інші учасники таблиці.',journal.author());
+        if(name?.trim()) localStorage.setItem('wl-author-v312',name.trim().slice(0,36));
+    }));
+    root.append(tools);
+    const value = i => [displayQty(i.qty || ''),i.comment].filter(Boolean).join(' · ');
+    function entry(e,deleted) {
+        const row=el('div',null,'log-entry'), info=el('div'), item=e.item;
+        const action={set:'Змінено',add:'Додано',remove:'Видалено',restore:'Відновлено'}[e.action];
+        const time=e.t>1 ? fmtLogTime(e.t) : 'v311';
+        info.append(el('small',time+' · '+e.by), el('strong', (deleted?'':action+' · ')+item.material));
+        const st=item.station || item.stations?.join(', ');
+        info.append(el('small',[!deleted && eventArticle(e),st && 'ст. '+st, item.address!==eventArticle(e) && item.address].filter(Boolean).join(' · ')));
+        info.append(document.createTextNode((e.old ? value(e.old)+' → ' : '')+value(item)));
+        row.append(info);
+        if(deleted) row.append(button('Відновити',()=>journal.restore([e])));
+        return row;
+    }
+    if(logView==='trash'){
+        root.append(el('div', 'Відновлення доступне 30 днів після видалення.', 'log-note'));
+        const groups=new Map();
+        for(const e of trash){
+            const a=eventArticle(e);
+            if(!groups.has(a)) groups.set(a,[]);
+            groups.get(a).push(e);
+        }
+        if(!groups.size) root.append(el('p','Кошик порожній'));
+        for(const [art,rows] of groups){
+            const group=el('details'),title=el('summary',art+' ('+rows.length+')');
+            title.dataset.art=art;
+            group.open=expanded.has(art);
+            group.append(title);
+            if(rows.length>1) group.append(button('Відновити всі в цій групі',()=>{
+                if(confirm('Відновити всі видалені позиції групи '+art+'?')) journal.restore(rows);
+            }));
+            for(const e of rows) group.append(entry(e,true));
+            root.append(group);
+        }
+    } else {
+        const events=journal?.history() || [];
+        for(const e of events.slice(0,logCount)) root.append(entry(e,false));
+        if (!events.length) root.append(el('p','Змін ще немає'));
+        if(events.length>logCount) root.append(button('Показати ще',()=>{logCount+=60;renderWaitlistLog()}));
+    }
 }
 document.getElementById('wl-close').onclick = () => setWaitlistLogOpen(false);
 wlHistoryEl.addEventListener('cancel', e => {e.preventDefault();setWaitlistLogOpen(false)});
@@ -5120,7 +5110,6 @@ function setWaitlistLogOpen(open) {
     wlMenuBtn.classList.toggle('open', open);
     wlMenuBtn.setAttribute('aria-expanded', String(open));
     if (open) {
-        renderWaitlistLog();
         showLogDetails(false);
         if (!wlHistoryEl.open) wlHistoryEl.showModal();
     } else if (wlHistoryEl.open) wlHistoryEl.close();
@@ -5547,7 +5536,7 @@ waitlistBox.addEventListener('click', (e) => {
             const ordered = [...Array.from(groups.values()).flat(), ...rest];
             wlArticlePriority = [];
             saveWaitlist(ordered);
-            if (usingSharedList()) window.queueFavoritesOrder?.(ordered.map(item => item.key));
+
         }
         saveWaitlistArticleLayout();
         renderWaitlistPage();
@@ -5729,8 +5718,12 @@ resultBox.addEventListener('click', (e) => {
     if (!data) return;
     const saved = searchSavedItem(loadWaitlist(), key, data);
     if (saved && saved.key !== key) {
-        saveWaitlist(loadWaitlist().filter(item => item.key !== saved.key));
-        pmRefreshSearchCard(key);
+        const matches = loadWaitlist().filter(i => i.key.startsWith('spts|') && i.material === data.material &&
+            i.address === data.address && data.articleIds.includes(pmArticleOfItem(i)));
+        chooseRemoval(matches,keys=>{
+            saveWaitlist(loadWaitlist().filter(item=>!keys.has(item.key)));
+            pmRefreshSearchCard(key);
+        });
         return;
     }
     const nowSelected =
@@ -8284,7 +8277,7 @@ function pmFindPrev(key, material, article) {
         const m =
             same.find(i =>
                 article && pmArticleOfItem(i) === String(article)
-            ) || same[0];
+            ) || (!article ? same[0] : null);
         if (m) return m;
     }
     return exact || null;
@@ -8619,15 +8612,35 @@ function exitPmQtyMode(rerender) {
     }
 }
 /* Поле очищено у вже позначеного передмонтажу → прибираємо його з обраних */
+function chooseRemoval(rows,remove) {
+    const articles=[...new Set(rows.map(pmArticleOfItem))];
+    const select=article=>remove(new Set(rows.filter(i=>pmArticleOfItem(i)===article).map(i=>i.key)));
+    if(articles.length<2){ select(articles[0]); return; }
+    const picker=document.createElement('dialog');
+    picker.id='wl-pick-article';
+    picker.innerHTML='<h3>З якого артикулу видалити провід?</h3>';
+    const add=(label,fn)=>{
+        const btn=document.createElement('button');
+        btn.textContent=label;
+        btn.onclick=()=>{picker.close(); if(fn) fn()};
+        picker.append(btn);
+    };
+    for(const article of articles) add(article,()=>select(article));
+    add('Скасувати');
+    picker.onclose=()=>picker.remove();
+    for(const type of ['click','touchstart','touchend','pointerdown','pointerup'])
+        picker.addEventListener(type,e=>e.stopPropagation());
+    document.body.append(picker);
+    picker.showModal();
+}
 function pmRemoveSavedCurrent() {
-    const keys = new Set([pmQtyKey]);
-    if (pmQtySource === 'search') {
-        for (const row of searchWireChoices) keys.add(row.key);
-    }
-    const list = loadWaitlist().filter(item => !keys.has(item.key));
-    saveWaitlist(list);
-    articlesPageStack.forEach(s => {
-        delete s.cachedHtml;
+    const key=pmQtyKey;
+    const saved=new Set(loadWaitlist().map(i=>i.key));
+    const rows=pmQtySource==='search' ? searchWireChoices.filter(i=>saved.has(i.key)) : [];
+    chooseRemoval(rows, keys=>{
+        if(!keys.size) keys.add(key);
+        saveWaitlist(loadWaitlist().filter(item=>!keys.has(item.key)));
+        exitPmQtyMode(true);
     });
 }
 function confirmPmQty() {
@@ -8637,7 +8650,6 @@ function confirmPmQty() {
         pmQtyValue === ""
     ) {
         pmRemoveSavedCurrent();
-        exitPmQtyMode(true);
         return;
     }
     if (pmQtySource === 'waitlist') {
@@ -8769,6 +8781,7 @@ pmPanelEl.addEventListener('click', e => {
             pmQtyValue === ""
         ) {
             pmRemoveSavedCurrent();
+            return;
         }
         exitPmQtyMode(true);
     } else if (a === 'ok') {
@@ -10533,9 +10546,6 @@ function showAccessToast(text) {
 function applyAccessMode() {
     document.body.classList.toggle('mode-public', !adminMode);
     document.body.classList.toggle('mode-admin', adminMode);
-    document.body.classList.toggle('wl-shared-mode', usingSharedList());
-    const switcher = document.getElementById('wl-switch-list');
-    switcher.textContent = usingSharedList() ? 'До особистих' : 'До спільних';
 }
 function refreshListView() {
     exitPmQtyMode(false);
@@ -10550,15 +10560,9 @@ function refreshListView() {
     if (input.value) search();
     window.refreshSharedWaitlist?.();
 }
-document.getElementById('wl-switch-list').addEventListener('click', event => {
-    event.stopPropagation();
-    if (!adminMode) return;
-    sharedList = !sharedList;
-    refreshListView();
-});
 function setAccessMode(admin) {
     adminMode = !!admin;
-    sharedList = adminMode;
+
     try {
         if (adminMode) {
             localStorage.setItem(ACCESS_MODE_KEY, 'admin');
@@ -10705,37 +10709,15 @@ function initializeSharedFavorites() {
     const progress = document.getElementById('gs-favorites-progress');
     const sync = document.getElementById('gs-favorites-sync');
     const disconnect = document.getElementById('gs-favorites-disconnect');
-    const refresh = document.getElementById('gs-favorites-refresh');
     const marker = 'POSHUK-FAVORITES-v1';
     const headers = ['Артикул', 'Станція', 'Матеріал', 'Примітка', 'Адреса складу',
         'Кількість', 'Статус', 'Коментар'];
     const recordMarker = 'POSHUK-SHARED-v2 ';
-    const importKey = 'sharedFavoritesImportedV2';
-    const stagedKey = 'sharedFavoritesStagedV2';
-    let imported = false;
-    let staged = false;
-    const storageKey = 'publicFavoritesPendingV1';
-    let pending = [];
-    try {
-        imported = localStorage.getItem(importKey) === '1';
-        staged = localStorage.getItem(stagedKey) === '1';
-        const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
-        if (Array.isArray(saved)) pending = saved.filter(validEvent);
-    } catch (_) {}
-    let saving = false, loading = false;
-
     function validEvent(event) {
         return event && typeof event.id === 'string' && typeof event.key === 'string' &&
             (event.action === 'remove' || (event.action === 'order' && Array.isArray(event.keys) &&
             event.keys.every(key => typeof key === 'string')) || (['set', 'seed'].includes(event.action) &&
             event.item && typeof event.item.material === 'string'));
-    }
-    function remember() {
-        try { localStorage.setItem(storageKey, JSON.stringify(pending)); }
-        catch (_) { progress.textContent = 'Зміни очікують запису. Не закривай сторінку.'; }
-    }
-    function newEvent(action, key, item) {
-        return {id: crypto.randomUUID(), action, key, item};
     }
     function eventFromCell(cell) {
         if (typeof cell !== 'string' || !cell.startsWith(marker + ' ')) return null;
@@ -10750,13 +10732,6 @@ function initializeSharedFavorites() {
             const record = JSON.parse(cell.slice(recordMarker.length));
             return typeof record?.key === 'string' && typeof record.material === 'string' ? record : null;
         } catch (_) { return null; }
-    }
-    function applyOrder(map, keys, keyOf) {
-        const rank = new Map(keys.map((key, index) => [key, index]));
-        const position = value => rank.get(keyOf(value)) ?? Infinity;
-        const entries = [...map].sort((a, b) => position(a[1]) - position(b[1]));
-        map.clear();
-        for (const [key, value] of entries) map.set(key, value);
     }
     function readRows(values) {
         const protectedRows = new Set();
@@ -10773,7 +10748,7 @@ function initializeSharedFavorites() {
                 if (seen.has(event.id)) return;
                 seen.add(event.id);
                 if (event.action === 'remove') legacy.delete(event.key);
-                else legacy.set(event.key, event.item);
+                else if(event.item) legacy.set(event.key, event.item);
             } else if (hasHeader && row[2] && (!row[8] || decodeRecord(row[8]))) {
                 const key = rowKey(row);
                 rows.set(key, row.slice(0, 9));
@@ -10879,61 +10854,6 @@ function initializeSharedFavorites() {
         }
         return items;
     }
-    function renderCache(items) {
-        if (!usingSharedList()) return;
-        const visible = new Map(items);
-        if (!imported) {
-            for (const item of loadWaitlist()) {
-                if (!visible.has(item.key)) visible.set(item.key, item);
-            }
-        }
-        for (const event of pending) {
-            if (event.action === 'order') applyOrder(visible, event.keys, item => item.key);
-            else if (event.action === 'remove') visible.delete(event.key);
-            else if (event.action !== 'seed' || !visible.has(event.key)) visible.set(event.key, event.item);
-        }
-        const next = JSON.stringify([...visible.values()]);
-        if (next === JSON.stringify(loadWaitlist())) return;
-        localStorage.setItem(CACHE_KEY_WAITLIST, next);
-        for (const state of articlesPageStack) delete state.cachedHtml;
-        if (currentPage === 0 && !pmQtyMode) renderWaitlistPage();
-        if (currentPage === ARTICLES_PAGE_INDEX && !pmQtyMode) renderArticlesPage(true);
-        if (currentPage === SEARCH_PAGE_INDEX && input.value && !qtyMode && !pmQtyMode) search();
-    }
-    async function refreshList() {
-        if (loading || saving || !usingSharedList() || pmQtyMode || qtyMode) return;
-        loading = true;
-        try {
-            const access = window.sheetFavoritesAccess;
-            const data = access?.ready() ? await readSigned(access) : await publicRows();
-            if (saving || pmQtyMode || qtyMode || !usingSharedList()) return;
-            if (data.foreign && !data.hasHeader && !data.legacy.size) {
-                throw new Error('Не вдалося розпізнати список на аркуші «паблік».');
-            }
-            if (data.legacy.size) mergeLegacy(data, catalogRows());
-            stageLocalImport();
-            renderCache(itemsFromRows(data.rows));
-            if (!pending.length) progress.textContent = '';
-        } catch (error) { progress.textContent = error.message; }
-        finally { loading = false; }
-        sendPending();
-    }
-    function updateControls() {
-        const access = window.sheetFavoritesAccess;
-        sync.hidden = !adminMode || !access;
-        disconnect.hidden = !adminMode || !(access?.ready() || access?.remembered());
-        if (!access) return;
-        sync.textContent = access.restoring() ? 'Підключення до Google…' :
-            access.ready() ? 'Синхронізувати' :
-            access.remembered() ? 'Відновити підключення Google' : 'Увійти в Google';
-        sync.disabled = saving || access.restoring();
-        disconnect.disabled = saving;
-        if (pending.length) {
-            progress.textContent = access.ready()
-                ? 'Очікують запису: ' + pending.length
-                : 'Увійди в Google, щоб синхронізувати зміни: ' + pending.length;
-        }
-    }
     async function readSigned(access) {
         const range = encodeURIComponent("'паблік'!A:I");
         const result = await access.api('/values/' + range);
@@ -11003,10 +10923,6 @@ function initializeSharedFavorites() {
             const count = metadata.sheets.find(s => s.properties.sheetId === sheetId).properties.gridProperties.rowCount;
             if (index > count) requests.unshift({appendDimension:{sheetId, dimension:'ROWS', length:index - count}});
         }
-        if (!imported) requests.push({updateDimensionProperties:{
-            range:{sheetId, dimension:'COLUMNS', startIndex:8, endIndex:9},
-            properties:{hiddenByUser:true}, fields:'hiddenByUser'
-        }});
         if (requests.length) await access.api(':batchUpdate', {method:'POST', body:JSON.stringify({requests})});
     }
     async function writeRows(access, sheetId, data) {
@@ -11048,110 +10964,279 @@ function initializeSharedFavorites() {
         });
         await access.api(':batchUpdate', {method:'POST', body:JSON.stringify({requests})});
     }
-    function stageLocalImport() {
-        if (!usingSharedList() || imported || staged) return;
-        const queued = new Set(pending.map(event => event.key));
-        for (const item of loadWaitlist()) {
-            if (!queued.has(item.key)) pending.push(newEvent('seed', item.key, item));
+    // The append-only journal is authoritative. A:I remains the v311-compatible view.
+    const title='Обрані_журнал_v312', magic='POSHUK-EVENT-312 ';
+    const queueKey='wl-outbox-312', cacheKey='wl-journal-312';
+    const readArray = key => {
+        try { const a=JSON.parse(localStorage.getItem(key)); return Array.isArray(a)?a:[]; }
+        catch { return []; }
+    };
+    function uuid(){
+        return crypto.randomUUID?.() || Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
+    }
+    const device=localStorage.getItem('wl-device-312') || uuid().slice(0,6);
+    localStorage.setItem('wl-device-312',device);
+    const author=()=>localStorage.getItem('wl-author-v312') || 'Пристрій '+device;
+    const valid=e=>e && typeof e.id==='string' && typeof e.key==='string' && Number.isSafeInteger(e.t) &&
+        ['set','add','restore','remove','seed'].includes(e.action) && e.item?.key===e.key && typeof e.item.material==='string';
+    const compare=(a,b)=>a.t-b.t || Number(a.action==='remove')-Number(b.action==='remove') ||
+        (a.id===b.id ? 0 : a.id>b.id ? 1 : -1);
+    function winners(events) {
+        const map=new Map();
+        for(const e of events) if(!map.has(e.key)||compare(e,map.get(e.key))>0) map.set(e.key,e);
+        return map;
+    }
+    let pending=readArray(queueKey).filter(valid);
+    let known=new Map(readArray(cacheKey).filter(valid).map(e=>[e.id,e]));
+    let confirmed=false;
+    let timer, retry=2000, running=false, again=false, journalId=null, latestError='';
+    const remember=()=>localStorage.setItem(queueKey,JSON.stringify(pending));
+    function persistHistory(){
+        const recent=[...known.values()].sort((a,b)=>compare(b,a));
+        // Retain deletion markers even after the restore window closes.
+        const heads=winners(recent);
+        const cache=[...new Set([...heads.values(),...recent.slice(0,500)])];
+        try { localStorage.setItem(cacheKey,JSON.stringify(cache)); }
+        catch { try { localStorage.setItem(cacheKey,JSON.stringify([...heads.values()])); } catch {} }
+    }
+    // v311 carried no reliable timestamp on unsent operations. Never give an old
+    // snapshot today's time. Only migrate the last queued action for each key.
+    if(!localStorage.getItem('wl-migrated-312')){
+        const old=new Map();
+        for(const e of readArray('publicFavoritesPendingV1')){
+            if(validEvent(e)&&e.item && e.action!=='order') old.set(e.key,e);
+        }
+        const previous=readArray('waitlistHistory');
+        for(const e of old.values()){
+            const deletion=previous.find(r=>r.removed?.key===e.key);
+            const t=e.action==='remove' && deletion?.t || (e.action==='seed'?0:1);
+            pending.push({...e,t,by:author()});
+        }
+        if(localStorage.getItem('sharedFavoritesImportedV2')!=='1'){
+            for(const item of loadWaitlist()) if(!old.has(item.key)) pending.push({
+                id:uuid(),action:'seed',t:0,by:author(),key:item.key,item
+            });
         }
         remember();
-        localStorage.setItem(stagedKey, '1');
-        staged = true;
+        localStorage.setItem('wl-migrated-312','1');
     }
-    async function sendPending(force = false) {
-        const access = window.sheetFavoritesAccess;
-        if (saving || loading || !usingSharedList() || !access?.ready()) return;
-        stageLocalImport();
-        if (!pending.length && imported && !force) return;
-        saving = true;
+    const history=()=>[...new Map([...known.values(),...pending].map(e=>[e.id,e])).values()]
+        .filter(e=>e.action!=='seed').sort((a,b)=>compare(b,a));
+    function trash(){
+        const cutoff=Date.now()-binLifetime;
+        const present=new Set(loadWaitlist().map(i=>i.key));
+        return [...winners(history()).values()].filter(e=>e.action==='remove' && e.t>cutoff && !present.has(e.key));
+    }
+    let restoring=false;
+    function restore(rows){
+        const available=new Set(trash().map(e=>e.id));
+        const add=rows.filter(e=>available.has(e.id)).map(e=>e.item);
+        if(add.length){
+            restoring=true;
+            try { saveWaitlist([...loadWaitlist(),...add]); } finally {restoring=false}
+            renderWaitlistPage();
+        }
+        renderWaitlistLog();
+    }
+    window.wlJournal={history,trash,restore,author};
+    let lastLocal=0;
+    window.queuePublicFavorites=(previous,next)=>{
+        const before=new Map(previous.map(i=>[i.key,i])), after=new Map(next.map(i=>[i.key,i]));
+        const batch=[];
+        // A single save is a single edit, even when it affects many stations.
+        const timestamp=Math.max(Date.now(),lastLocal+1);
+        function add(action,item,old){
+            const e={id:uuid(),by:author(),key:item.key,t:timestamp,action,item};
+            lastLocal=e.t;
+            if(old) e.old={qty:old.qty,comment:old.comment};
+            batch.push(e);
+        }
+        for(const [key,item] of after){
+            const prev=before.get(key);
+            if(!prev) add(restoring?'restore':'add',item);
+            else if(JSON.stringify(prev)!==JSON.stringify(item)) add('set',item,prev);
+        }
+        for(const [key,item] of before) if(!after.has(key)) add('remove',item);
+        if(!batch.length) return;
+        pending.push(...batch);
         updateControls();
-        try {
-            const sheetId = access.sheetId('паблік');
-            if (sheetId === null) throw new Error('Відсутній аркуш «паблік».');
-            do {
-                const batch = pending.slice();
-                const data = await readSigned(access);
-                if (!usingSharedList()) return;
-                if (data.foreign && (!data.hasHeader || data.hasLegacy)) throw new Error('У колонках A:I аркуша «паблік» є сторонні дані.');
-                const source = batch.length || data.legacy.size ? catalogRows() : [];
-                mergeLegacy(data, source);
-                for (const event of batch) applyEvent(data.rows, source, event);
-                if (!data.hasHeader || data.hasLegacy) {
-                    await writeRows(access, sheetId, data);
-                } else {
-                    await patchRows(access, sheetId, data);
-                }
-                if (!imported) {
-                    localStorage.setItem(importKey, '1');
-                    imported = true;
-                }
-                const handled = new Set(batch.map(event => event.id));
-                pending = pending.filter(event => !handled.has(event.id));
-                remember();
-                if (!pmQtyMode && !qtyMode) renderCache(itemsFromRows(data.rows));
-            } while (pending.length && usingSharedList());
-            progress.textContent = 'Обрані синхронізовано.';
-        } catch (error) {
-            progress.textContent = error.message;
+        try {remember()} catch {showAccessToast('Пам’ять заповнена. Не закривай додаток до синхронізації.')}
+        schedule(450);
+    };
+    function updateControls(){
+        const access=window.sheetFavoritesAccess;
+        const ready=access?.ready();
+        sync.hidden=!!ready && adminMode;
+        disconnect.hidden=!(ready||access?.remembered());
+        sync.disabled=!!access?.restoring();
+        sync.textContent=!adminMode?'Розблокувати доступ':access?.remembered()?'Відновити підключення Google':'Увійти в Google';
+        progress.textContent=adminMode ? latestError : '';
+        const dot=!adminMode || !ready ? '' : latestError ? 'error' :
+            pending.length || !navigator.onLine || !confirmed ? 'waiting' : 'ok';
+        if(dot) wlMenuBtn.dataset.sync=dot;
+        else delete wlMenuBtn.dataset.sync;
+        wlMenuBtn.setAttribute('aria-label','Меню обраних'+({error:', помилка синхронізації',
+            waiting:', очікування синхронізації',ok:', синхронізовано'}[dot] || ''));
+    }
+    function schedule(delay=120) {
+        clearTimeout(timer);
+        timer=setTimeout(synchronize,delay);
+    }
+    function applyLocal(items) {
+        if(pmQtyMode || qtyMode || document.activeElement?.closest('#page-waitlist textarea')) {
+            schedule(1200);return;
+        }
+        const prev=loadWaitlist(), next=[];
+        const remaining=new Map(items);
+        for(const e of winners([...known.values(),...pending]).values()){
+            if(e.action==='remove') remaining.delete(e.key);
+            else if(e.action!=='seed'||!remaining.has(e.key)) remaining.set(e.key,e.item);
+        }
+        // Keep this phone's order, including locally promoted articles.
+        for(const i of prev) if(remaining.has(i.key)){
+            next.push(remaining.get(i.key));
+            remaining.delete(i.key);
+        }
+        next.push(...remaining.values());
+        if(JSON.stringify(prev)!==JSON.stringify(next)){
+            localStorage.setItem(CACHE_KEY_WAITLIST,JSON.stringify(next));
+            for(const state of articlesPageStack) delete state.cachedHtml;
+            if(currentPage===0) renderWaitlistPage();
+            if(currentPage===ARTICLES_PAGE_INDEX) renderArticlesPage(true);
+            if(currentPage===SEARCH_PAGE_INDEX && input.value) search();
+        }
+        if(wlHistoryEl.open) renderWaitlistLog();
+    }
+    async function ensureJournal(access) {
+        if(journalId!==null) return;
+        journalId=access.sheetId(title);
+        if(journalId!==null) return;
+        try{
+            const result=await access.api(':batchUpdate',{method:'POST',body:JSON.stringify({requests:[
+                {addSheet:{properties:{title,hidden:true,gridProperties:{columnCount:1,rowCount:1000}}}}
+            ]})});
+            journalId=result.replies[0].addSheet.properties.sheetId;
+        }catch(err){
+            // Two workers may both open v312 for the first time.
+            const meta=await access.api('?fields=sheets.properties(sheetId,title)');
+            journalId=meta.sheets.find(s=>s.properties.title===title)?.properties.sheetId ?? null;
+            if(journalId===null) throw err;
+        }
+    }
+    async function readJournal(access){
+        const result=await access.api('/values/'+encodeURIComponent("'"+title+"'!A:A"));
+        const events=new Map();
+        for(const [cell] of result.values || []){
+            if(!cell) continue;
+            if(typeof cell!=='string'||!cell.startsWith(magic)) throw Error('Сторонні дані в журналі обраних. Запис зупинено.');
+            const e=JSON.parse(cell.slice(magic.length));
+            if(!valid(e)) throw Error('Некоректний запис у журналі обраних.');
+            events.set(e.id,e);
+        }
+        return events;
+    }
+    async function appendEvents(access,events){
+        for(let i=0;i<events.length;i+=200){
+            const rows=events.slice(i,i+200).map(e=>sheetCells([magic+JSON.stringify(e)]));
+            await access.api(':batchUpdate',{method:'POST',body:JSON.stringify({requests:[
+                {appendCells:{sheetId:journalId,rows,fields:'userEnteredValue'}}
+            ]})});
+        }
+    }
+    async function reconcile(access){
+        const sheetId=access.sheetId('паблік');
+        if(sheetId===null) throw Error('Відсутній аркуш «паблік».');
+        const data=await readSigned(access);
+        if(data.foreign && (!data.hasHeader || data.hasLegacy)) throw Error('Сторонні дані у колонках A:I аркуша «паблік».');
+        await ensureJournal(access);
+        let events=await readJournal(access);
+        const batch=pending.slice();
+        const source=data.legacy.size ? catalogRows() : [];
+        mergeLegacy(data,source);
+        const baseItems=itemsFromRows(data.rows);
+        const toSend=batch.filter(e=>!events.has(e.id) && !(e.action==='seed' && baseItems.has(e.key)));
+        if(toSend.length){
+            await appendEvents(access,toSend);
+            events=await readJournal(access);
+            if(toSend.some(e=>!events.has(e.id))) throw Error('Запис ще не підтверджений Google.');
+        }
+        const heads=winners(events.values());
+        // Rebuild only records whose last event differs from the materialized sheet.
+        let catalog;
+        for(const e of heads.values()){
+            const prev=baseItems.get(e.key);
+            if(e.action==='remove' && !prev) continue;
+            if(e.action==='seed' && prev) continue;
+            if(prev && e.action!=='remove' && String(prev.qty||'')===String(e.item.qty||'') &&
+                String(prev.comment||'')===String(e.item.comment||'') && prev.address===e.item.address &&
+                prev.station===e.item.station && prev.material===e.item.material) continue;
+            applyEvent(data.rows,prev || e.action==='remove'?[]:(catalog??=catalogRows()),e);
+        }
+        if(!data.hasHeader || data.hasLegacy) await writeRows(access,sheetId,data);
+        else await patchRows(access,sheetId,data);
+        known=events;
+        const done=new Set(batch.map(e=>e.id));
+        pending=pending.filter(e=>!done.has(e.id));
+        remember();
+        persistHistory();
+        applyLocal(itemsFromRows(data.rows));
+        if(pending.length) again=true;
+    }
+    async function synchronize(){
+        if(running){again=true;return}
+        const access=window.sheetFavoritesAccess;
+        if(!adminMode || !access || !navigator.onLine || access.restoring()){updateControls();return}
+        if(pmQtyMode || qtyMode || document.getElementById('wl-pick-article')){schedule(1500);return}
+        running=true;
+        try{
+            if(!access.ready()) await access.resume?.();
+            if(access.ready()){
+                await reconcile(access);
+                confirmed=true;
+                latestError='';
+            } else {
+                const data=await publicRows();
+                if(!data.hasHeader && !data.legacy.size) return;
+                if(data.legacy.size) mergeLegacy(data,catalogRows());
+                applyLocal(itemsFromRows(data.rows));
+            }
+            retry=2000;
+        } catch(error){
+            latestError=error instanceof TypeError ? 'З’єднання перервано. Додаток повторить спробу.' :
+                String(error.message || 'Не вдалося зберегти зміни.');
+            if(navigator.onLine){
+                schedule(retry);
+                retry=Math.min(retry*2,120000);
+            }
         } finally {
-            saving = false;
-            sync.disabled = access.restoring();
-            disconnect.disabled = false;
+            running=false;
+            updateControls();
+            if(again){again=false;schedule(450)}
         }
     }
-    window.queueFavoritesOrder = keys => {
-        if (!usingSharedList()) return;
-        pending.push({id:crypto.randomUUID(), action:'order', key:'', keys});
-        remember(); updateControls(); sendPending();
-    };
-    window.flushPublicFavorites = () => sendPending();
-    window.queuePublicFavorites = (previous, next) => {
-        if (!usingSharedList()) return;
-        const before = new Map(previous.map(item => [item.key, item]));
-        const after = new Map(next.map(item => [item.key, item]));
-        for (const [key, item] of after) {
-            if (JSON.stringify(before.get(key)) !== JSON.stringify(item)) pending.push(newEvent('set', key, item));
-        }
-        for (const [key, item] of before) {
-            if (!after.has(key)) pending.push(newEvent('remove', key, item));
-        }
-        remember();
-        updateControls();
-        sendPending();
-    };
-    function resumeSync() {
-        updateControls();
-        if (!usingSharedList()) return;
-        if (pending.length || !imported) sendPending();
-        refreshList();
+    function resumeSync(){
+        if(!window.sheetFavoritesAccess?.ready()) confirmed=false;
+        updateControls(); schedule();
     }
-    window.refreshSharedWaitlist = resumeSync;
-    window.addEventListener('sheets-session-change', resumeSync);
-    disconnect.addEventListener('click', () => {
-        window.sheetFavoritesAccess.signOut();
-        progress.textContent = 'Вихід із Google виконано.';
-    });
-    sync.addEventListener('click', () => {
-        const access = window.sheetFavoritesAccess;
-        if (access.ready()) sendPending(true);
-        else access.signIn(message => {
-            if (message) progress.textContent = message;
-            else resumeSync();
+    window.refreshSharedWaitlist=window.flushPublicFavorites=resumeSync;
+    disconnect.onclick=()=>{window.sheetFavoritesAccess.signOut();latestError='';updateControls()};
+    sync.onclick=()=>{
+        if(!adminMode){setWaitlistLogOpen(false);openPasswordDialog(resumeSync);return}
+        window.sheetFavoritesAccess.signIn(message=>{
+            latestError=message || '';
+            updateControls();
+            if(!message) resumeSync();
         });
-    });
-    refresh.addEventListener('click', resumeSync);
-    wlMenuBtn.addEventListener('click', () => {
-        if (!wlHistoryEl.classList.contains('hidden')) updateControls();
-    });
-    window.addEventListener('online', resumeSync);
-    window.addEventListener('pageshow', resumeSync);
-    document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') resumeSync();
-    });
-    setInterval(() => {
-        if (document.visibilityState === 'visible') resumeSync();
-    }, 15000);
+    };
+    wlMenuBtn.addEventListener('click',updateControls);
+    window.addEventListener('sheets-session-change',resumeSync);
+    window.addEventListener('online',resumeSync);
+    window.addEventListener('offline',()=>{confirmed=false;updateControls()});
+    window.addEventListener('pageshow',resumeSync);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)resumeSync()});
+    setInterval(()=>{if(!document.hidden && adminMode && window.sheetFavoritesAccess?.ready())schedule()},60000);
     resumeSync();
+
 }
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initializeSharedFavorites, {once:true});
@@ -12173,7 +12258,7 @@ if (instantStart) instantStart.remove();
         showStatus('Вихід із Google у цьому додатку виконано.');
     });
     window.sheetFavoritesAccess = {
-        spreadsheetId, api, signIn, signOut: () => clearSession(true),
+        spreadsheetId, api, signIn, resume: () => tokenValid() && !preparingSession && !sessionReady() ? prepareSession() : null, signOut: () => clearSession(true),
         ready: sessionReady, restoring: () => preparingSession, remembered: () => wasConnected,
         sheetId: title => {
             for (const [id, name] of sheets) if (name === title) return Number(id);
