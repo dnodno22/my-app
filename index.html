@@ -2354,17 +2354,96 @@ html.theme-dark { --critical-bg:#312328; --critical-text:#ff98a3; --low-bg:#302b
     border-radius:10px;
 }
 #pm-presets [data-pmp]{-webkit-touch-callout:none;user-select:none;touch-action:manipulation}
-#status-options{width:min(320px,90vw);max-height:85dvh;box-sizing:border-box;overflow:auto;border:1px solid #999;border-radius:14px;padding:14px;color:CanvasText;background:Canvas}
-#status-options::backdrop{background:#0005}
-#status-options form,#status-options label{display:grid;gap:6px}
-#status-options form{gap:12px}
-#status-options fieldset,#status-options output{border:1px solid #999;border-radius:9px;padding:8px}
-#status-options fieldset{display:flex;align-items:center;gap:10px}
-#status-options fieldset label{flex:1;min-width:0}
-#status-options input{min-width:0;font-size:16px}
-#status-options footer{display:flex;justify-content:space-between}
-#status-options button{padding:7px 12px;border-radius:8px}
-html.theme-dark #status-options{color-scheme:dark}
+/* v311 — compact editor dialogs; a keypad is a separate sibling of its card. */
+dialog:is(#status-options,#gs-edit-modal,#gs-address-panel,#gs-name-panel,#gs-color-panel,#wl-history) {
+    --sheet-y:min(25dvh,calc(var(--visible-height,100dvh) * .25));
+    --surface:#fff; --ink:#101010; --selected:#e2e2e4; --stroke:#363636;
+    position:fixed; inset:var(--visible-top,0px) 0 auto; margin:0 auto; width:min(100%,580px);
+    max-width:100%; box-sizing:border-box; border:0; color:var(--ink); background:transparent;
+    overscroll-behavior:contain; touch-action:pan-y;
+}
+html.theme-dark dialog:is(#status-options,#gs-edit-modal,#gs-address-panel,#gs-name-panel,#gs-color-panel,#wl-history) {
+    --surface:#191919; --ink:white; --selected:#484848; --stroke:#aaa;
+}
+dialog:is(#status-options,#gs-edit-modal,#gs-address-panel,#gs-name-panel,#gs-color-panel,#wl-history)::backdrop {
+    background:rgb(0 0 0 / .16); -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px);
+}
+dialog:is(#status-options,#gs-edit-modal,#gs-address-panel,#gs-name-panel)[open] {
+    display:flex; flex-direction:column; justify-content:flex-start; align-items:stretch;
+    padding:var(--sheet-y) 0 0 !important; height:var(--visible-height,100dvh); max-height:none;
+    overflow:hidden; gap:12px; border-radius:0;
+}
+dialog#wl-history[open], dialog#gs-color-panel[open],
+dialog#status-options form,dialog#gs-edit-modal .gs-panel,
+dialog:is(#gs-name-panel,#gs-address-panel) .gs-address-card {
+    box-sizing:border-box; min-height:0; width:100%; margin:0; max-height:100%; overflow:auto;
+    background:var(--surface); color:var(--ink); padding:12px; border-radius:16px;
+    border:1px solid #8888; box-shadow:0 4px 15px #0003; touch-action:pan-y; overscroll-behavior:contain;
+}
+dialog#wl-history[open],dialog#gs-color-panel[open] {
+    top:calc(var(--visible-top,0px) + var(--sheet-y)); width:min(100%,580px); margin:0 auto;
+    max-height:calc(var(--visible-height,100dvh) - var(--sheet-y) - 10px - env(safe-area-inset-bottom));
+    height:fit-content;
+}
+dialog:is(#status-options,#gs-edit-modal,#gs-address-panel,#gs-name-panel) .kb-container {
+    margin-top:auto; flex:none; background:var(--surface); border-radius:14px 14px 0 0;
+    box-sizing:border-box; padding:10px 12px calc(10px + env(safe-area-inset-bottom)); box-shadow:0 -2px 10px #0002;
+}
+dialog .kb-container[hidden] {display:none!important}
+dialog:is(#status-options,#gs-edit-modal,#gs-name-panel,#gs-address-panel,#gs-color-panel,#wl-history) button {
+    background:var(--surface)!important; color:var(--ink)!important; border:1px solid var(--stroke)!important;
+    border-radius:9px; min-height:40px; padding:5px; font:600 14px system-ui; touch-action:manipulation;
+}
+dialog:is(#status-options,#gs-edit-modal,#gs-name-panel,#gs-address-panel,#gs-color-panel,#wl-history) button:is([aria-pressed=true],:active) {
+    background:var(--selected)!important; outline:none!important;
+}
+dialog:is(#status-options,#gs-edit-modal,#gs-name-panel,#gs-address-panel) .kb-grid .btn {
+    font-size:18px; min-height:0; height:clamp(32px,5.6dvh,55px); padding:0;
+}
+dialog:is(#status-options,#gs-edit-modal,#gs-name-panel,#gs-address-panel) .kb-grid {gap:clamp(4px,1dvh,10px)}
+dialog#gs-edit-modal .gs-article-card h3 {background:var(--selected);color:var(--ink)}
+dialog#gs-edit-modal .gs-article-card, dialog#gs-edit-modal input {border-color:#888}
+dialog#gs-edit-modal .gs-fields button {padding:0}
+dialog#gs-edit-modal .gs-panel input,dialog#gs-name-panel input,dialog#status-options input {user-select:text;-webkit-user-select:text;font-size:16px}
+dialog#gs-color-panel button[data-code]{padding:3px;font-size:clamp(12px,3.5vw,15px)}
+dialog#gs-color-panel footer button {min-width:0;font-size:clamp(12px,3.5vw,15px)}
+dialog .mode-row {display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#gs-name-form .mode-row {margin-bottom:12px}
+#status-options form,#status-options label {display:grid;gap:9px;grid-template-columns:minmax(0,1fr)}
+#status-options h3,#wl-menu-title {margin:0;font-size:19px}
+#status-options input[name=label],#status-options output {
+    padding:7px 9px;border:1px solid var(--stroke);border-radius:8px;min-width:0;color:inherit;background:var(--surface)
+}
+#status-options output {text-align:center;font:bold 20px system-ui;overflow-wrap:anywhere}
+#status-options input[type=range] {
+    appearance:none;-webkit-appearance:none; touch-action:none; width:100%;height:16px;border:0;
+    border-radius:12px;padding:0;margin:3px 0 5px; background:linear-gradient(to right,red,#ff0,#0f0,cyan,blue,#f0f,red);
+}
+#status-options input[type=range]::-webkit-slider-thumb {appearance:none;-webkit-appearance:none;background:white;border:1.5px solid #222;width:25px;height:25px;border-radius:50%}
+#status-options input[type=range]::-moz-range-thumb {background:white;border:1.5px solid #222;width:24px;height:24px;border-radius:50%}
+#wl-history .wl-shared-actions {padding:10px 0}
+#wl-history :is(.wl-history-row,.wl-history-title) {padding:10px 0}
+#wl-history .restore-action {color:inherit;border:1px solid var(--stroke);padding:5px;border-radius:7px}
+#wl-history button.wl-restore-row {border:0!important;border-top:1px solid #8886!important;border-radius:0}
+#wl-history :is(#wl-show-log,#wl-close) {width:100%;margin-top:8px}
+#wl-history:not(.show-log) .log-items > :not(:first-child),
+#wl-history.show-log :is(.wl-shared-actions,#gs-favorites-progress,#wl-show-log,.log-stats){display:none}
+@media(max-height:580px) {
+    dialog[open]:is(#status-options,#gs-edit-modal,#gs-name-panel,#gs-address-panel) {--sheet-y:5dvh;gap:5px}
+    dialog[open] .kb-container .kb-grid .btn {height:30px!important}
+}
+body:has(#gs-edit-modal[open],#status-options[open]) :is(#kb-wrapper,#pm-qty-panel) {visibility:hidden}
+#wl-history #tap-stats-reset {width:100%}
+#wl-history .wl-restore-row {font-weight:400;align-items:center}
+#wl-history .restore-action {font-weight:600}
+@media(max-height:820px) {
+    dialog#status-options form {padding:8px;gap:5px}
+    #status-options label {display:grid;gap:2px;font-size:13px}
+    #status-options input[type=range] {min-width:0;margin:5px 0;height:13px}
+    #status-options input[name=label],#status-options output {padding:5px 8px}
+    #status-options h3 {font-size:17px}
+    dialog#status-options .mode-row button {min-height:36px}
+}
 </style>
 <script>
 const WIRE_COLORS = Object.freeze({
@@ -2390,7 +2469,8 @@ const WIRE_COLORS = Object.freeze({
 <div id="pages">
     <!-- PAGE (waitlist): свайп управо від пошуку -->
     <div class="page" id="page-waitlist">
-        <div id="wl-history" class="wl-history hidden">
+        <dialog id="wl-history" class="wl-history hidden" aria-labelledby="wl-menu-title">
+            <h3 id="wl-menu-title">Меню артикулу</h3>
             <div class="wl-shared-actions">
                 <button id="wl-switch-list" type="button">До спільних</button>
                 <button id="wl-search-home" type="button" aria-pressed="false">Пошук на головний екран</button>
@@ -2400,7 +2480,8 @@ const WIRE_COLORS = Object.freeze({
             </div>
             <p id="gs-favorites-progress" role="status"></p>
             <div id="wl-history-content"></div>
-        </div>
+            <button type="button" id="wl-close">Закрити</button>
+        </dialog>
         <div class="scroll-area">
             <div id="wl-personal-view">
                 <div class="waitlist-title" id="wl-home-toolbar">
@@ -2540,7 +2621,7 @@ requestAnimationFrame(() => setTimeout(() => {
    після будь-якої зміни коду, стилів або розмітки збільш CODE_VERSION на 1.
    Номер показується на кнопці версії. Не залишай його незмінним після редагування.
 */
-const CODE_VERSION = 310;
+const CODE_VERSION = 311;
 const SPREADSHEET_ID = "1ii4oiQvbayKKN1tffS4X7WxH0NPZ0oiooaHPP6Ku6W8";
 // Тільки нові аркуші та окремий довідник складу.
 const SHARED_GID = "2115582321"; // новийBMW
@@ -4993,7 +5074,7 @@ function renderTapStatsHtml() {
 function renderWaitlistLog() {
     const log = loadWaitlistLog();
     const present = new Set(loadWaitlist().map(item => item.key));
-    wlHistoryContent.innerHTML = '<div class="wl-history-title">Останні зміни</div>' +
+    wlHistoryContent.innerHTML = '<button type="button" id="wl-show-log">Останні зміни</button><div class="log-items">' +
         (log.length ? log.map((entry, index) => {
             const content = `<span class="wl-history-time">${fmtLogTime(entry.t)}</span>
                 <span class="wl-history-text">${escapeHtml(entry.text)}</span>`;
@@ -5002,7 +5083,8 @@ function renderWaitlistLog() {
                     ${content}<span class="restore-action">Відновити</span></button>`;
             }
             return `<div class="wl-history-row">${content}</div>`;
-        }).join('') : '<div class="wl-history-empty">Змін ще немає</div>') + renderTapStatsHtml();
+        }).join('') : '<div class="wl-history-empty">Змін ще немає</div>') + '</div><div class="log-stats">' + renderTapStatsHtml() + '</div>';
+    document.getElementById('wl-show-log').onclick = () => showLogDetails(true);
     wlHistoryContent.querySelectorAll('[data-restore]').forEach(button => {
         button.onclick = event => {
             event.stopPropagation();
@@ -5021,11 +5103,27 @@ function renderWaitlistLog() {
         renderWaitlistLog();
     };
 }
+function showLogDetails(full) {
+    wlHistoryEl.classList.toggle('show-log', full);
+    document.getElementById('wl-menu-title').textContent = full ? 'Останні зміни' : 'Меню артикулу';
+    wlHistoryEl.scrollTop = 0;
+}
+document.getElementById('wl-close').onclick = () => setWaitlistLogOpen(false);
+wlHistoryEl.addEventListener('cancel', e => {e.preventDefault();setWaitlistLogOpen(false)});
+wlHistoryEl.addEventListener('click', e => {
+    if(e.target !== wlHistoryEl) return;
+    const r=wlHistoryEl.getBoundingClientRect();
+    if(e.clientY<r.top || e.clientY>r.bottom || e.clientX<r.left || e.clientX>r.right) setWaitlistLogOpen(false);
+});
 function setWaitlistLogOpen(open) {
     wlHistoryEl.classList.toggle('hidden', !open);
     wlMenuBtn.classList.toggle('open', open);
     wlMenuBtn.setAttribute('aria-expanded', String(open));
-    if (open) renderWaitlistLog();
+    if (open) {
+        renderWaitlistLog();
+        showLogDetails(false);
+        if (!wlHistoryEl.open) wlHistoryEl.showModal();
+    } else if (wlHistoryEl.open) wlHistoryEl.close();
 }
 wlMenuBtn.addEventListener('click', e => {
     e.stopPropagation();
@@ -7758,13 +7856,13 @@ function renderArticlesPage(
 }
 /* Системне контекстне меню (копіювати) вимкнено скрізь, крім текстових полів */
 document.addEventListener('contextmenu', e => {
-    if (e.target.closest && e.target.closest('textarea, #pw-input, #norma-overlay input, #gs-edit-modal input, #gs-address-panel input, #gs-name-panel input')) {
+    if (e.target.closest && e.target.closest('textarea, #pw-input, #norma-overlay input, #gs-edit-modal input, #gs-address-panel input, #gs-name-panel input, #status-options input')) {
         return;
     }
     e.preventDefault();
 });
 document.addEventListener('selectstart', e => {
-    if (e.target && e.target.closest && e.target.closest('textarea, #pw-input, #norma-overlay input, #gs-edit-modal input, #gs-address-panel input, #gs-name-panel input')) {
+    if (e.target && e.target.closest && e.target.closest('textarea, #pw-input, #norma-overlay input, #gs-edit-modal input, #gs-address-panel input, #gs-name-panel input, #status-options input')) {
         return;
     }
     e.preventDefault();
@@ -7815,11 +7913,18 @@ function refreshStatusStyles() {
 const statusDialog = document.createElement('dialog');
 statusDialog.id = 'status-options';
 statusDialog.setAttribute('aria-label','Редагування статусу');
-statusDialog.innerHTML = `<form><label>Назва<input name="label" type="text" required></label>
-    <fieldset><legend>Колір тексту</legend><input name="ink" type="color" aria-label="Колір тексту"><label>Насиченість<input name="inkSat" type="range" min="0" max="100"></label></fieldset>
-    <fieldset><legend>Колір заливки</legend><input name="fill" type="color" aria-label="Колір заливки"><label>Насиченість<input name="fillSat" type="range" min="0" max="100"></label></fieldset>
-    <output></output><footer><button type="button">Скасувати</button><button>Зберегти</button></footer></form>`;
+statusDialog.innerHTML = `<form class="menu-card">
+    <h3>Редагування статусу</h3>
+    <input name="label" aria-label="Назва статусу" type="text" required>
+    <input type="hidden" name="fill"><input type="hidden" name="ink">
+    <div class="mode-row"><button type="button" data-part="fill" autofocus>Заливка</button>
+    <button type="button" data-part="ink">Текст</button></div>
+    <label>Колір<input type="range" name="hue" min="0" max="360"></label>
+    <label>Насиченість<input type="range" name="sat" min="0" max="100"></label>
+    <output></output><footer class="mode-row"><button type="button" data-cancel>Скасувати</button><button>Зберегти</button></footer>
+    </form><div class="kb-container" hidden></div>`;
 document.body.append(statusDialog);
+document.dispatchEvent(new Event('status-ready'));
 const statusForm = statusDialog.querySelector('form');
 const fields = statusForm.elements;
 let editingStatus, selectedColors;
@@ -7830,8 +7935,7 @@ function colorParts(hex) {
     const hue = !delta ? 0 : hi === r ? (g-b)/delta : hi === g ? (b-r)/delta+2 : (r-g)/delta+4;
     return {h:(hue+6)%6,l:light,s:delta ? delta/(1-Math.abs(2*light-1)) : 0};
 }
-function withSaturation(base, percent) {
-    const {h,l} = colorParts(base);
+function sliderHex({h,l}, percent) {
     const a = percent/100*Math.min(l,1-l);
     return '#' + [0,8,4].map(n => {
         const k = (n+h*2)%12;
@@ -7857,25 +7961,51 @@ function openStatusOptions(key) {
     for (const field of ['ink','fill']) {
         const hex = statusPrefs[key]?.[field] || defaults[field];
         fields[field].value = hex;
-        selectedColors[field] = hex;
-        fields[field+'Sat'].value = Math.round(colorParts(hex).s*100);
-        fields[field].dataset.initial = fields[field].value;
+        const parts = colorParts(hex);
+        selectedColors[field] = {...parts, percent:Math.round(parts.s*100)};
+        fields[field].dataset.initial = hex;
     }
+    selectPart('fill');
     previewStatus();
+    statusKeyboard.hidden = pmPanelEl.classList.contains('hidden');
     statusDialog.showModal();
+    statusForm.scrollTop = 0;
+    fields.label.setSelectionRange(0,fields.label.value.length);
 }
+let activePart;
+const statusKeyboard = statusDialog.querySelector('.kb-container');
+function selectPart(part) {
+    activePart = part;
+    for (const b of statusForm.querySelectorAll('[data-part]'))
+        b.setAttribute('aria-pressed',String(b.dataset.part === part));
+    const c = selectedColors[part];
+    fields.hue.value = Math.round(c.h*60);
+    fields.sat.value = c.percent;
+    paintSaturation();
+}
+function paintSaturation() {
+    const c = selectedColors[activePart];
+    const light = c.l===0 || c.l===1 ? (activePart==='fill' ? .85 : .32) : c.l;
+    fields.sat.style.background = 'linear-gradient(to right,'+sliderHex({h:c.h,l:light},0)+','+sliderHex({h:c.h,l:light},100)+')';
+}
+for (const b of statusForm.querySelectorAll('[data-part]'))
+    b.onclick = () => selectPart(b.dataset.part);
 statusForm.oninput = e => {
-    const name = e.target.name;
-    if (name === 'ink' || name === 'fill') {
-        selectedColors[name] = e.target.value;
-        fields[name+'Sat'].value = Math.round(colorParts(e.target.value).s*100);
-    } else if (name.endsWith('Sat')) {
-        const field = name.slice(0,-3);
-        fields[field].value = withSaturation(selectedColors[field], e.target.value);
+    if (e.target === fields.hue || e.target === fields.sat) {
+        const c = selectedColors[activePart];
+        c.h = Number(fields.hue.value)/60;
+        // A pure white or black default cannot show any hue at fixed lightness.
+        if (c.l === 1 || c.l === 0) c.l = activePart==='fill' ? .85 : .32;
+        if (e.target === fields.hue && !c.percent) fields.sat.value = 80;
+        c.percent = Number(fields.sat.value);
+        fields[activePart].value = sliderHex(c,c.percent);
+        paintSaturation();
     }
     previewStatus();
 };
-statusForm.querySelector('[type=button]').onclick = () => statusDialog.close();
+fields.label.onfocus = () => statusKeyboard.hidden = true;
+fields.label.onblur = () => statusKeyboard.hidden = pmPanelEl.classList.contains('hidden');
+statusForm.querySelector('[data-cancel]').onclick = () => statusDialog.close();
 statusForm.onsubmit = e => {
     e.preventDefault();
     const name = fields.label.value.trim();
@@ -11391,6 +11521,7 @@ if (instantStart) instantStart.remove();
   $('n-cfg').addEventListener('toggle', update);   // розгорнуто, лише поки тривалість не задана
   // тап поза блоком (навіть по порожньому місцю) закриває відкриті «Зміна» і «Збережені»
   document.addEventListener('click', function (e) {
+    if (!$('norma-overlay').classList.contains('open')) return;
     var cfg = $('n-cfg');
     var presetsBox = $('n-presets');
     var shiftInput = $('n-shift');
@@ -11437,12 +11568,14 @@ if (instantStart) instantStart.remove();
 <dialog id="gs-name-panel" aria-labelledby="gs-name-title">
  <form id="gs-name-form" class="gs-address-card">
   <h3 id="gs-name-title">Назва матеріалу</h3>
+  <div class="mode-row"><button type="button" id="gs-name-digits">Цифри</button>
+   <button type="button" id="gs-name-mode">Букви</button></div>
   <input id="gs-edit-material" aria-labelledby="gs-name-title" type="text"
       autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" inputmode="none" readonly>
   <div id="gs-name-error" role="status"></div>
   <footer>
    <button type="button" id="gs-name-cancel">Скасувати</button>
-   <button type="button" id="gs-name-mode">Літери</button>
+
    <button type="submit" class="gs-primary">Готово</button>
   </footer>
  </form>
@@ -11513,14 +11646,88 @@ if (instantStart) instantStart.remove();
         letter = value;
         letters.forEach(el => el.setAttribute('aria-pressed', String(el.dataset.letter === value)));
     }
-    letters.forEach(el => el.addEventListener('click', () => setLetter(el.dataset.letter)));
+    letters.forEach(el => el.addEventListener('click', () => {
+        setLetter(el.dataset.letter);
+        keyboard.hidden = true;
+        activeDigit = -1;
+        updateAddressDigits();
+    }));
     const digits = [...addressPanel.querySelectorAll('.gs-address-slot')];
     const keyboard = byId('gs-address-keyboard'), keypad = byId('gs-address-keypad');
     const nameKeyboard = byId('gs-name-keyboard'), nameMode = byId('gs-name-mode');
     const nameKeypad = keypad.cloneNode(true);
     nameKeypad.id = 'gs-name-keypad';
     nameKeyboard.append(nameKeypad);
-    let numberParts = ['', '', ''], activeDigit = -1, typedDigits = 0, replacingNumber = false;
+    const stationPad = document.createElement('div');
+    stationPad.className = 'kb-container';
+    stationPad.hidden = true;
+    modal.append(stationPad);
+    function attachNumberPad(container, getInput) {
+        const grid = keypad.cloneNode(true);
+        grid.removeAttribute('id');
+        container.append(grid);
+        grid.addEventListener('pointerdown', e => e.preventDefault());
+        grid.addEventListener('click', e => {
+            const key = e.target.closest('[data-digit]')?.dataset.digit;
+            const input = getInput();
+            if (!input || !key || input.disabled) return;
+            const start = input.selectionStart, end = input.selectionEnd;
+            if (key === 'clear') input.value = '';
+            else if (key === 'back') input.setRangeText('',start===end ? Math.max(0,start-1) : start,end,'end');
+            else input.setRangeText(key,start,end,'end');
+            input.dispatchEvent(new Event('input',{bubbles:true}));
+        });
+    }
+    let activeStation;
+    function hideStationPad() {
+        activeStation = null;
+        stationPad.hidden = true;
+    }
+    attachNumberPad(stationPad, () => activeStation);
+    modal.addEventListener('focusin', e => {
+        if (e.target.matches('.gs-station-value[inputmode="none"]')) {
+            activeStation = e.target;
+            stationPad.hidden = false;
+            activeStation.select();
+            activeStation.scrollIntoView({block:'nearest'});
+        } else if (!stationPad.contains(e.target)) hideStationPad();
+    });
+    modal.addEventListener('click', e => {
+        if (!stationPad.contains(e.target) && !e.target.closest('.gs-station')) hideStationPad();
+    });
+    modal.addEventListener('close', hideStationPad);
+    // Size the visible area to the iOS keyboard without resizing search or the page.
+    const menuSheets = [modal,namePanel,addressPanel,byId('gs-color-panel')];
+    const vv = window.visualViewport;
+    function fitSheet() {
+        for (const sheet of menuSheets) {
+            if (!sheet.open) continue;
+            const height = vv?.height || innerHeight;
+            sheet.style.setProperty('--visible-height',height+'px');
+            sheet.style.setProperty('--visible-top',(vv?.offsetTop || 0)+'px');
+        }
+    }
+    function watchSheet(sheet) {
+        new MutationObserver(fitSheet).observe(sheet,{attributes:true,attributeFilter:['open']});
+        sheet.addEventListener('click', e => {
+            if (e.target !== sheet) return;
+            const r = sheet.getBoundingClientRect();
+            if (sheet.id==='gs-color-panel' && e.clientY>=r.top && e.clientY<=r.bottom && e.clientX>=r.left && e.clientX<=r.right) return;
+            if (sheet!==modal || !busy) sheet.close();
+        });
+    }
+    vv?.addEventListener('resize',fitSheet);
+    vv?.addEventListener('scroll',fitSheet);
+    menuSheets.forEach(watchSheet);
+    function registerStatus(statusSheet) {
+        menuSheets.push(statusSheet);
+        watchSheet(statusSheet);
+        attachNumberPad(statusSheet.querySelector('.kb-container'), () => statusSheet.querySelector('[name=label]'));
+    }
+    if (byId('status-options')) registerStatus(byId('status-options'));
+    else document.addEventListener('status-ready', () => registerStatus(byId('status-options')), {once:true});
+
+    let numberParts = ['', '', ''], activeDigit = -1, replacingNumber = false;
     const preview = byId('gs-color-preview');
     const esc = value => String(value ?? '').replace(/[&<>"']/g, c =>
         ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
@@ -11537,7 +11744,8 @@ if (instantStart) instantStart.remove();
         materialInput.readOnly = !textMode;
         materialInput.inputMode = textMode ? 'text' : 'none';
         nameKeyboard.hidden = textMode;
-        nameMode.textContent = textMode ? 'Цифри' : 'Літери';
+        nameMode.setAttribute('aria-pressed',String(textMode));
+        byId('gs-name-digits').setAttribute('aria-pressed',String(!textMode));
         materialInput.focus();
     }
     function editNameWithKey(key) {
@@ -11564,10 +11772,13 @@ if (instantStart) instantStart.remove();
         setNameTextMode(false);
         materialInput.select();
     });
+    byId('gs-name-digits').onclick = () => {
+        materialInput.blur();
+        setNameTextMode(false);
+    };
     nameMode.addEventListener('click', () => {
-        const textMode = materialInput.readOnly;
-        setNameTextMode(textMode);
-        if (textMode && replaceNameOnFirstKey) materialInput.select();
+        setNameTextMode(true);
+        if (replaceNameOnFirstKey) materialInput.select();
     });
     materialInput.addEventListener('pointerdown', () => { replaceNameOnFirstKey = false; });
     materialInput.addEventListener('input', () => { replaceNameOnFirstKey = false; });
@@ -11694,37 +11905,39 @@ if (instantStart) instantStart.remove();
         const parts = parseAddress(address);
         setLetter(parts?.[1] || '');
         numberParts = digits.map((_, i) => parts?.[i + 2] || '');
-        typedDigits = 0;
+        replacingNumber = true;
         activeDigit = -1;
         keyboard.hidden = true;
         addressError.textContent = address && !parts ? 'Поточна адреса має інший формат: ' + address : '';
         updateAddressDigits();
         addressPanel.showModal();
     });
-    function activateKeypad() {
-        if (!keyboard.hidden) { digits[activeDigit].focus(); return; }
+    digits.forEach((el,i) => el.addEventListener('click', () => {
         replacingNumber = true;
-        activeDigit = 0;
+        activeDigit = i;
         keyboard.hidden = false;
         updateAddressDigits();
-        digits[0].focus();
-    }
-    digits.forEach(el => el.addEventListener('click', activateKeypad));
+    }));
     function enterDigit(key) {
-        if (replacingNumber) {
-            replacingNumber = false;
-            numberParts = ['', '', ''];
-            typedDigits = 0;
+        if (activeDigit < 0) return;
+        addressError.textContent = '';
+        if (key === 'clear') {
+            numberParts.fill('');
+            activeDigit = 0;
+        } else if (key === 'back') {
+            if (activeDigit && !numberParts[activeDigit]) activeDigit--;
+            numberParts[activeDigit] = numberParts[activeDigit].slice(0,-1);
+        } else {
+            if (replacingNumber) numberParts[activeDigit] = '';
+            if (numberParts[activeDigit].length < 2) numberParts[activeDigit] += key;
         }
-        let text = numberParts.join('');
-        if (key === 'clear') text = '';
-        else if (key === 'back') text = text.slice(0, -1);
-        else if (typedDigits < 6) text += key;
-        typedDigits = text.length;
-        numberParts = digits.map((_, i) => text.slice(i * 2, i * 2 + 2));
-        activeDigit = Math.min(2, Math.floor(typedDigits / 2));
+        replacingNumber = false;
+        if (numberParts[activeDigit].length === 2 && activeDigit < 2) {
+            activeDigit++;
+            replacingNumber = true;
+        }
         updateAddressDigits();
-        digits[activeDigit].focus();
+        digits[activeDigit].focus({preventScroll:true});
     }
     keypad.addEventListener('click', event => {
         const key = event.target.closest('[data-digit]')?.dataset.digit;
@@ -11820,7 +12033,7 @@ if (instantStart) instantStart.remove();
         colorTarget = button;
         chosenColors = new Set(button.dataset.value.split('/').filter(Boolean));
         byId('gs-color-title').textContent = button.dataset.label;
-        byId('gs-color-done').hidden = button.dataset.multiple !== 'true';
+        byId('gs-color-done').hidden = false;
         updateColorChoices();
         colorPanel.showModal();
     });
@@ -11829,7 +12042,7 @@ if (instantStart) instantStart.remove();
         if (!code) return;
         if (colorTarget.dataset.multiple !== 'true') {
             chosenColors = new Set([code]);
-            commitColors();
+            updateColorChoices();
             return;
         }
         if (chosenColors.has(code)) chosenColors.delete(code);
@@ -11838,7 +12051,7 @@ if (instantStart) instantStart.remove();
     });
     byId('gs-color-cancel').addEventListener('click', () => colorPanel.close());
     byId('gs-color-done').addEventListener('click', commitColors);
-    byId('gs-color-clear').addEventListener('click', () => { chosenColors.clear(); commitColors(); });
+    byId('gs-color-clear').addEventListener('click', () => { chosenColors.clear(); updateColorChoices(); });
     function selectedFields(row, parsed) {
         const first = parsed.wires[0] || [], second = parsed.wires[1] || [];
         const fields = colorField(twist ? '1' : 'Осн.', first[0], 'main1', 'Основний колір першого проводу') +
@@ -11886,6 +12099,7 @@ if (instantStart) instantStart.remove();
             const canEditStation = entry.sourceRefs.length > 0 && entry.sourceRefs.every(ref => ref.stationCol);
             row.innerHTML = '<label class="gs-station">Станція<input class="gs-station-value" type="text" autocomplete="off" value="' +
                 esc(entry.station || '') + '"' + (canEditStation ? '' : ' data-locked="true" disabled') + '></label>';
+            if (/^\d*$/.test(entry.station || '')) row.querySelector('.gs-station-value').inputMode = 'none';
             const useColors = wire && entry.sourceGid !== addressGid;
             if (useColors) {
                 const split = twist && entry.sourceRefs.length === 2;
@@ -12150,6 +12364,8 @@ if (instantStart) instantStart.remove();
         renderRows();
         updateSessionControls();
         showStatus(rows.length || addressRows.length ? '' : 'У таблиці немає рядків для редагування.');
+        hideStationPad();
+        modal.querySelector('.gs-panel').scrollTop = 0;
         if (!modal.open) modal.showModal();
     };
     window.addEventListener('pageshow', () => {
