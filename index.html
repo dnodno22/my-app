@@ -2641,7 +2641,7 @@ requestAnimationFrame(() => setTimeout(() => {
    після будь-якої зміни коду, стилів або розмітки збільш CODE_VERSION на 1.
    Номер показується на кнопці версії. Не залишай його незмінним після редагування.
 */
-const CODE_VERSION = 314;
+const CODE_VERSION = 315;
 const SPREADSHEET_ID = "1ii4oiQvbayKKN1tffS4X7WxH0NPZ0oiooaHPP6Ku6W8";
 // Тільки нові аркуші та окремий довідник складу.
 const SHARED_GID = "2115582321"; // новийBMW
@@ -4131,12 +4131,13 @@ function parseSharedSheet(text, gid) {
             for(const {j,a} of h.articles){
                 const cell=row[j]||'';
                 if(!cell)continue;
-                if(isPremontageName(location)&&cell.toLowerCase()===location.toLowerCase())continue;
+                if(location&&!isStationNumber(location)&&cell.toLowerCase()===location.toLowerCase())continue;
                 const normalized=normalizeMaterialNote(cell,note);
                 out.push({station:location,...normalized,article:a,address:'',sourceGid:String(gid),shared:true,sharedGroup:h.id,sourceRefs:[{gid:String(gid),row:r+1,materialCol:j+1,noteCol:h.notesCol+1,stationCol:h.stationCol+1,stationOriginal:row[h.stationCol]||'',materialOriginal:cell,noteOriginal:note}]});
             }
         }
     }
+    linkPremontages(out);
     return out;
 }
 /*
@@ -4195,6 +4196,7 @@ function parseSearchCSV(parts) {
         row.address = addrMap.get(row.material) ||
             (candidates?.size === 1 ? [...candidates][0] : '');
     }
+    for (const key of Object.keys(pmStationCache)) delete pmStationCache[key];
     searchData = mergeTwisted157Rows([...modernRows, ...warehouseRows]);
 }
 /* ==================== CACHE ==================== */
@@ -5859,25 +5861,37 @@ function mergeAbbreviatedArticles(articleMap) {
     return merged;
 }
 /* ==================== ПЕРЕДМОНТАЖ ==================== */
-function isPremontageName(value) {
-    const raw =
-        String(value || "").trim();
-    if (!raw) return false;
-    /*
-        Назва передмонтажу: починається з літери, може містити
-        цифри, _ - * і далі через пробіл ще частини
-        (наприклад "KNDS 15825134", "lds1 15812345").
-    */
-    return /^[A-Za-zА-Яа-яІіЇїЄєҐґ][A-Za-zА-Яа-яІіЇїЄєҐґ0-9_*./-]*(?:\s+[A-Za-zА-Яа-яІіЇїЄєҐґ0-9_*./-]+)*$/
-        .test(raw);
+function isStationNumber(value) {
+    return /^\d+$/.test(String(value ?? '').trim());
+}
+function pmNameKey(value) {
+    const key = premontageShortName(value).normalize('NFC').replace(/\s+/g, ' ').toLowerCase();
+    return key && !isStationNumber(key) ? key : '';
+}
+// Викликається окремо для кожного аркуша. Повний артикул зберігає ревізію.
+function linkPremontages(rows) {
+    const byArticle = new Map();
+    for (const row of rows) {
+        if (!row.article || !isStationNumber(row.station)) continue;
+        const name = pmNameKey(row.material);
+        if (!name) continue;
+        if (!byArticle.has(row.article)) byArticle.set(row.article, new Map());
+        const index = byArticle.get(row.article);
+        const old = index.get(name);
+        if (old === undefined || Number(row.station) < Number(old)) index.set(name, row.station);
+    }
+    for (const row of rows) {
+        delete row.pmStation;
+        if (!row.station || isStationNumber(row.station)) continue;
+        const station = byArticle.get(row.article)?.get(pmNameKey(row.station));
+        if (station !== undefined) row.pmStation = station;
+    }
+}
+function isPremontageRow(row) {
+    return row.pmStation != null;
 }
 function getPremontageRows() {
-    return searchData.filter(
-        row =>
-            SHARED_LAYOUT_GIDS.has(row.sourceGid) &&
-            isPremontageName(row.station) &&
-            row.article
-    );
+    return searchData.filter(isPremontageRow);
 }
 /* Категорії пошуку незалежні від проєкту. */
 function getSearchMaterialKinds(row) {
@@ -5885,7 +5899,7 @@ function getSearchMaterialKinds(row) {
     const note = String(row.colD || '').trim();
     if (!material) return [];
     // Передмонтаж має пріоритет над номером або приміткою.
-    if (SHARED_LAYOUT_GIDS.has(row.sourceGid) && row.article && isPremontageName(row.station)) {
+    if (SHARED_LAYOUT_GIDS.has(row.sourceGid) && row.article && isPremontageRow(row)) {
         return ['premontage'];
     }
     const text = material + ' ' + note;
@@ -5926,96 +5940,14 @@ function premontageArticleMatches(
     );
 }
 /* станція передмонтажу (для підпису на кнопці): ключ артикул|назва */
-const pmStationCache = {};
-function computePremontageCategoriesForArticle(
-    article
-) {
-    const categories = new Set();
-    getPremontageRows().forEach(row => {
-        if (
-            !premontageArticleMatches(
-                row,
-                article
-            )
-        ) return;
-        const name =
-            String(
-                row.station || ""
-            ).trim();
-        if (name) {
-            categories.add(name);
-        }
-    });
-    /*
-        Постанційно: номер на 158… у назві передмонтажу шукаємо в матеріалах
-        рядків із номером станції цього ж артикулу; сортуємо за найменшою
-        станцією. Без збігу — в кінці, за назвою.
-    */
-    const stationOf158 = {};
-    searchData.forEach(row => {
-        if (isPremontageName(row.station)) return;
-        if (!premontageArticleMatches(row, article)) return;
-        const st = String(row.station || "").trim();
-        if (!st) return;
-        const tokens =
-            String(row.material || "").match(/158\d+/g);
-        if (!tokens) return;
-        tokens.forEach(t => {
-            (stationOf158[t] = stationOf158[t] || []).push(st);
-        });
-    });
-    const cmp = (x, y) =>
-        String(x).localeCompare(
-            String(y),
-            'uk',
-            { numeric: true, sensitivity: 'base' }
-        );
-    /*
-        Станція передмонтажу: рядок, де в матеріалі стоїть сама буквено-цифрова
-        назва (напр. "1  KS_28  779803801A" → станція 1). Назва має збігатись
-        цілим словом. Якщо такого рядка нема — як і раніше, за номером на 158…
-    */
-    const stationRows = [];
-    searchData.forEach(row => {
-        if (isPremontageName(row.station)) return;
-        if (!premontageArticleMatches(row, article)) return;
-        const st = String(row.station || "").trim();
-        if (st) stationRows.push({ st, mat: String(row.material || "").toLowerCase() });
-    });
-    const escRe = v => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const firstStation = c => {
-        const name = premontageShortName(c).toLowerCase().trim();
-        const found = [];
-        if (name) {
-            const re = new RegExp(
-                '(^|[^a-zа-яіїєґ0-9_*-])' + escRe(name) + '($|[^a-zа-яіїєґ0-9_*-])'
-            );
-            stationRows.forEach(r => {
-                if (re.test(r.mat)) found.push(r.st);
-            });
-        }
-        if (!found.length) {
-            const t = String(c).match(/158\d+/);
-            if (t && stationOf158[t[0]]) found.push(...stationOf158[t[0]]);
-        }
-        const res = found.length ? [...found].sort(cmp)[0] : null;
-        pmStationCache[String(article).trim() + '|' + c] = res;
-        return res;
-    };
-    [...categories].forEach(c => firstStation(c));
-    return [...categories].sort((a, b) => {
-        const sa = firstStation(a);
-        const sb = firstStation(b);
-        if (sa !== null && sb !== null) {
-            const byStation = cmp(sa, sb);
-            if (byStation !== 0) return byStation;
-        } else if (sa !== null) {
-            return -1;
-        } else if (sb !== null) {
-            return 1;
-        }
-        return cmp(a, b);
-    });
+const pmStationCache = Object.create(null);
+function computePremontageCategoriesForArticle(article) {
+    const stations = pmStationsForArticle(article);
+    const cmp = (a,b) => String(a).localeCompare(String(b),'uk',{numeric:true,sensitivity:'base'});
+    for (const [name, station] of stations) {
+        pmStationCache[String(article).trim() + '|' + name] = station;
+    }
+    return [...stations.keys()].sort((a,b) => cmp(stations.get(a), stations.get(b)) || cmp(a,b));
 }
 function computeWiresForCategory(
     article,
@@ -6130,13 +6062,7 @@ function getWireRowsForArticle(article) {
         ) {
             return false;
         }
-        if (
-            isPremontageName(
-                row.station
-            )
-        ) {
-            return false;
-        }
+        if (isPremontageRow(row) || (row.station && !isStationNumber(row.station))) return false;
         const note = String(row.colD || "").trim();
         if (note && !parseWireColors(note).isColorNote) return false;
         return isWireMaterial(
@@ -6247,44 +6173,25 @@ function getOtherArticles(
         );
 }
 /* ==================== СПИСОК АРТИКУЛУ (проводи + SP + TS + передмонтажі, постанційно) ==================== */
+function pmStationsForArticle(article) {
+    const stations = new Map();
+    for (const row of searchData) {
+        if (!isPremontageRow(row) || !premontageArticleMatches(row, article)) continue;
+        const name = row.station.trim();
+        if (!stations.has(name) || Number(row.pmStation) < Number(stations.get(name))) {
+            stations.set(name,row.pmStation);
+        }
+    }
+    return stations;
+}
 function buildPmStationResolver(article) {
-    const cmp = (x, y) =>
-        String(x).localeCompare(
-            String(y),
-            'uk',
-            { numeric: true, sensitivity: 'base' }
-        );
-    const stationOf158 = {};
-    const stationRows = [];
-    searchData.forEach(row => {
-        if (isPremontageName(row.station)) return;
-        if (!premontageArticleMatches(row, article)) return;
-        const st = String(row.station || "").trim();
-        if (!st) return;
-        const mat = String(row.material || "");
-        stationRows.push({ st, mat: mat.toLowerCase() });
-        (mat.match(/158\d+/g) || []).forEach(t => {
-            (stationOf158[t] = stationOf158[t] || []).push(st);
-        });
-    });
-    const escRe = v => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    return c => {
-        const name = premontageShortName(c).toLowerCase().trim();
-        const found = [];
-        if (name) {
-            const re = new RegExp(
-                '(^|[^a-zа-яіїєґ0-9_*-])' + escRe(name) + '($|[^a-zа-яіїєґ0-9_*-])'
-            );
-            stationRows.forEach(r => {
-                if (re.test(r.mat)) found.push(r.st);
-            });
-        }
-        if (!found.length) {
-            const t = String(c).match(/158\d+/);
-            if (t && stationOf158[t[0]]) found.push(...stationOf158[t[0]]);
-        }
-        return found.length ? [...found].sort(cmp)[0] : '';
-    };
+    const stations = pmStationsForArticle(article);
+    const byName = new Map();
+    for (const [name,st] of stations) {
+        const key = pmNameKey(name);
+        if (!byName.has(key) || Number(st) < Number(byName.get(key))) byName.set(key,st);
+    }
+    return name => stations.get(name) ?? byName.get(pmNameKey(name)) ?? '';
 }
 function loadListStOpen() {
     try {
@@ -6424,7 +6331,7 @@ function filterPlacementRows(rows, hidden = []) {
     return rows.filter(row => {
         const material = String(row.material || '').trim();
         if (tape?.has(material)) return false;
-        if (premontage && isPremontageName(row.station)) return false;
+        if (premontage && isPremontageRow(row)) return false;
         return !(wires && isWireMaterial(material) &&
             (!String(row.colD || '').trim() || parseWireColors(row.colD, material).isColorNote));
     });
@@ -6442,10 +6349,11 @@ function buildPlacementComparison(articles, leftRows, rightRows) {
         for (const row of rows) {
             const material = String(row.material || '').trim();
             if (!material) continue;
-            if (!groups.has(material)) groups.set(material, {stations: new Set(), rows: []});
+            if (!groups.has(material)) groups.set(material, {stations: new Set(), pmNames: new Set(), rows: []});
             const entry = groups.get(material);
             const station = String(row.station || '').trim();
             entry.stations.add(station || '—');
+            if (isPremontageRow(row)) entry.pmNames.add(station);
             entry.rows.push(row);
         }
         return groups;
@@ -6453,7 +6361,7 @@ function buildPlacementComparison(articles, leftRows, rightRows) {
     const left = group(leftRows);
     const right = group(rightRows);
     const stations = entry => [...entry.stations].sort((a, b) =>
-        Number(isPremontageName(a)) - Number(isPremontageName(b)) || cmp(a, b));
+        Number(entry.pmNames.has(a)) - Number(entry.pmNames.has(b)) || cmp(a, b));
     const renderStations = list => '<span class="placement-stations">' +
         list.map(station => `<span class="station-chip">${escapeHtml(station)}</span>`).join('') + '</span>';
     const articleLabel = article => `<span class="placement-article-label">${renderArticleNumber(getArticleFullCode(article), '', false, true, true)}</span>`;
@@ -6694,13 +6602,13 @@ function buildArticlesLevelHtml(
             */
             const stationMats = new Set();
             rows.forEach(r => {
-                if (!isPremontageName(r.station)) {
+                if (!isPremontageRow(r)) {
                     stationMats.add(String(r.material || "").trim());
                 }
             });
             const plcClean = r =>
                 !isIsotapeAddress(r.address) &&
-                !(isPremontageName(r.station) &&
+                !(isPremontageRow(r) &&
                   !stationMats.has(String(r.material || "").trim()));
             const qtySets = {};
             (state.sortQty || state.sharedAll ? rows.filter(plcClean) : rows).forEach(r => {
@@ -6733,7 +6641,7 @@ function buildArticlesLevelHtml(
             if (sharedOn) {
                 placementRows =
                     placementRows.filter(r =>
-                        (state.sharedAll ? (!isWireMaterial(r.material) && !isPremontageName(r.station)) : isWireMaterial(r.material)) &&
+                        (state.sharedAll ? (!isWireMaterial(r.material) && !isPremontageRow(r)) : isWireMaterial(r.material)) &&
                         getOtherArticles(
                             matArticleMap,
                             r.material,
@@ -6750,9 +6658,9 @@ function buildArticlesLevelHtml(
                             назва передмонтажу.
                         */
                         const aPre =
-                            isPremontageName(a.station) ? 1 : 0;
+                            isPremontageRow(a) ? 1 : 0;
                         const bPre =
-                            isPremontageName(b.station) ? 1 : 0;
+                            isPremontageRow(b) ? 1 : 0;
                         if (aPre !== bPre) {
                             return aPre - bPre;
                         }
@@ -7743,16 +7651,10 @@ function articleHeadHtml(article) {
 /* Передмонтаж: коротка назва (без номера на 158) і сам номер 158… */
 function premontageShortName(full) {
     const f = String(full || "").trim();
-    const short =
-        f.replace(/\s*158\d+/g, "").trim();
-    return short || f;
+    return f.replace(/(?:^|\s+)158\d{5}(?=\s|$)/g, ' ').trim() || f;
 }
-/* Станція для показу: у назвах передмонтажу прибираємо число на 158 */
 function displayStation(st) {
-    const t = String(st || "");
-    return isPremontageName(t)
-        ? premontageShortName(t)
-        : t;
+    return premontageShortName(st);
 }
 function uniqueDisplayStations(list) {
     return [...new Set(
